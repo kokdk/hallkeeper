@@ -1,0 +1,15 @@
+_private/config.php
+_private/storage/
+_private/site_owner.txt
+uploads/
+logs/
+tests/
+*.zip
+*.log
+*.sql.gz
+GeneralLog.txt
+log.txt
+.env
+id_*
+*.pem
+*.key

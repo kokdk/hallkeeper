@@ -1,0 +1,230 @@
+<p align="center">
+  <img src="docs/logo.svg" alt="Salon Panel logo" width="96" height="96">
+</p>
+
+<h1 align="center">Salon Panel</h1>
+
+<p align="center">
+  <b>The calm control room for a busy cultural venue.</b><br>
+  Weekly program, room bookings, incidents and reports in one fast, private web panel.
+</p>
+
+<p align="center">
+  <img alt="PHP 8.2" src="https://img.shields.io/badge/PHP-8.2-777BB4?logo=php&logoColor=white">
+  <img alt="MySQL / MariaDB" src="https://img.shields.io/badge/MySQL%20%2F%20MariaDB-InnoDB-4479A1?logo=mariadb&logoColor=white">
+  <img alt="Vanilla JS" src="https://img.shields.io/badge/JavaScript-vanilla-F7DF1E?logo=javascript&logoColor=black">
+  <img alt="Mobile first" src="https://img.shields.io/badge/design-mobile%20first-10B981">
+  <img alt="Private" src="https://img.shields.io/badge/repo-private-4F46E5">
+</p>
+
+<p align="center">
+  <a href="#-features">Features</a> ·
+  <a href="#-screenshots">Screenshots</a> ·
+  <a href="#-getting-started">Getting started</a> ·
+  <a href="#-security">Security</a> ·
+  <a href="#-updates--rollback">Updates</a> ·
+  <a href="docs/CHANGELOG.md">Changelog</a>
+</p>
+
+---
+
+Salon Panel is a private web app for the people who keep a venue running: the staff who need to know which hall is free at 14:00, who reported the flickering stage light, and what this week's plan looks like. It runs on plain PHP and MySQL, fits on ordinary shared hosting, and needs no framework, no build step and no Composer packages.
+
+<!-- SCREENSHOT HERO: enable once docs/screenshots/ is generated
+<p align="center">
+  <img src="docs/screenshots/desktop-home.png" alt="Calendar home page" width="900">
+</p>
+-->
+
+## ✨ Features
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>📅 Weekly program</h3>
+      Recurring classes and one-off events for every room, on a day-by-day timeline. Book a free slot in seconds, with a clash check, or make a one-day change: move a class, shift its time or cancel it.
+    </td>
+    <td width="50%" valign="top">
+      <h3>🛠️ Incidents</h3>
+      Report faults with photos, a severity and a status. Switch between cards and a compact one-line list, open a detail page for each one, or import many at once from an Excel template.
+    </td>
+  </tr>
+  <tr>
+    <td valign="top">
+      <h3>📝 Weekly reports</h3>
+      A plan on Monday and a summary on Friday, written in the panel or uploaded as Word files, then exported to Word, Excel or PDF.
+    </td>
+    <td valign="top">
+      <h3>📊 Room event reports</h3>
+      Staff request a report for a room and a date range. An admin approves it and the panel builds a password-protected Excel file.
+    </td>
+  </tr>
+  <tr>
+    <td valign="top">
+      <h3>🔐 Fine-grained permissions</h3>
+      View, add, edit and delete rights per module and per user, set with simple checkmarks. Guests see only what the owner allows.
+    </td>
+    <td valign="top">
+      <h3>🗂️ Notes and inventory</h3>
+      Short notes for each room, and a record of who was given which key or projector, and when it came back.
+    </td>
+  </tr>
+  <tr>
+    <td valign="top">
+      <h3>♻️ Deleted-items bin</h3>
+      Deleted events, incidents, notes and inventory records can be restored by the owner.
+    </td>
+    <td valign="top">
+      <h3>🕵️ Audit log</h3>
+      Logins, changes, exports and downloads are recorded with the user, time, IP address and browser.
+    </td>
+  </tr>
+  <tr>
+    <td valign="top">
+      <h3>🌗 Light and dark themes</h3>
+      Follows the system theme, with a one-tap toggle that is remembered on the device.
+    </td>
+    <td valign="top">
+      <h3>☁️ WebDAV sync</h3>
+      Optionally copies images, reports and the general log to a remote WebDAV server.
+    </td>
+  </tr>
+</table>
+
+## 🖼️ Screenshots
+
+All screenshots come from a demo database filled with invented rooms, people and events.
+
+<!-- SCREENSHOT GALLERY: enable once docs/screenshots/ is generated
+<table>
+  <tr>
+    <th>Desktop</th>
+    <th>Desktop</th>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/desktop-incidents.png" alt="Incidents"><br><sub>Incidents with severity and status</sub></td>
+    <td><img src="docs/screenshots/desktop-weekly-reports.png" alt="Weekly reports"><br><sub>Weekly plans and summaries</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/desktop-users.png" alt="Users"><br><sub>User list</sub></td>
+    <td><img src="docs/screenshots/desktop-user-permissions.png" alt="User permissions"><br><sub>Permissions as checkmarks</sub></td>
+  </tr>
+  <tr>
+    <th colspan="2">Dark mode</th>
+  </tr>
+  <tr>
+    <td colspan="2" align="center"><img src="docs/screenshots/desktop-home-dark.png" alt="Calendar in dark mode" width="720"></td>
+  </tr>
+</table>
+
+<table>
+  <tr>
+    <th>Mobile: calendar</th>
+    <th>Mobile: incidents</th>
+    <th>Mobile: user settings</th>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/mobile-home.png" alt="Mobile calendar" width="260"></td>
+    <td><img src="docs/screenshots/mobile-incidents.png" alt="Mobile incident list" width="260"></td>
+    <td><img src="docs/screenshots/mobile-user-permissions.png" alt="Mobile user settings" width="260"></td>
+  </tr>
+</table>
+-->
+
+## ⚙️ How it works
+
+Every request passes the same gates before a page is drawn. A missing permission and a page that does not exist look exactly the same.
+
+```mermaid
+flowchart TD
+    A[Browser request] --> B[.htaccess<br/>HTTPS redirect, deny _private/ and sql/]
+    B --> C[page.php]
+    C --> D[secure_start<br/>headers, session, bot filter, rate limit]
+    D --> E{Logged in?}
+    E -- no --> F{Guest allowed<br/>for this module?}
+    F -- no --> N[Plain 404]
+    F -- yes --> V[Read-only view]
+    E -- yes --> G{"can(module, action)?"}
+    G -- no --> N
+    G -- yes --> H{POST?}
+    H -- yes --> I[CSRF + origin check] --> J[Database write + audit log]
+    H -- no --> K[Render page via ui.php]
+    J --> K
+```
+
+## 🧰 Tech stack
+
+| Layer | Choice |
+|---|---|
+| Server | PHP 8.2 with `strict_types`, PDO, ZipArchive, cURL, OpenSSL |
+| Database | MySQL or MariaDB, InnoDB, `utf8mb4` |
+| Front end | Vanilla JavaScript (`app.js`) and one stylesheet (`style.css`) |
+| Office files | Small built-in Excel and Word writers, no third-party libraries |
+| Hosting | Any shared host with Apache and `.htaccess` |
+
+## 📁 Folder structure
+
+```
+/                       public pages (*.php), app.js, style.css, favicon.svg
+├── _private/           never served (.htaccess: Require all denied)
+│   ├── config.sample.php   copy to config.php and fill in
+│   ├── src/                shared code: bootstrap, ui, permissions, WebDAV, Excel, Word
+│   └── storage/            logs and generated files (not in the repo)
+├── deploy/             server-side updater, run from cron (CLI only)
+├── sql/                migrations (never served)
+└── docs/               documentation and screenshots
+```
+
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for what each page and table does.
+
+## 🚀 Getting started
+
+1. **Upload** the files to the web root. You need PHP 8.2 with the `pdo_mysql`, `zip`, `openssl`, `curl` and `mbstring` extensions.
+2. **Configure.** Copy `_private/config.sample.php` to `_private/config.php` and fill in:
+   - the database host, name, user and password
+   - `setup_key`: a random value of at least 32 characters, used to encrypt stored secrets. Do not change it after the first run.
+   - `room_manager`: the username of the owner account
+   - `webdav` (optional)
+3. **Create the database.** Import `sql/schema.sql` (structure only, no data) into an empty database. When upgrading an older install, run the new `sql/migrate_v*.sql` files in version order instead; each is safe to run more than once and never deletes data.
+   > Optional: put the name shown in the footer in `_private/site_owner.txt` (not committed).
+4. **Create the owner account** yourself. The repository ships with no default accounts and no passwords.
+5. **Log in as the owner** and open `Yetkiler` (Permissions) to choose what guests and each user can see.
+
+## 🌍 Languages
+
+The panel speaks **English** (default) and **Turkish**. Anyone, including guests who are not logged in, can switch from the footer or the login page; the choice is kept in a cookie. Menus, buttons, messages, dates, the 404 page and export labels follow the language, while user-entered data (names, notes, fault texts) is always shown exactly as written. Translations live in `_private/src/lang_en.php`.
+
+## 🛡️ Security
+
+- **Hidden, not locked.** A page or action you have no permission for returns a plain `404 Page not found`. It is never named, and you are not sent to a login page.
+- **CSRF.** Every form and AJAX POST carries a token, and the server also checks the request's origin.
+- **Login rate limit.** After 5 failed logins in 15 minutes, that IP address or username is blocked. Each session is also rate limited, and known scraper user agents are refused.
+- **Private folders.** `_private/` and `sql/` are denied by `.htaccess`, dot files are denied, and directory listing is off.
+- **Audited downloads.** Every export and download needs a login, and each one is written to the audit log.
+- **Strict headers.** Content-Security-Policy, HSTS over HTTPS, `nosniff`, `frame-ancestors 'none'` and `no-store`.
+- **No secrets in the repo.** `config.php`, `storage/` and uploads are never committed. See [KEYS.md](KEYS.md) for where keys live and how to add or remove them.
+
+## 🔄 Updates & rollback
+
+Updates are applied from inside the panel, on the owner's terms:
+
+- 👑 **Owner only.** The `Versions` page is a plain 404 for everyone else.
+- 📥 **Fetch, never auto-apply.** A cron job on the server fetches new versions with a **read-only deploy key** and stores them as pending.
+- ✅ **Owner approves.** Each version shows its change notes and changed files before the owner taps **Apply**.
+- 💾 **Automatic backup** of files and database before anything changes.
+- ⏪ **Roll back** to any of the last 20 versions.
+
+Read the full flow in [docs/UPDATES.md](docs/UPDATES.md).
+
+## 📚 Documentation
+
+| Document | What it covers |
+|---|---|
+| [docs/CHANGELOG.md](docs/CHANGELOG.md) | What changed in each version |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Pages, shared code and database tables |
+| [docs/PERMISSIONS.md](docs/PERMISSIONS.md) | Permission modules, defaults, the owner and guests |
+| [docs/UPDATES.md](docs/UPDATES.md) | How updates and rollbacks work |
+| [docs/ROADMAP.md](docs/ROADMAP.md) | Ideas for what comes next |
+| [KEYS.md](KEYS.md) | Where secrets live and how to rotate them |
+
+<p align="center"><sub>Built for the people backstage. 🎭</sub></p>

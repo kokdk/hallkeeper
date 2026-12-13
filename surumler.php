@@ -1,0 +1,123 @@
+<?php
+declare(strict_types=1);
+
+require __DIR__ . '/_private/src/bootstrap.php';
+require __DIR__ . '/_private/src/ui.php';
+
+secure_start();
+// Gizli sayfa: yalnız sahip görür; diğerlerine sade 404
+if (!is_room_owner()) not_found();
+
+$reqFile = __DIR__ . '/_private/storage/surum_istek.json';
+$st = versions_state();
+$commits = $st['commits'] ?? [];
+$current = (string)($st['current'] ?? '');
+$bySha = array_column($commits, null, 'sha');
+$success = '';
+$errors = [];
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    csrf_check();
+    $action = (string)($_POST['action'] ?? '');
+    $sha = (string)($_POST['sha'] ?? '');
+    if ($action === 'cancel') {
+        @unlink($reqFile);
+        audit('version_request_cancel', 'versions', []);
+        $success = 'Bekleyen istek iptal edildi.';
+    } elseif ($action === 'apply' && isset($bySha[$sha]) && $sha !== $current) {
+        $kind = $current !== '' && array_search($sha, array_keys($bySha), true) > array_search($current, array_keys($bySha), true) ? 'rollback' : 'apply';
+        file_put_contents($reqFile, json_encode(['sha' => $sha, 'kind' => $kind, 'by' => $_SESSION['username'] ?? '', 'at' => date('c')]));
+        audit('version_request', 'versions', ['sha' => substr($sha, 0, 12), 'kind' => $kind]);
+        $success = ($kind === 'rollback' ? 'Geri dönüş' : 'Güncelleme') . ' onaylandı. Sunucu önce yedek alıp en geç 5 dakika içinde uygulayacak.';
+    } else {
+        $errors[] = 'Bu sürüm bulunamadı.';
+    }
+}
+$pending = is_file($reqFile) ? (json_decode((string)file_get_contents($reqFile), true) ?: null) : null;
+$fmt = fn(string $iso) => $iso ? date('d.m.Y H:i', strtotime($iso)) : '—';
+$curIdx = $current === '' ? count($commits) : (array_search($current, array_keys($bySha), true) ?: 0);
+$statusTr = ['A' => 'eklendi', 'M' => 'değişti', 'D' => 'silindi', 'R' => 'taşındı'];
+
+page_head('Sürümler', 'permissions');
+?>
+
+<div class="page-heading">
+    <div>
+        <h1 class="page-title">Sürümler</h1>
+        <div class="page-subtitle">Bu sayfayı yalnız siz görürsünüz. Yeni bir sürüm siz onaylamadan siteye uygulanmaz; her uygulamadan önce dosya ve veritabanı yedeği alınır.</div>
+    </div>
+</div>
+
+<?php if ($success): ?><div class="alert alert-success"><?= e(t($success)) ?></div><?php endif ?>
+<?php foreach ($errors as $err): ?><div class="alert alert-error"><?= e(t($err)) ?></div><?php endforeach ?>
+
+<?php if (!$st): ?>
+    <div class="up-card"><div class="up-row"><span class="up-row-text">Sunucudaki güncelleme görevi henüz çalışmadı. Birkaç dakika sonra tekrar bakın.</span></div></div>
+<?php else: ?>
+    <?php if (!empty($st['error'])): ?><div class="alert alert-error">Depoya ulaşılamadı. Son kontrol: <?= e($fmt((string)$st['checked_at'])) ?></div><?php endif ?>
+
+    <?php if ($pending): ?>
+    <form method="post" class="up-card up-danger">
+        <input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>">
+        <input type="hidden" name="action" value="cancel">
+        <span class="up-row-text">Onay verildi, uygulanmayı bekliyor: <?= e($bySha[$pending['sha'] ?? '']['subject'] ?? substr((string)($pending['sha'] ?? ''), 0, 7)) ?>
+            <span class="up-row-sub">Sunucu en geç 5 dakika içinde önce yedek alıp uygulayacak.</span></span>
+        <button type="submit" class="btn btn-secondary btn-sm">İptal et</button>
+    </form>
+    <?php endif ?>
+
+    <p class="up-note">Son kontrol: <?= e($fmt((string)($st['checked_at'] ?? ''))) ?> · Şu anki sürüm: <?= $current ? e(substr($current, 0, 7)) : 'henüz depodan uygulanmadı' ?></p>
+
+    <?php foreach ([['Yeni sürümler', array_slice($commits, 0, $curIdx), 'apply'], ['Önceki sürümler', array_slice($commits, $curIdx), 'rollback']] as [$title, $list, $mode]): if (!$list) continue; ?>
+    <h2 class="up-sec-title"><?= $title ?></h2>
+    <div class="ul-list">
+        <?php foreach ($list as $i => $c): $isCur = $c['sha'] === $current;
+            // Geri dönüşte geri alınacak sürümler: şu anki ile hedef arası
+            $undo = $mode === 'rollback' ? array_map(fn($x) => '• ' . $x['subject'], array_slice($commits, $curIdx === count($commits) ? 0 : $curIdx, $i)) : [];
+            $confirm = $mode === 'apply'
+                ? t("Bu sürüm uygulansın mı?\n\n%s\n\n%s dosya değişecek. Önce yedek alınacak.", $c['subject'], count($c['files']))
+                : t("Bu sürüme geri dönülsün mü?\n\nGeri alınacaklar:\n%s\n\nVeritabanı değişiklikleri geri alınmaz. Önce yedek alınacak.", implode("\n", $undo)); ?>
+        <details class="vr-item">
+            <summary class="ul-row">
+                <span class="ul-main">
+                    <span class="ul-name"><?= e($c['subject']) ?></span>
+                    <span class="ul-meta"><?= e($fmt($c['date'])) ?> · <?= e(substr($c['sha'], 0, 7)) ?><?= $isCur ? ' · <b>şu an sitede</b>' : '' ?></span>
+                </span>
+                <span class="ul-chev" aria-hidden="true">›</span>
+            </summary>
+            <div class="vr-body">
+                <?php if ($c['body'] !== ''): ?><div class="vr-notes"><?= nl2br(e($c['body'])) ?></div><?php endif ?>
+                <ul class="vr-files">
+                    <?php foreach ($c['files'] as $f): [$k, $path] = array_pad(preg_split('/\s+/', $f, 2), 2, ''); ?>
+                        <li><span class="z-meta"><?= e(t($statusTr[$k[0]] ?? $k)) ?></span> <?= e($path) ?></li>
+                    <?php endforeach ?>
+                </ul>
+                <?php if (!$isCur && !$pending): ?>
+                <form method="post" onsubmit="return confirm(this.dataset.msg);" data-msg="<?= e($confirm) ?>">
+                    <input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>">
+                    <input type="hidden" name="action" value="apply">
+                    <input type="hidden" name="sha" value="<?= e($c['sha']) ?>">
+                    <button type="submit" class="btn <?= $mode === 'apply' ? 'btn-primary' : 'btn-secondary' ?> btn-sm"><?= $mode === 'apply' ? 'Bu sürümü uygula' : 'Bu sürüme geri dön' ?></button>
+                </form>
+                <?php endif ?>
+            </div>
+        </details>
+        <?php endforeach ?>
+    </div>
+    <?php endforeach ?>
+
+    <?php if (!empty($st['history'])): ?>
+    <h2 class="up-sec-title">Geçmiş</h2>
+    <div class="up-card">
+        <?php foreach ($st['history'] as $h): ?>
+        <div class="up-row">
+            <span class="up-row-text"><?= e($bySha[$h['sha']]['subject'] ?? substr($h['sha'], 0, 7)) ?>
+                <span class="up-row-sub"><?= e($fmt((string)$h['at'])) ?> · <?= ($h['kind'] ?? '') === 'rollback' ? 'geri dönüş' : 'uygulama' ?> · <?= e($h['by'] ?? '') ?></span></span>
+            <span class="chip chip-sm <?= $h['ok'] ? 'chip-green' : 'chip-red' ?>"><?= $h['ok'] ? 'Tamam' : 'Hata' ?></span>
+        </div>
+        <?php endforeach ?>
+    </div>
+    <?php endif ?>
+<?php endif ?>
+
+<?php page_foot(); ?>

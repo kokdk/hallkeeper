@@ -1,0 +1,9 @@
+* text=auto eol=lf
+*.docx binary
+*.png binary
+README.md export-ignore
+KEYS.md export-ignore
+docs/ export-ignore
+deploy/ export-ignore
+.gitignore export-ignore
+.gitattributes export-ignore

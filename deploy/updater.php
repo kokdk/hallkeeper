@@ -1,0 +1,142 @@
+<?php
+declare(strict_types=1);
+/**
+ * Server-side updater (runs from cron every 5 minutes, CLI only).
+ * - Fetches the private repo with the read-only deploy key. Never applies on its own.
+ * - Writes the version list to _private/storage/surumler.json for the owner-only page surumler.php.
+ * - Applies a version only when that page left an approved request (surum_istek.json):
+ *   backup (files + database) first, then extracts the commit into the web root.
+ * Installed outside the web root; this copy in deploy/ is the reference (see docs/UPDATES.md, KEYS.md).
+ */
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
+
+define('HOME', dirname(__DIR__)); // installed at ~/salon-guncelleme/updater.php
+const REPO    = HOME . '/salon-repo';
+const WEB     = HOME . '/public_html';
+const BACKUPS = HOME . '/yedek/surumler';
+const KEY     = HOME . '/.ssh/salon_deploy';
+const STORE   = WEB . '/_private/storage';
+const STATE   = STORE . '/surumler.json';
+const REQUEST = STORE . '/surum_istek.json';
+const LOG     = HOME . '/salon-guncelleme/history.json';
+const KEEP    = 20;
+$remote = trim((string)@file_get_contents(HOME . '/salon-guncelleme/remote.txt')); // e.g. ssh://git@ssh.github.com:443/OWNER/REPO.git
+
+$lock = fopen(HOME . '/salon-guncelleme/.lock', 'c');
+if (!$lock || !flock($lock, LOCK_EX | LOCK_NB)) exit(0);
+putenv('GIT_SSH=' . HOME . '/salon-guncelleme/ssh.sh'); // wrapper uses KEY; old git has no GIT_SSH_COMMAND
+
+/** Runs a command; returns [exit code, output]. Arguments must already be escaped. */
+function sh(string $cmd): array { exec($cmd . ' 2>&1', $out, $rc); return [$rc, implode("\n", $out)]; }
+function git(string $args): array { return sh('cd ' . escapeshellarg(REPO) . ' && git ' . $args); } // old git has no -C
+function save_json(string $file, $data): void {
+    $tmp = $file . '.tmp';
+    file_put_contents($tmp, json_encode($data, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT));
+    rename($tmp, $file);
+}
+
+$error = $remote === '' ? 'remote.txt missing' : '';
+if ($error === '' && !is_dir(REPO . '/.git')) {
+    [$rc, $o] = sh('git clone --quiet --no-checkout ' . escapeshellarg($remote) . ' ' . escapeshellarg(REPO));
+    if ($rc) $error = 'clone: ' . $o;
+}
+if ($error === '') { [$rc, $o] = git('fetch --quiet --prune origin'); if ($rc) $error = 'fetch: ' . $o; }
+
+$history = is_file(LOG) ? (json_decode((string)file_get_contents(LOG), true) ?: []) : [];
+$current = $history[0]['sha'] ?? '';
+
+// ── Approved request from surumler.php ──
+$req = is_file(REQUEST) ? json_decode((string)file_get_contents(REQUEST), true) : null;
+if ($error === '' && is_array($req) && preg_match('/^[0-9a-f]{40}$/', (string)($req['sha'] ?? ''))) {
+    $sha = $req['sha'];
+    @unlink(REQUEST); // one attempt per approval
+    $entry = ['sha' => $sha, 'from' => $current, 'kind' => $req['kind'] ?? 'apply', 'by' => (string)($req['by'] ?? ''),
+              'requested_at' => $req['at'] ?? '', 'at' => date('c'), 'ok' => false, 'msg' => ''];
+    [$rc] = git('merge-base --is-ancestor ' . escapeshellarg($sha) . ' origin/main');
+    if ($rc) {
+        $entry['msg'] = 'Version is not on the main branch.';
+    } else {
+        $entry += backup($sha);
+        if (empty($entry['backup_ok'])) {
+            $entry['msg'] = 'Backup failed, nothing was changed: ' . ($entry['backup_err'] ?? '');
+        } else {
+            [$rc, $o] = sh('cd ' . escapeshellarg(REPO) . ' && git archive ' . escapeshellarg($sha) . ' | tar -x -C ' . escapeshellarg(WEB));
+            if ($rc) {
+                $entry['msg'] = 'Extract failed: ' . $o;
+            } else {
+                $entry['ok'] = true;
+                $entry['migrations'] = migrate($current, $sha);
+                $entry['msg'] = 'Applied.';
+            }
+        }
+    }
+    array_unshift($history, $entry);
+    $history = array_slice($history, 0, 100);
+    save_json(LOG, $history);
+    if ($entry['ok']) $current = $sha;
+    prune_backups();
+}
+
+// ── Version list for the page ──
+$commits = [];
+if ($error === '') {
+    [$rc, $o] = git('log -n ' . KEEP . ' --format=%H%x1f%ct%x1f%s%x1f%b%x1e origin/main');
+    foreach (array_filter(explode("\x1e", $o), 'trim') as $rec) {
+        [$h, $date, $subject, $body] = array_pad(explode("\x1f", trim($rec)), 4, '');
+        [, $files] = git('show --name-status --format= ' . escapeshellarg($h));
+        $commits[] = ['sha' => $h, 'date' => date('c', (int)$date), 'subject' => $subject, 'body' => trim($body),
+                      'files' => array_slice(array_values(array_filter(explode("\n", $files))), 0, 80)];
+    }
+}
+save_json(STATE, [
+    'checked_at' => date('c'), 'error' => $error, 'current' => $current, 'commits' => $commits,
+    'history' => array_slice($history, 0, KEEP), 'pending_request' => is_file(REQUEST),
+]);
+
+/** Files (code only) + database dump before any change. */
+function backup(string $sha): array {
+    @mkdir(BACKUPS, 0700, true);
+    $stamp = date('Ymd_His') . '_' . substr($sha, 0, 7);
+    $files = BACKUPS . "/files_$stamp.tar.gz";
+    [$rc, $o] = sh('tar -czf ' . escapeshellarg($files) . ' -C ' . escapeshellarg(WEB)
+        . ' --exclude=./_private/storage --exclude=./uploads --exclude=./_private/config.php .');
+    if ($rc) return ['backup_ok' => false, 'backup_err' => 'files: ' . $o];
+    $cfg = require WEB . '/_private/config.php';
+    $cnf = tempnam(sys_get_temp_dir(), 'my');
+    chmod($cnf, 0600);
+    file_put_contents($cnf, "[client]\nuser=\"{$cfg['db']['user']}\"\npassword=\"{$cfg['db']['pass']}\"\nhost=\"{$cfg['db']['host']}\"\n");
+    $db = BACKUPS . "/db_$stamp.sql.gz";
+    [$rc, $o] = sh('bash -c ' . escapeshellarg('set -o pipefail; mysqldump --defaults-extra-file=' . escapeshellarg($cnf)
+        . ' --single-transaction ' . escapeshellarg($cfg['db']['name']) . ' | gzip > ' . escapeshellarg($db)));
+    unlink($cnf);
+    if ($rc) return ['backup_ok' => false, 'backup_err' => 'database: ' . $o];
+    return ['backup_ok' => true, 'backup' => basename($files) . ', ' . basename($db)];
+}
+
+/** Forward only: runs sql/migrate_*.sql files added between the old and the new version. */
+function migrate(string $from, string $to): array {
+    if ($from === '') return [];
+    [$rc] = git('merge-base --is-ancestor ' . escapeshellarg($from) . ' ' . escapeshellarg($to));
+    if ($rc) return []; // rollback: database is left as it is
+    [, $o] = git('diff --name-only --diff-filter=A ' . escapeshellarg($from) . ' ' . escapeshellarg($to) . ' -- sql/');
+    $list = array_values(array_filter(explode("\n", $o), fn($f) => preg_match('#^sql/migrate_[\w-]+\.sql$#', $f)));
+    natsort($list);
+    $cfg = require WEB . '/_private/config.php';
+    $pdo = new PDO("mysql:host={$cfg['db']['host']};dbname={$cfg['db']['name']};charset=utf8mb4", $cfg['db']['user'], $cfg['db']['pass'],
+        [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+    $done = [];
+    foreach ($list as $f) {
+        $sql = (string)file_get_contents(WEB . '/' . $f);
+        $sql = preg_replace('/^\s*USE\s+`?\w+`?\s*;/mi', '', $sql); // the database comes from config.php
+        try { $pdo->exec($sql); $done[] = $f; } catch (Throwable $e) { $done[] = $f . ' (error: ' . $e->getMessage() . ')'; }
+    }
+    return $done;
+}
+
+function prune_backups(): void {
+    foreach (['files_', 'db_'] as $p) {
+        $all = glob(BACKUPS . "/$p*") ?: [];
+        rsort($all);
+        foreach (array_slice($all, KEEP) as $old) @unlink($old);
+    }
+}

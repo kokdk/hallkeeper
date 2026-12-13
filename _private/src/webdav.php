@@ -1,0 +1,400 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * Sıfır bağımlılıklı, hafif ve standart uyumlu WebDAV İstemcisi.
+ * PHP 8.1 ve cURL tabanlıdır.
+ * Ayarları veritabanından (settings tablosu, AES-256 şifreli) çeker.
+ */
+class WebDavClient
+{
+    private string $baseUrl;
+    private string $username;
+    private string $password;
+    private bool $enabled;
+    private string $rootDir;
+
+    public function __construct(?array $config = null)
+    {
+        if ($config !== null) {
+            $this->enabled  = !empty($config['enabled']);
+            $this->baseUrl  = rtrim((string)($config['base_url'] ?? ''), '/') . '/';
+            $this->username = (string)($config['username'] ?? '');
+            $this->password = (string)($config['password'] ?? '');
+            $this->rootDir  = trim((string)($config['root_dir'] ?? 'logs'), '/');
+            return;
+        }
+
+        // 1. Önce Veritabanından (settings) ayarları çek
+        $dbEnabled  = get_setting('webdav_enabled');
+        $dbUrl      = get_setting('webdav_url');
+        $dbUser     = get_setting('webdav_username');
+        $dbEncPass  = get_setting('webdav_password');
+        $dbRootDir  = get_setting('webdav_root_dir');
+
+        if ($dbUrl !== null) {
+            $this->enabled  = ($dbEnabled === '1');
+            $this->baseUrl  = rtrim($dbUrl, '/') . '/';
+            $this->username = $dbUser ?? '';
+            $this->password = decrypt_secret($dbEncPass);
+            $this->rootDir  = trim($dbRootDir ?? 'logs', '/');
+        } else {
+            // 2. Yedek olarak config.php'den çek
+            $c = cfg()['webdav'] ?? [];
+            $this->enabled  = !empty($c['enabled']);
+            $this->baseUrl  = rtrim((string)($c['base_url'] ?? ''), '/') . '/';
+            $this->username = (string)($c['username'] ?? '');
+            $this->password = (string)($c['password'] ?? '');
+            $this->rootDir  = trim((string)($c['root_dir'] ?? 'logs'), '/');
+        }
+    }
+
+    public function isEnabled(): bool
+    {
+        return $this->enabled && !empty($this->baseUrl);
+    }
+
+    public function getBaseUrl(): string {
+        return $this->baseUrl;
+    }
+
+    public function getUsername(): string {
+        return $this->username;
+    }
+
+    public function getRootDir(): string {
+        return $this->rootDir;
+    }
+
+    /**
+     * Bağlantı ve yetkilendirmeyi test eder ve durumu veritabanına kaydeder
+     */
+    public function testConnection(): array
+    {
+        if (empty($this->baseUrl)) {
+            $res = [
+                'success' => false,
+                'status'  => 'not_configured',
+                'message' => 'WebDAV bağlantı adresi (URL) henüz tanımlanmamış.',
+                'code'    => 0
+            ];
+            $this->saveTestStatus($res);
+            return $res;
+        }
+
+        $ch = $this->createCurl($this->baseUrl, 'PROPFIND');
+        curl_setopt($ch, CURLOPT_HTTPHEADER, [
+            'Depth: 0',
+            'Content-Type: application/xml; charset="utf-8"'
+        ]);
+        
+        $response = curl_exec($ch);
+        $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        $error = curl_error($ch);
+        curl_close($ch);
+
+        // Başarılı (207 Multi-Status veya 200 OK)
+        if ($code === 207 || ($code >= 200 && $code < 300)) {
+            $res = [
+                'success' => true,
+                'status'  => 'connected',
+                'message' => 'Bağlantı Başarılı! WebDAV sunucusuna erişildi ve depolama alanı aktif (HTTP ' . $code . ').',
+                'code'    => $code
+            ];
+            $this->saveTestStatus($res);
+            return $res;
+        }
+
+        // Yetkilendirme hatası (Kullanıcı adı veya şifre yanlış)
+        if ($code === 401 || $code === 403) {
+            $res = [
+                'success' => false,
+                'status'  => 'auth_failed',
+                'message' => 'Yetkilendirme Hatası: WebDAV şifresi veya kullanıcı adı yanlış (HTTP ' . $code . ').',
+                'code'    => $code
+            ];
+            $this->saveTestStatus($res);
+            return $res;
+        }
+
+        // Bulunamadı hatası
+        if ($code === 404) {
+            $res = [
+                'success' => false,
+                'status'  => 'not_found',
+                'message' => 'WebDAV URL adresi bulunamadı (HTTP 404). Lütfen sunucu yolunu kontrol edin.',
+                'code'    => $code
+            ];
+            $this->saveTestStatus($res);
+            return $res;
+        }
+
+        // Genel bağlantı hatası
+        $res = [
+            'success' => false,
+            'status'  => 'connection_failed',
+            'message' => 'Bağlantı Hatası: WebDAV sunucusuna ulaşılamadı. ' . ($error ?: 'HTTP ' . $code),
+            'code'    => $code
+        ];
+        $this->saveTestStatus($res);
+        return $res;
+    }
+
+    private function saveTestStatus(array $res): void {
+        set_setting('webdav_last_test_status', $res['status']);
+        set_setting('webdav_last_test_message', $res['message']);
+        set_setting('webdav_last_test_at', date('Y-m-d H:i:s'));
+    }
+
+    /**
+     * Uzak dizin hiyerarşisini oluşturur (MKCOL)
+     */
+    public function ensureDirectory(string $path): bool
+    {
+        if (!$this->isEnabled()) return false;
+
+        $path = trim($path, '/');
+        if ($path === '') return true;
+
+        $segments = explode('/', $path);
+        $current = '';
+
+        foreach ($segments as $seg) {
+            if ($seg === '') continue;
+            $current .= $seg . '/';
+            $url = $this->baseUrl . $current;
+
+            $ch = $this->createCurl($url, 'MKCOL');
+            $response = curl_exec($ch);
+            $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+            curl_close($ch);
+        }
+
+        return true;
+    }
+
+    /**
+     * Yerel bir dosyayı WebDAV sunucusuna yükler (PUT)
+     */
+    public function uploadFile(string $localFilePath, string $remoteRelativePath): bool
+    {
+        if (!$this->isEnabled() || !file_exists($localFilePath)) return false;
+
+        $remoteDir = dirname($remoteRelativePath);
+        if ($remoteDir !== '.' && $remoteDir !== '/' && $remoteDir !== '') {
+            $this->ensureDirectory($remoteDir);
+        }
+
+        $url = $this->baseUrl . ltrim($remoteRelativePath, '/');
+        $fp = fopen($localFilePath, 'r');
+        if (!$fp) return false;
+
+        $ch = $this->createCurl($url, 'PUT');
+        curl_setopt($ch, CURLOPT_PUT, true);
+        curl_setopt($ch, CURLOPT_INFILE, $fp);
+        curl_setopt($ch, CURLOPT_INFILESIZE, filesize($localFilePath));
+
+        $response = curl_exec($ch);
+        $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        curl_close($ch);
+        fclose($fp);
+
+        return ($code === 201 || $code === 204 || $code === 200);
+    }
+
+    /**
+     * Metin veya ikili veriyi doğrudan WebDAV sunucusuna yükler (PUT)
+     */
+    public function uploadString(string $content, string $remoteRelativePath): bool
+    {
+        if (!$this->isEnabled()) return false;
+
+        $remoteDir = dirname($remoteRelativePath);
+        if ($remoteDir !== '.' && $remoteDir !== '/' && $remoteDir !== '') {
+            $this->ensureDirectory($remoteDir);
+        }
+
+        $url = $this->baseUrl . ltrim($remoteRelativePath, '/');
+
+        $ch = $this->createCurl($url, 'PUT');
+        curl_setopt($ch, CURLOPT_POSTFIELDS, $content);
+        curl_setopt($ch, CURLOPT_HTTPHEADER, [
+            'Content-Type: application/octet-stream',
+            'Content-Length: ' . strlen($content)
+        ]);
+
+        $response = curl_exec($ch);
+        $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        curl_close($ch);
+
+        return ($code === 201 || $code === 204 || $code === 200);
+    }
+
+    /**
+     * Uzak dosyanın WebDAV sunucusunda mevcut olup olmadığını ve boyutunu kontrol eder (HEAD / PROPFIND)
+     * @return array{exists: bool, http_code: int, remote_size: ?int, error: ?string}
+     */
+    public function checkRemoteFile(string $remoteRelativePath): array
+    {
+        if (!$this->isEnabled()) {
+            return ['exists' => false, 'http_code' => 0, 'remote_size' => null, 'error' => 'WebDAV aktif değil'];
+        }
+
+        $url = $this->baseUrl . ltrim($remoteRelativePath, '/');
+
+        // 1. Önce HEAD isteği dene (hızlı ve hafif)
+        $ch = $this->createCurl($url, 'HEAD');
+        curl_setopt($ch, CURLOPT_NOBODY, true);
+        curl_setopt($ch, CURLOPT_HEADER, true);
+        $headRes = curl_exec($ch);
+        $httpCode = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        $contentLength = (int)curl_getinfo($ch, CURLINFO_CONTENT_LENGTH_DOWNLOAD);
+        $error = curl_error($ch);
+        curl_close($ch);
+
+        if ($httpCode === 200 || $httpCode === 204) {
+            return [
+                'exists'      => true,
+                'http_code'   => $httpCode,
+                'remote_size' => $contentLength >= 0 ? $contentLength : null,
+                'error'       => null
+            ];
+        }
+
+        // 2. HEAD desteklenmiyorsa veya 405 (Method Not Allowed) dönerse WebDAV PROPFIND sorgula
+        if ($httpCode === 405 || $httpCode === 0 || $httpCode === 400) {
+            $ch = $this->createCurl($url, 'PROPFIND');
+            curl_setopt($ch, CURLOPT_HTTPHEADER, [
+                'Depth: 0',
+                'Content-Type: application/xml; charset="utf-8"'
+            ]);
+            $body = curl_exec($ch);
+            $httpCode = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+            $error = curl_error($ch);
+            curl_close($ch);
+
+            if ($httpCode === 207 || $httpCode === 200) {
+                $size = null;
+                if (is_string($body) && preg_match('/<[a-zA-Z0-9:]*getcontentlength[^>]*>(\d+)<\/[a-zA-Z0-9:]*getcontentlength>/i', $body, $matches)) {
+                    $size = (int)$matches[1];
+                }
+                return [
+                    'exists'      => true,
+                    'http_code'   => $httpCode,
+                    'remote_size' => $size,
+                    'error'       => null
+                ];
+            }
+        }
+
+        return [
+            'exists'      => false,
+            'http_code'   => $httpCode,
+            'remote_size' => null,
+            'error'       => $error ?: ($httpCode > 0 ? "HTTP {$httpCode}" : 'Bağlantı kurulamadı')
+        ];
+    }
+
+    /**
+     * Yerel dosya ile uzak WebDAV sunucusundaki dosyayı bayt boyutuna kadar karşılaştırarak doğrular
+     * @return array{verified: bool, status: string, message: string, local_size: int, remote_size: ?int, http_code: int}
+     */
+    public function verifyFile(string $localFilePath, string $remoteRelativePath): array
+    {
+        if (!file_exists($localFilePath)) {
+            return [
+                'verified'    => false,
+                'status'      => 'local_missing',
+                'message'     => 'Yerel dosya disk üzerinde bulunamadı.',
+                'local_size'  => 0,
+                'remote_size' => null,
+                'http_code'   => 0
+            ];
+        }
+
+        $localSize = filesize($localFilePath);
+        $check = $this->checkRemoteFile($remoteRelativePath);
+
+        if (!$check['exists']) {
+            return [
+                'verified'    => false,
+                'status'      => 'not_found',
+                'message'     => 'Dosya uzak WebDAV sunucusunda bulunamadı (HTTP ' . $check['http_code'] . ').',
+                'local_size'  => $localSize,
+                'remote_size' => null,
+                'http_code'   => $check['http_code']
+            ];
+        }
+
+        // Uzak dosya boyutu tespit edildiyse karşılaştır
+        if ($check['remote_size'] !== null && $check['remote_size'] !== $localSize) {
+            return [
+                'verified'    => false,
+                'status'      => 'size_mismatch',
+                'message'     => "Boyut uyuşmazlığı tespit edildi (Yerel: {$localSize} B, Uzak: {$check['remote_size']} B).",
+                'local_size'  => $localSize,
+                'remote_size' => $check['remote_size'],
+                'http_code'   => $check['http_code']
+            ];
+        }
+
+        return [
+            'verified'    => true,
+            'status'      => 'verified',
+            'message'     => 'Dosya uzak sunucuda mevcut ve boyutu tam eşleşiyor (' . number_format($localSize) . ' Bayt).',
+            'local_size'  => $localSize,
+            'remote_size' => $check['remote_size'] ?? $localSize,
+            'http_code'   => $check['http_code']
+        ];
+    }
+
+    /**
+     * Dosyayı yükler ve hemen ardından sunucuda doğrulamasını (Check & Verify) yapar
+     * @return array{success: bool, verified: bool, status: string, message: string, local_size: int, remote_size: ?int, http_code: int}
+     */
+    public function uploadAndVerify(string $localFilePath, string $remoteRelativePath): array
+    {
+        $uploaded = $this->uploadFile($localFilePath, $remoteRelativePath);
+        if (!$uploaded) {
+            $localSize = file_exists($localFilePath) ? filesize($localFilePath) : 0;
+            return [
+                'success'     => false,
+                'verified'    => false,
+                'status'      => 'upload_failed',
+                'message'     => 'WebDAV sunucusuna yükleme (PUT) başarısız oldu.',
+                'local_size'  => $localSize,
+                'remote_size' => null,
+                'http_code'   => 0
+            ];
+        }
+
+        $verify = $this->verifyFile($localFilePath, $remoteRelativePath);
+        return [
+            'success'     => $verify['verified'],
+            'verified'    => $verify['verified'],
+            'status'      => $verify['status'],
+            'message'     => $verify['message'],
+            'local_size'  => $verify['local_size'],
+            'remote_size' => $verify['remote_size'],
+            'http_code'   => $verify['http_code']
+        ];
+    }
+
+    private function createCurl(string $url, string $method)
+    {
+        $ch = curl_init($url);
+        curl_setopt($ch, CURLOPT_CUSTOMREQUEST, $method);
+        curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+        curl_setopt($ch, CURLOPT_FOLLOWLOCATION, true);
+        curl_setopt($ch, CURLOPT_TIMEOUT, 30);
+        curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
+        curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, false);
+
+        if (!empty($this->username) || !empty($this->password)) {
+            curl_setopt($ch, CURLOPT_HTTPAUTH, CURLAUTH_ANY);
+            curl_setopt($ch, CURLOPT_USERPWD, $this->username . ':' . $this->password);
+        }
+
+        return $ch;
+    }
+}

@@ -1,0 +1,47 @@
+# Changelog
+
+Newest version first. Database changes are listed with their migration file in `sql/`.
+
+## v12 (in progress)
+- The code now lives in a private GitHub repository.
+- New owner-only `Versions` page (`surumler.php`):
+  - The server downloads new versions, but does not apply them by itself. The owner approves each one first.
+  - The panel takes a backup automatically before it applies a version.
+  - The owner can roll back to any of the last 20 versions.
+- See [UPDATES.md](UPDATES.md).
+
+## v11
+- The Users page is simpler: a clean list of accounts. Tap a user to open a settings page with permissions as a vertical list of checkmarks (`kullanici.php`).
+- The Permissions page is simpler too: a list of accounts and a guest box.
+
+## v10
+- Incidents have a "Cards | List" toggle. The list view shows one line per incident.
+- New incident detail page (`ariza.php`).
+- Record numbers are shown only to the owner account.
+- New site icon (a smiling mask with colorful music notes) and a matching favicon.
+
+## v9
+- Weekly reports can be written inside the panel: a plan on Mondays and a summary on Fridays. Each one can be exported to Word, Excel or PDF.
+- The permission system now has 11 modules.
+- New guest row. The owner picks which modules visitors who are not logged in can see. By default guests see only the calendar. (`migrate_v9_ziyaretci.sql`)
+- Hidden-not-locked rule: a page you may not see returns a plain 404.
+
+## v8
+- New deleted-items bin (`silinenler.php`), for the owner only. Deleted records can be restored or removed for good. (`migrate_v8_silinenler.sql`)
+- Full redesign for desktop and mobile: a bottom dock, summary cards, recent searches, and a thin loading line during page changes.
+- Many incidents can be imported at once from an Excel template.
+- PHP 8.2 settings are stricter: errors go to the log only, the session is stricter, and the security headers are tighter.
+
+## v7
+- Permissions are now set per module (view, add, edit and delete) for each user. Only the differences from the role defaults are stored. (`migrate_v7_yetkiler.sql`)
+
+## v6
+- New room notes and inventory (`zimmet`, equipment assignment) records. (`migrate_v6_derslik_zimmet.sql`)
+
+## v5
+- New install path for fresh setups.
+- New page for uploading weekly reports (Word `.docx` files are read and split into sections). (`migrate_v5_haftalik_rapor.sql`)
+
+## Earlier (v2 and v3)
+- v2: added incidents, attachments, settings, report requests, notifications and one-day schedule changes. Users can log in with a username, phone number or email. (`migrate_v2.sql`)
+- v3: security patch. Report file passwords are now stored encrypted instead of in plain text. (`migrate_v3_guvenlik.sql`)
