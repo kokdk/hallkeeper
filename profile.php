@@ -117,6 +117,40 @@ page_head('Hesap & Profil', 'profile');
     <div class="alert alert-error"><?= e(t($err)) ?></div>
 <?php endforeach ?>
 
+<?php if ($passkeys !== null): ?>
+<!-- Passkey Kartı (üstte: kolay bulunsun) -->
+<div class="card pk-card">
+    <h3 class="card-title-lg">Passkey</h3>
+    <p class="pk-desc">Şifre yazmadan Face ID, parmak izi veya cihaz kilidiyle giriş yapın.</p>
+
+    <?php if ($passkeys): ?>
+        <ul class="pk-list">
+            <?php foreach ($passkeys as $pk): ?>
+                <li>
+                    <div class="pk-info">
+                        <strong><?= e($pk['name']) ?></strong>
+                        <span><?= t('Eklendi: %s', date('d.m.Y', strtotime($pk['created_at']))) ?><?php if ($pk['last_used_at']): ?> · <?= t('Son kullanım: %s', date('d.m.Y H:i', strtotime($pk['last_used_at']))) ?><?php endif ?></span>
+                    </div>
+                    <form method="post" onsubmit="return confirm(this.dataset.q)" data-q="<?= e(t('Bu passkey silinsin mi?')) ?>">
+                        <?= csrf_field() ?>
+                        <input type="hidden" name="action" value="delete_passkey">
+                        <input type="hidden" name="pk_id" value="<?= (int)$pk['id'] ?>">
+                        <button type="submit" class="btn btn-secondary btn-sm">Sil</button>
+                    </form>
+                </li>
+            <?php endforeach ?>
+        </ul>
+    <?php endif ?>
+
+    <form id="pkAddForm" class="pk-add" data-passkey hidden>
+        <input type="text" class="form-control" name="pk_name" maxlength="60" placeholder="Ad (ör. iPhone)" aria-label="Passkey adı">
+        <button type="submit" class="btn btn-primary">Passkey ekle</button>
+    </form>
+    <div id="pkMsg" class="alert alert-error" hidden></div>
+</div>
+<script src="passkey.js?v=<?= file_exists(__DIR__ . '/passkey.js') ? filemtime(__DIR__ . '/passkey.js') : '1' ?>" defer></script>
+<?php endif ?>
+
 <div class="form-row-2 form-row" style="align-items: start;">
     <!-- 1. Profil Bilgileri Kartı (Düzenlenebilir) -->
     <div class="card">
@@ -236,38 +270,5 @@ page_head('Hesap & Profil', 'profile');
     </div>
 </div>
 
-<?php if ($passkeys !== null): ?>
-<!-- 3. Passkey Kartı -->
-<div class="card pk-card">
-    <h3 class="card-title-lg">Passkey</h3>
-    <p class="pk-desc">Şifre yazmadan Face ID, parmak izi veya cihaz kilidiyle giriş yapın.</p>
-
-    <?php if ($passkeys): ?>
-        <ul class="pk-list">
-            <?php foreach ($passkeys as $pk): ?>
-                <li>
-                    <div class="pk-info">
-                        <strong><?= e($pk['name']) ?></strong>
-                        <span><?= t('Eklendi: %s', date('d.m.Y', strtotime($pk['created_at']))) ?><?php if ($pk['last_used_at']): ?> · <?= t('Son kullanım: %s', date('d.m.Y H:i', strtotime($pk['last_used_at']))) ?><?php endif ?></span>
-                    </div>
-                    <form method="post" onsubmit="return confirm(this.dataset.q)" data-q="<?= e(t('Bu passkey silinsin mi?')) ?>">
-                        <?= csrf_field() ?>
-                        <input type="hidden" name="action" value="delete_passkey">
-                        <input type="hidden" name="pk_id" value="<?= (int)$pk['id'] ?>">
-                        <button type="submit" class="btn btn-secondary btn-sm">Sil</button>
-                    </form>
-                </li>
-            <?php endforeach ?>
-        </ul>
-    <?php endif ?>
-
-    <form id="pkAddForm" class="pk-add" data-passkey hidden>
-        <input type="text" class="form-control" name="pk_name" maxlength="60" placeholder="Ad (ör. iPhone)" aria-label="Passkey adı">
-        <button type="submit" class="btn btn-primary">Passkey ekle</button>
-    </form>
-    <div id="pkMsg" class="alert alert-error" hidden></div>
-</div>
-<script src="passkey.js?v=<?= file_exists(__DIR__ . '/passkey.js') ? filemtime(__DIR__ . '/passkey.js') : '1' ?>" defer></script>
-<?php endif ?>
 
 <?php page_foot(); ?>

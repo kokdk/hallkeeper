@@ -221,10 +221,10 @@ function page_head(string $title, string $activeTab = '', int $conflictCount = 0
                         <span class="avatar-caret">▼</span>
                     </button>
                     <div class="user-dropdown-menu" id="userMenu">
-                        <div class="dropdown-header">
-                            <strong><?= e($uname) ?></strong>
+                        <a class="dropdown-header dropdown-header-link" href="profile.php" title="Profil &amp; Şifre">
+                            <strong><?= e($uname) ?> <span aria-hidden="true">›</span></strong>
                             <span class="chip chip-sm <?= $isAdmin ? 'chip-blue' : 'chip-grey' ?>"><?= $isAdmin ? 'Yönetici' : 'Editör' ?></span>
-                        </div>
+                        </a>
                         <div class="dropdown-divider"></div>
                         <?php if ($canProgEdit): ?><a class="dropdown-item" href="schedule_edit.php">📅 Ders &amp; Etkinlik Yönetimi</a><?php endif ?>
                         <?php if (can_manage_rooms()): ?><a class="dropdown-item" href="rooms.php">🏛️ Salon Yönetimi (Ekle / Sil)</a><?php endif ?>
@@ -239,8 +239,6 @@ function page_head(string $title, string $activeTab = '', int $conflictCount = 0
                             <?php if (can('webdav', 'view')): ?><a class="dropdown-item" href="webdav_status.php">🌐 WebDAV Durumu</a><?php endif ?>
                             <?php if (can('audit', 'view')): ?><a class="dropdown-item" href="activity_log.php">🛡️ Denetim Günlüğü</a><?php endif ?>
                         <?php endif ?>
-                        <div class="dropdown-divider"></div>
-                        <a class="dropdown-item" href="profile.php">👤 Profil &amp; Şifre</a>
                         <div class="dropdown-divider"></div>
                         <form method="post" action="logout.php" style="margin:0;">
                             <input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>">

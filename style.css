@@ -2512,7 +2512,7 @@ a.sum-card:hover{border-color:var(--primary,#4f46e5);text-decoration:none}
 .pk-login .alert { margin: 12px 0 0; text-align: left; }
 .pk-or { display: flex; align-items: center; gap: 10px; color: var(--text-tertiary); font-size: 13px; margin-bottom: 16px; }
 .pk-or::before, .pk-or::after { content: ""; flex: 1; border-top: 1px solid var(--border); }
-.pk-card { margin-top: 16px; }
+.pk-card { margin-bottom: 16px; }
 .pk-desc { color: var(--text-secondary); font-size: 14px; margin: 6px 0 14px; }
 .pk-list { list-style: none; margin: 0 0 14px; padding: 0; }
 .pk-list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--border); }
@@ -2534,3 +2534,7 @@ a.sum-card:hover{border-color:var(--primary,#4f46e5);text-decoration:none}
 /* "Bugün" sekmesi: .tab-btn'in şeffaf zemini beyaz yazıyı görünmez yapıyordu */
 .tab-btn.btn-today, .tab-btn.btn-today:hover, .tab-btn.btn-today.active { background: var(--primary); color: #fff !important; }
 [data-theme="dark"] .tab-btn.btn-today { color: #0c0e14 !important; }
+
+/* Menü başlığı (ad + rol) profil sayfasını açar */
+.dropdown-header-link { color: inherit; text-decoration: none; border-radius: 8px; align-items: flex-start; }
+.dropdown-header-link:hover, .dropdown-header-link:focus-visible { background-color: var(--surface-variant); }
