@@ -2488,3 +2488,16 @@ a.sum-card:hover{border-color:var(--primary,#4f46e5);text-decoration:none}
 /* ── v13b: Kullanıcı menüsü telefonda ekrandan taşmasın; uzunsa kendi içinde kaysın, alt barın üstünde bitsin ── */
 .user-dropdown-menu { max-height: calc(100vh - 110px); max-height: calc(100dvh - 110px); overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
 @media (max-width: 768px) { .user-dropdown-menu { max-height: calc(100dvh - 230px); } }
+
+/* ── v13: Ana sayfa liste görünümü (Kartlar | Liste) — kart tek satır olur, tıklayınca aynı ayrıntı penceresi açılır ── */
+.schedule-grid.sched-list { display: block; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; }
+.sched-list .event-card { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 6px 12px; margin: 0; border: 0; border-radius: 0; box-shadow: none; transform: none; }
+.sched-list .event-card + .event-card { border-top: 1px solid var(--border-light); }
+.sched-list .event-card:hover { background: var(--surface-variant); }
+.sched-list .card-meta-row { order: 0; flex: none; margin: 0; }
+.sched-list .card-title { order: 1; flex: 1; min-width: 0; margin: 0; font-size: 15px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sched-list .card-instructor-sub { order: 2; flex: 0 1 auto; max-width: 22%; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sched-list .card-top { order: 3; flex: 0 1 auto; max-width: 35%; margin: 0; gap: 6px; flex-wrap: nowrap; overflow: hidden; }
+.sched-list .room-pill { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sched-list .card-footer-mini, .sched-list .event-card > div[style] { display: none; }
+@media (max-width: 600px) { .sched-list .card-instructor-sub { display: none; } .sched-list .card-top { max-width: 45%; } }

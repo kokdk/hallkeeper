@@ -251,6 +251,12 @@ if ($view === 'rooms') {
     }
 }
 
+// Ana sayfa görünümü (Kartlar | Liste); çerez çıktıdan önce yazılmalı
+$homeList = (($_GET['gorunum'] ?? $_COOKIE['home_view'] ?? 'kart') === 'liste');
+if (isset($_GET['gorunum'])) {
+    setcookie('home_view', $homeList ? 'liste' : 'kart', ['expires' => time() + 31536000, 'path' => '/', 'samesite' => 'Lax', 'httponly' => true, 'secure' => !empty($_SERVER['HTTPS'])]);
+}
+$homeUrl = fn(string $v) => 'index.php?' . http_build_query(['gorunum' => $v] + $_GET);
 page_head('Kültür Merkezi Programı', $view === 'rooms' ? 'rooms' : ($tab ?: 'p'), count($conf));
 ?>
 
@@ -851,7 +857,12 @@ page_head('Kültür Merkezi Programı', $view === 'rooms' ? 'rooms' : ($tab ?: '
                 <?php endif ?>
             </div>
         <?php else: ?>
-            <div class="schedule-grid">
+            <!-- Görünüm seçici: Kartlar | Liste (Arızalar'daki ile aynı; seçim çerezde) -->
+            <nav class="inc-viewbar" aria-label="Görünüm">
+                <a href="<?= e($homeUrl('kart')) ?>"<?= $homeList ? '' : ' class="active" aria-current="page"' ?>>Kartlar</a>
+                <a href="<?= e($homeUrl('liste')) ?>"<?= $homeList ? ' class="active" aria-current="page"' : '' ?>>Liste</a>
+            </nav>
+            <div class="schedule-grid<?= $homeList ? ' sched-list' : '' ?>">
                 <?php foreach ($rows as $r): ?>
                     <?= card($r) ?>
                 <?php endforeach ?>
