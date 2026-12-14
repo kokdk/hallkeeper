@@ -18,6 +18,7 @@ const KEY     = HOME . '/.ssh/salon_deploy';
 const STORE   = WEB . '/_private/storage';
 const STATE   = STORE . '/surumler.json';
 const REQUEST = STORE . '/surum_istek.json';
+const PROGRESS = STORE . '/surum_durum.json'; // step-by-step progress shown on surumler.php
 const LOG     = HOME . '/salon-guncelleme/history.json';
 const KEEP    = 20;
 $remote = trim((string)@file_get_contents(HOME . '/salon-guncelleme/remote.txt')); // e.g. ssh://git@ssh.github.com:443/OWNER/REPO.git
@@ -29,6 +30,12 @@ putenv('GIT_SSH=' . HOME . '/salon-guncelleme/ssh.sh'); // wrapper uses KEY; old
 /** Runs a command; returns [exit code, output]. Arguments must already be escaped. */
 function sh(string $cmd): array { exec($cmd . ' 2>&1', $out, $rc); return [$rc, implode("\n", $out)]; }
 function git(string $args): array { return sh('cd ' . escapeshellarg(REPO) . ' && git ' . $args); } // old git has no -C
+/** Records the current step for the page; $p['done'] marks the end. */
+function progress(array &$p, string $step = ''): void {
+    if ($step !== '') $p['step'] = $step;
+    $p['step_at'] = date('c');
+    save_json(PROGRESS, $p);
+}
 function save_json(string $file, $data): void {
     $tmp = $file . '.tmp';
     file_put_contents($tmp, json_encode($data, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT));
@@ -49,6 +56,8 @@ $current = $history[0]['sha'] ?? '';
 $req = is_file(REQUEST) ? json_decode((string)file_get_contents(REQUEST), true) : null;
 if ($error === '' && is_array($req) && preg_match('/^[0-9a-f]{40}$/', (string)($req['sha'] ?? ''))) {
     $sha = $req['sha'];
+    $p = ['sha' => $sha, 'kind' => $req['kind'] ?? 'apply', 'started_at' => date('c'), 'done' => false];
+    progress($p, 'check'); // written before the request goes, so the page never sees an idle gap
     @unlink(REQUEST); // one attempt per approval
     $entry = ['sha' => $sha, 'from' => $current, 'kind' => $req['kind'] ?? 'apply', 'by' => (string)($req['by'] ?? ''),
               'requested_at' => $req['at'] ?? '', 'at' => date('c'), 'ok' => false, 'msg' => ''];
@@ -56,15 +65,17 @@ if ($error === '' && is_array($req) && preg_match('/^[0-9a-f]{40}$/', (string)($
     if ($rc) {
         $entry['msg'] = 'Version is not on the main branch.';
     } else {
-        $entry += backup($sha);
+        $entry += backup($sha, $p);
         if (empty($entry['backup_ok'])) {
             $entry['msg'] = 'Backup failed, nothing was changed: ' . ($entry['backup_err'] ?? '');
         } else {
+            progress($p, 'extract');
             [$rc, $o] = sh('cd ' . escapeshellarg(REPO) . ' && git archive ' . escapeshellarg($sha) . ' | tar -x -C ' . escapeshellarg(WEB));
             if ($rc) {
                 $entry['msg'] = 'Extract failed: ' . $o;
             } else {
                 $entry['ok'] = true;
+                progress($p, 'migrate');
                 $entry['migrations'] = migrate($current, $sha);
                 $entry['msg'] = 'Applied.';
             }
@@ -74,6 +85,10 @@ if ($error === '' && is_array($req) && preg_match('/^[0-9a-f]{40}$/', (string)($
     $history = array_slice($history, 0, 100);
     save_json(LOG, $history);
     if ($entry['ok']) $current = $sha;
+    $p['done'] = true;
+    $p['ok'] = $entry['ok'];
+    progress($p);
+    if ($entry['ok']) self_update();
     prune_backups();
 }
 
@@ -94,13 +109,15 @@ save_json(STATE, [
 ]);
 
 /** Files (code only) + database dump before any change. */
-function backup(string $sha): array {
+function backup(string $sha, array &$p): array {
     @mkdir(BACKUPS, 0700, true);
+    progress($p, 'backup_files');
     $stamp = date('Ymd_His') . '_' . substr($sha, 0, 7);
     $files = BACKUPS . "/files_$stamp.tar.gz";
     [$rc, $o] = sh('tar -czf ' . escapeshellarg($files) . ' -C ' . escapeshellarg(WEB)
         . ' --exclude=./_private/storage --exclude=./uploads --exclude=./_private/config.php .');
     if ($rc) return ['backup_ok' => false, 'backup_err' => 'files: ' . $o];
+    progress($p, 'backup_db');
     $cfg = require WEB . '/_private/config.php';
     $cnf = tempnam(sys_get_temp_dir(), 'my');
     chmod($cnf, 0600);
@@ -131,6 +148,16 @@ function migrate(string $from, string $to): array {
         try { $pdo->exec($sql); $done[] = $f; } catch (Throwable $e) { $done[] = $f . ' (error: ' . $e->getMessage() . ')'; }
     }
     return $done;
+}
+
+/** Replaces this installed file with the applied version's deploy/updater.php if it changed and passes php -l. */
+function self_update(): void {
+    $new = WEB . '/deploy/updater.php';
+    if (!is_file($new) || md5_file($new) === md5_file(__FILE__)) return;
+    [$rc] = sh(escapeshellarg(PHP_BINARY) . ' -l ' . escapeshellarg($new));
+    if ($rc) return;
+    copy($new, __FILE__ . '.tmp');
+    rename(__FILE__ . '.tmp', __FILE__);
 }
 
 function prune_backups(): void {

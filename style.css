@@ -2519,3 +2519,9 @@ a.sum-card:hover{border-color:var(--primary,#4f46e5);text-decoration:none}
 .pk-add { display: flex; gap: 8px; flex-wrap: wrap; }
 .pk-add .form-control { flex: 1 1 180px; }
 .pk-card .alert { margin: 12px 0 0; }
+
+/* Sürümler: bekleyen sürüm uyarısı ve yükleme adımları */
+.vr-banner { justify-content: space-between; }
+.vr-step { cursor: default; justify-content: flex-start; }
+.vr-step-icon { width: 1.6em; flex: none; text-align: center; }
+.vr-step.is-later { color: var(--text-secondary); }

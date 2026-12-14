@@ -2,6 +2,13 @@
 
 Newest version first. Database changes are listed with their migration file in `sql/`.
 
+## v15
+- Owner only: a notice on every page when a new version is waiting, with an "Apply now" link to the Versions page. While an approved version is queued or being applied, the notice says so instead.
+- Versions page shows each step of an update as it runs (check, file backup, database backup, apply files, database update) and refreshes itself until it ends.
+- Updates can no longer overlap: while one is queued or running, no other version can be approved (buttons hidden, server-side check, and the request file is created atomically). The server job already runs under a lock.
+- The server job now updates its own installed copy from `deploy/updater.php` after a successful apply (only if the new file passes `php -l`). The first install of this version of the job is manual.
+- No database changes.
+
 ## v14
 - Passkey sign-in (Face ID, fingerprint or device lock). Add one under Profile > Passkey; the sign-in page then offers "Sign in with a passkey" and suggests it above the keyboard on phones. Password sign-in stays.
 - Passkeys work only over HTTPS. The owner can turn them on or off on the Permissions page (on by default); when off, nothing about passkeys is shown and the passkey endpoint returns 404.

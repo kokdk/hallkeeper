@@ -851,3 +851,16 @@ function versions_pending(): int {
     foreach ($st['commits'] ?? [] as $c) { if ($c['sha'] === ($st['current'] ?? '')) break; $n++; }
     return ($st['current'] ?? '') === '' ? min($n, 1) : $n;
 }
+
+/** Sunucudaki yükleme işinin ilerlemesi (deploy/updater.php yazar); yoksa []. */
+function versions_progress(): array {
+    $f = __DIR__ . '/../storage/surum_durum.json';
+    return is_file($f) ? (json_decode((string)file_get_contents($f), true) ?: []) : [];
+}
+
+/** 'running': sunucu şu an uyguluyor, 'pending': onaylı istek sırada, '': boşta. 20 dk'dır ilerlemeyen iş artık engellemez. */
+function versions_busy(): string {
+    $p = versions_progress();
+    if ($p && empty($p['done']) && time() - (int)strtotime((string)($p['step_at'] ?? '')) < 1200) return 'running';
+    return is_file(__DIR__ . '/../storage/surum_istek.json') ? 'pending' : '';
+}

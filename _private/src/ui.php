@@ -257,6 +257,13 @@ function page_head(string $title, string $activeTab = '', int $conflictCount = 0
 
 <main class="main-content">
 <div class="container">
+<?php if (is_room_owner() && basename((string)($_SERVER['SCRIPT_NAME'] ?? '')) !== 'surumler.php'):
+    $vb = versions_busy(); $nv = versions_pending(); if ($vb !== '' || $nv): ?>
+<div class="alert alert-info vr-banner">
+    <span><?= $vb === 'running' ? 'Sürüm yükleniyor. Bitene kadar başka sürüm onaylanamaz.' : ($vb === 'pending' ? 'Onaylanan sürüm sırada, sunucu birkaç dakika içinde yükleyecek.' : e(t('Bekleyen sürüm var (%s).', $nv))) ?></span>
+    <a class="btn btn-primary btn-sm" href="surumler.php"><?= $vb !== '' ? 'Durumu gör' : 'Şimdi yükle' ?></a>
+</div>
+<?php endif; endif ?>
 <?php
 }
 

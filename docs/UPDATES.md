@@ -26,6 +26,12 @@ flowchart TD
     K --> L[Database restore from backup<br/>manual, only if needed]
 ```
 
+## Progress and overlap
+
+- While an update runs, the job writes its current step to `_private/storage/surum_durum.json`. The Versions page shows the steps and refreshes every 10 seconds.
+- Only one update at a time: the job holds a file lock, and the page refuses a new approval while one is queued or running. A job that has not moved for 20 minutes no longer blocks new approvals.
+- After a successful apply, the job copies the new `deploy/updater.php` over its installed copy if it changed and passes `php -l`.
+
 ## Rules
 
 - **Only the owner sees this.** For everyone else the Versions page is a plain 404, the same as other hidden pages.

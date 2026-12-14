@@ -24,16 +24,31 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         @unlink($reqFile);
         audit('version_request_cancel', 'versions', []);
         $success = 'Bekleyen istek iptal edildi.';
+    } elseif ($action === 'apply' && versions_busy() !== '') {
+        $errors[] = 'Şu an süren ya da sırada bekleyen bir yükleme var. Bitince tekrar deneyin.';
     } elseif ($action === 'apply' && isset($bySha[$sha]) && $sha !== $current) {
         $kind = $current !== '' && array_search($sha, array_keys($bySha), true) > array_search($current, array_keys($bySha), true) ? 'rollback' : 'apply';
-        file_put_contents($reqFile, json_encode(['sha' => $sha, 'kind' => $kind, 'by' => $_SESSION['username'] ?? '', 'at' => date('c')]));
+        // 'x' kipi dosya varsa açmaz: iki sekmeden aynı anda gelen onaylar üst üste binmez
+        $fh = @fopen($reqFile, 'x');
+        if (!$fh) {
+            $errors[] = 'Şu an süren ya da sırada bekleyen bir yükleme var. Bitince tekrar deneyin.';
+        } else {
+        fwrite($fh, json_encode(['sha' => $sha, 'kind' => $kind, 'by' => $_SESSION['username'] ?? '', 'at' => date('c')]));
+        fclose($fh);
         audit('version_request', 'versions', ['sha' => substr($sha, 0, 12), 'kind' => $kind]);
         $success = ($kind === 'rollback' ? 'Geri dönüş' : 'Güncelleme') . ' onaylandı. Sunucu önce yedek alıp en geç 5 dakika içinde uygulayacak.';
+        }
     } else {
         $errors[] = 'Bu sürüm bulunamadı.';
     }
 }
 $pending = is_file($reqFile) ? (json_decode((string)file_get_contents($reqFile), true) ?: null) : null;
+$busy = versions_busy();
+$prog = versions_progress();
+$steps = ['check' => 'Sürüm denetleniyor', 'backup_files' => 'Yedek alınıyor: dosyalar', 'backup_db' => 'Yedek alınıyor: veritabanı',
+          'extract' => 'Dosyalar uygulanıyor', 'migrate' => 'Veritabanı güncelleniyor'];
+// Son iş 30 dakikadan eskiyse ilerleme kartı gösterilmez (sonucu Geçmiş'te)
+$showProg = $busy === 'running' || ($busy === '' && $prog && time() - (int)strtotime((string)($prog['step_at'] ?? '')) < 1800);
 $fmt = fn(string $iso) => $iso ? date('d.m.Y H:i', strtotime($iso)) : '—';
 $curIdx = $current === '' ? count($commits) : (array_search($current, array_keys($bySha), true) ?: 0);
 $statusTr = ['A' => 'eklendi', 'M' => 'değişti', 'D' => 'silindi', 'R' => 'taşındı'];
@@ -55,6 +70,19 @@ page_head('Sürümler', 'permissions');
     <div class="up-card"><div class="up-row"><span class="up-row-text">Sunucudaki güncelleme görevi henüz çalışmadı. Birkaç dakika sonra tekrar bakın.</span></div></div>
 <?php else: ?>
     <?php if (!empty($st['error'])): ?><div class="alert alert-error">Depoya ulaşılamadı. Son kontrol: <?= e($fmt((string)$st['checked_at'])) ?></div><?php endif ?>
+
+    <?php if ($showProg): $cur = array_search($prog['step'] ?? '', array_keys($steps), true); $fin = !empty($prog['done']); ?>
+    <h2 class="up-sec-title"><?= $busy === 'running' ? 'Yükleme sürüyor' : 'Son yükleme' ?></h2>
+    <div class="up-card">
+        <?php $i = 0; foreach ($steps as $label): $icon = ($fin && !empty($prog['ok'])) || ($cur !== false && $i < $cur) ? '✓'
+            : ($cur === $i ? ($busy === 'running' ? '⏳' : '✗') : '○'); ?>
+        <div class="up-row vr-step<?= $icon === '○' ? ' is-later' : '' ?>"><span class="vr-step-icon" aria-hidden="true"><?= $icon ?></span><span class="up-row-text"><?= $label ?></span></div>
+        <?php $i++; endforeach ?>
+        <div class="up-row vr-step"><span class="up-row-text"><b><?= $busy === 'running' ? 'Bitene kadar başka sürüm onaylanamaz. Sayfa kendini yeniler.'
+            : ($fin && !empty($prog['ok']) ? 'Tamamlandı.' : ($fin ? 'Yükleme yapılamadı. Ayrıntı Geçmiş bölümünde.' : 'Yükleme yarıda kesilmiş görünüyor. Geçmiş bölümüne ve yedeklere bakın.')) ?></b></span></div>
+    </div>
+    <?php endif ?>
+    <?php if ($busy !== ''): ?><script>setTimeout(function () { location.href = 'surumler.php'; }, 10000);</script><?php endif ?>
 
     <?php if ($pending): ?>
     <form method="post" class="up-card up-danger">
@@ -92,7 +120,7 @@ page_head('Sürümler', 'permissions');
                         <li><span class="z-meta"><?= e(t($statusTr[$k[0]] ?? $k)) ?></span> <?= e($path) ?></li>
                     <?php endforeach ?>
                 </ul>
-                <?php if (!$isCur && !$pending): ?>
+                <?php if (!$isCur && $busy === ''): ?>
                 <form method="post" onsubmit="return confirm(this.dataset.msg);" data-msg="<?= e($confirm) ?>">
                     <input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>">
                     <input type="hidden" name="action" value="apply">
