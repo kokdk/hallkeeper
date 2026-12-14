@@ -113,6 +113,12 @@ function page_head(string $title, string $activeTab = '', int $conflictCount = 0
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="icon" type="image/svg+xml" href="favicon.svg?v=20g">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="apple-touch-icon" href="apple-touch-icon.png">
+    <meta name="theme-color" content="#4f46e5">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Salon">
     <link rel="stylesheet" href="style.css?v=<?= $vParam ?>">
     <script src="app.js?v=<?= $vParam ?>" defer></script>
 </head>

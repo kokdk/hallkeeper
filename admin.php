@@ -60,7 +60,7 @@ page_head('Kullanıcı Yönetimi', 'admin');
     </a>
     <?php endforeach ?>
 </div>
-<p class="ul-hint">Ayarlarını<?= is_room_owner() ? ' ve yetkilerini' : '' ?> görmek için bir kullanıcıya dokunun.</p>
+<p class="ul-hint"><?= is_room_owner() ? 'Ayarlarını ve yetkilerini görmek için bir kullanıcıya dokunun.' : 'Ayarlarını görmek için bir kullanıcıya dokunun.' ?></p>
 
 <?php if (can('users', 'add')): ?>
 <!-- ── Modal 1: Yeni Kullanıcı Ekle ── -->

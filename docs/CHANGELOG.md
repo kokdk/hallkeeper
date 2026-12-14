@@ -2,6 +2,12 @@
 
 Newest version first. Database changes are listed with their migration file in `sql/`.
 
+## v17
+- Installable as a phone app: `manifest.webmanifest` plus PNG icons (192, 512, maskable 512, apple-touch 180) made from the mask icon, and the matching tags in the shared page head and on the sign-in page. Android Chrome offers "Install app"; on iPhone, "Add to Home Screen" opens it full screen with its own icon and name. No service worker, so nothing is cached offline. `.htaccess` serves `.webmanifest` with its proper type.
+- Versions page: the update stages are now a stepper. Done steps are green, the current one is highlighted, a failed one is red and later ones are muted; the closing line is tinted by result.
+- English wording: about 30 strings reworded to read naturally and use the same terms throughout (hall, not room; "No issues"; "Person in Charge"; "Handed over"; and similar). Two pages showed Turkish in English mode (the Weekly Reports empty note and the "Write Friday Summary" heading) and the users hint for non-owner admins; these are fixed.
+- No database changes.
+
 ## v16
 - GitHub webhook (`webhook.php`): a push to `main` makes the server fetch at once, so the new version shows on the Versions page without waiting for cron. Applying still needs the owner's approval. Signed with a secret kept only in `config.php` and on GitHub; off (404) without it. Cron stays as a fallback.
 - Approving a version on the Versions page now starts the update at once instead of waiting up to 5 minutes.

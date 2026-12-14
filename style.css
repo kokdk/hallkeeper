@@ -2527,7 +2527,37 @@ a.sum-card:hover{border-color:var(--primary,#4f46e5);text-decoration:none}
 .vr-banner { justify-content: space-between; }
 .vr-step { cursor: default; justify-content: flex-start; }
 .vr-step-icon { width: 1.6em; flex: none; text-align: center; }
-.vr-step.is-later { color: var(--text-secondary); }
+/* Versions: update stages as a stepper. Done green, current highlighted, failed red, later muted */
+.up-card > .vr-step + .vr-step:not(.vr-result) { border-top: 0; }
+.vr-step { position: relative; gap: 12px; min-height: 50px; }
+.vr-step:not(.vr-result)::before { content: ''; position: absolute; left: 28px; top: 0; bottom: 0; width: 2px; background: var(--border); }
+.vr-step:first-child::before { top: 50%; }
+.vr-step:has(+ .vr-result)::before, .vr-step:last-child::before { bottom: 50%; }
+.vr-step:first-child:has(+ .vr-result)::before { display: none; }
+.vr-step.is-done::before { background: var(--success); }
+.vr-step-icon {
+    position: relative; z-index: 1; width: 26px; height: 26px; border-radius: 50%;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: 700; line-height: 1;
+    border: 2px solid var(--border); background: var(--surface); color: var(--text-tertiary);
+}
+.vr-step.is-done .vr-step-icon { background: var(--success); border-color: var(--success); color: var(--surface); }
+.vr-step.is-done .up-row-text { color: var(--on-success-container); }
+.vr-step.is-now { background: var(--primary-container); box-shadow: inset 3px 0 0 var(--primary); }
+.vr-step.is-now .vr-step-icon { border-color: var(--primary); animation: vr-pulse 1.6s ease-out infinite; }
+.vr-step.is-now .up-row-text { color: var(--on-primary-container); font-weight: 600; }
+.vr-step.is-fail .vr-step-icon { background: var(--danger); border-color: var(--danger); color: var(--surface); }
+.vr-step.is-fail .up-row-text { color: var(--on-danger-container); font-weight: 600; }
+.vr-step.is-later .vr-step-icon { color: transparent; }
+.vr-step.is-later .up-row-text { color: var(--text-tertiary); }
+.vr-result { padding-top: 10px; padding-bottom: 10px; }
+.vr-result.is-done { background: var(--success-container); }
+.vr-result.is-done .up-row-text { color: var(--on-success-container); }
+.vr-result.is-fail { background: var(--danger-container); }
+.vr-result.is-fail .up-row-text { color: var(--on-danger-container); }
+.vr-result.is-now .up-row-text { color: var(--on-primary-container); }
+@keyframes vr-pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--primary) 45%, transparent); } 100% { box-shadow: 0 0 0 8px transparent; } }
+@media (prefers-reduced-motion: reduce) { .vr-step.is-now .vr-step-icon { animation: none; } }
 .up-row--tall { padding-top: 10px; padding-bottom: 10px; }
 .up-row--tall .up-row-sub { margin-top: 2px; line-height: 1.4; }
 
