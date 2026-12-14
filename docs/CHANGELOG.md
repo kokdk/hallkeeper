@@ -4,8 +4,8 @@ Newest version first. Database changes are listed with their migration file in `
 
 ## v18
 - Nightly backup to WebDAV (for example Yandex Disk), after 03:00 every night, started by the existing 5-minute update job (no new cron line). Each day gets its own folder: `yedekler/YYYY/MM-Month/DD-MM-YYYY/` under the WebDAV project folder, with
-  - `veritabani/`: a full database dump to restore straight into the host, and a shareable copy with passwords, keys, tokens, passkeys, e-mails, phones and IP addresses removed,
-  - `site-dosyalari/`: a zip of every file of the web root except `_private/config.php`,
+  - `veritabani/`: a full database dump to restore straight into the host, a shareable copy with passwords, keys, tokens, passkeys, e-mails, phones and IP addresses removed, and an empty structure-only dump for a fresh install (one starter account, `admin` / `admin`),
+  - `site-dosyalari/`: a zip of every file of the web root except `_private/config.php`, and an empty site package (the current code without uploads, storage or other site data) for a fresh install,
   - `BENI-OKU.txt`: a step-by-step restore and new-host install guide in Turkish.
   Backups are never deleted. Failures are retried up to 3 times a day. See [RESTORE.md](RESTORE.md).
 - Versions page: new "Nightly backup" card with the last result and a "Back up now" button.

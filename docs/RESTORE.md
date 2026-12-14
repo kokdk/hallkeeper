@@ -16,9 +16,11 @@ Set the **Project folder** on the WebDAV settings page (for example `Proje Yedek
             └── 15-12-2026/
                 ├── veritabani/
                 │   ├── tam-veritabani_15-12-2026_0300.sql            full database
-                │   └── paylasilabilir-veritabani_15-12-2026_0300.sql shareable copy (secrets removed)
+                │   ├── paylasilabilir-veritabani_15-12-2026_0300.sql shareable copy (secrets removed)
+                │   └── bos-veritabani-yapi_15-12-2026_0300.sql       empty: tables only, for a fresh install
                 ├── site-dosyalari/
-                │   └── site-dosyalari_15-12-2026_0300.zip            every file of the web root
+                │   ├── site-dosyalari_15-12-2026_0300.zip            every file of the web root
+                │   └── bos-site-kurulum_15-12-2026_0300.zip          empty: current code without the site's data
                 └── BENI-OKU.txt                                      restore guide (Turkish)
 ```
 
@@ -26,6 +28,8 @@ Set the **Project folder** on the WebDAV settings page (for example `Proje Yedek
 - The old value `logs` in the Project folder field keeps the old layout (everything at the WebDAV root).
 - **Not in the backup:** `_private/config.php` and its copies. It holds the database password, `setup_key` and the webhook secret. Keep it on the server, or fill it in again (see below).
 - A local copy is not kept on the server (the hosting disk is small); the WebDAV copy is checked by size after upload.
+
+- **Full or empty.** `tam-veritabani` + `site-dosyalari` bring the site back as it was. `bos-veritabani-yapi` + `bos-site-kurulum` install the same version empty: every table with no rows except one starter account (`admin` / `admin`, change it at once), and the code without uploads, `_private/storage/`, `.well-known/`, `site_owner.txt`, error logs and old archives (their `.htaccess` guard files are kept).
 
 ## When it runs
 
@@ -54,6 +58,8 @@ The rules are in `_private/src/backup.php` (`BACKUP_SECRET_WORDS`, `BACKUP_SETTI
 
 ## Install on a new host from a backup
 
+Use `tam-veritabani` + `site-dosyalari` to move the site with its data, or `bos-veritabani-yapi` + `bos-site-kurulum` for an empty copy. For an empty copy set `room_manager` to `admin` in step 4 (or create your own account and use its name), and change the `admin` password right after the first sign-in.
+
 1. **Host:** PHP 8.2 with `pdo_mysql`, `zip`, `curl`, `openssl`; MySQL or MariaDB; HTTPS. In cPanel pick PHP 8.2 in MultiPHP Manager.
 2. **Database:** cPanel → MySQL Databases: create a database and a user, give the user all privileges on it.
 3. **Files:** extract `site-dosyalari_*.zip` into `public_html`.
@@ -73,4 +79,4 @@ The rules are in `_private/src/backup.php` (`BACKUP_SECRET_WORDS`, `BACKUP_SETTI
 
 ## Checks run for this feature
 
-`tests/` (kept out of the repository) ran a backup against a local WebDAV server and MariaDB: the full dump imported into an empty database with identical `CHECKSUM TABLE` results, the shareable dump imported and contained none of the seeded passwords, hashes, passkeys, e-mails, phones, IPs or WebDAV credentials, the archive matched the web root minus `config.php`, and no password appeared in the status file, general log or request log.
+`tests/` (kept out of the repository) ran a backup against a local WebDAV server and MariaDB: the full dump imported into an empty database with identical `CHECKSUM TABLE` results, the shareable dump imported and contained none of the seeded passwords, hashes, passkeys, e-mails, phones, IPs or WebDAV credentials, the archive matched the web root minus `config.php`, the empty dump imported with every table and only the starter account, the empty package held the code (migrations included) and no uploads, storage or config, and no password appeared in the status file, general log or request log.

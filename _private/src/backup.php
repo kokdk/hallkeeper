@@ -6,7 +6,9 @@ declare(strict_types=1);
  *   yedekler/YYYY/MM-Ay/DD-MM-YYYY/
  *     veritabani/tam-veritabani_*.sql            full dump: import into the host to restore
  *     veritabani/paylasilabilir-veritabani_*.sql same data with secrets and personal contact data removed
+ *     veritabani/bos-veritabani-yapi_*.sql       empty: tables only (fresh install)
  *     site-dosyalari/site-dosyalari_*.zip        every file of the web root except _private/config.php
+ *     site-dosyalari/bos-site-kurulum_*.zip      empty: current code without the site's data (fresh install)
  *     BENI-OKU.txt                               restore guide (Turkish)
  * Nothing is deleted: old backups stay on WebDAV. Status: _private/storage/yedek_durum.json.
  */
@@ -66,12 +68,16 @@ function backup_scrub_value($v) {
 
 /**
  * Writes a plain SQL dump that phpMyAdmin (or the mysql client) imports as is.
- * $shareable: leaves out secret rows/columns (see the constants above). Returns [tables, rows].
+ * $mode: 'full', 'share' (secret rows/columns left out, see the constants above) or 'schema' (tables only, plus one
+ * starter account admin / admin so a fresh install can sign in). Returns [tables, rows].
  */
-function backup_dump_db(PDO $db, string $file, bool $shareable): array {
+function backup_dump_db(PDO $db, string $file, string $mode): array {
+    $shareable = $mode === 'share';
     $out = fopen($file, 'w');
     $name = (string)$db->query('SELECT DATABASE()')->fetchColumn();
-    fwrite($out, "-- Salon panel database backup" . ($shareable ? " (SHAREABLE: secrets and contact data removed, do not restore over the live site)" : '')
+    $notes = ['share' => ' (SHAREABLE: secrets and contact data removed, do not restore over the live site)',
+              'schema' => ' (EMPTY: table structure only, for a fresh install; starter sign-in admin / admin, change it at once)'];
+    fwrite($out, "-- Salon panel database backup" . ($notes[$mode] ?? '')
         . "\n-- Database: (created on import into the selected database)\n-- Taken: " . date('Y-m-d H:i:s') . " (Europe/Istanbul)\n\n"
         . "SET NAMES utf8mb4;\nSET time_zone = '+03:00';\nSET FOREIGN_KEY_CHECKS = 0;\nSET SQL_MODE = 'NO_AUTO_VALUE_ON_ZERO';\n\n");
     $tables = $db->query("SHOW FULL TABLES WHERE Table_type = 'BASE TABLE'")->fetchAll(PDO::FETCH_NUM);
@@ -79,7 +85,13 @@ function backup_dump_db(PDO $db, string $file, bool $shareable): array {
     foreach ($tables as [$t]) {
         $q = '`' . str_replace('`', '``', $t) . '`';
         $create = $db->query("SHOW CREATE TABLE $q")->fetch(PDO::FETCH_NUM)[1];
+        if ($mode === 'schema') $create = preg_replace('/ AUTO_INCREMENT=\d+/', '', $create);
         fwrite($out, "DROP TABLE IF EXISTS $q;\n$create;\n\n");
+        if ($mode === 'schema') {
+            if ($t === 'users') fwrite($out, "INSERT INTO $q (username, pass_hash, role, active) VALUES ('admin', "
+                . $db->quote(password_hash('admin', PASSWORD_DEFAULT)) . ", 'admin', 1);\n\n");
+            continue;
+        }
         if ($shareable && preg_match(BACKUP_DROP_ROWS, $t)) continue;
         $cols = $db->query("SHOW COLUMNS FROM $q")->fetchAll(PDO::FETCH_ASSOC);
         $isSettings = $t === 'settings';
@@ -113,8 +125,14 @@ function backup_dump_db(PDO $db, string $file, bool $shareable): array {
     return [count($tables), $nRows];
 }
 
-/** Zips the web root. Left out: config.php and its copies (passwords), and this job's own temp folder. */
-function backup_zip_site(string $root, string $zipFile, string $tmpDir): int {
+// Empty site package: these hold the site's own data, so only their .htaccess guard files are kept.
+const BACKUP_DATA_PATHS = '#^(_private/storage/|uploads/|\.well-known/|_private/site_owner\.txt$)|(^|/)error_log$|\.(zip|gz)$#';
+
+/**
+ * Zips the web root. Always left out: config.php and its copies (passwords), and this job's own temp folder.
+ * $empty: also leaves out the site's data (BACKUP_DATA_PATHS), so it is the current code for a fresh install.
+ */
+function backup_zip_site(string $root, string $zipFile, string $tmpDir, bool $empty = false): int {
     $zip = new ZipArchive();
     if ($zip->open($zipFile, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) throw new RuntimeException('zip açılamadı');
     $root = rtrim(realpath($root), '/') . '/';
@@ -125,7 +143,8 @@ function backup_zip_site(string $root, string $zipFile, string $tmpDir): int {
         $path = $f->getPathname();
         $rel = substr($path, strlen($root));
         if (!$f->isFile() || $f->isLink() || str_starts_with($path, $tmp)
-            || preg_match('#^_private/config\.php#', $rel) || preg_match('#\.tmp$#', $rel)) continue;
+            || preg_match('#^_private/config\.php#', $rel) || preg_match('#\.tmp$#', $rel)
+            || ($empty && preg_match(BACKUP_DATA_PATHS, $rel) && basename($rel) !== '.htaccess')) continue;
         $zip->addFile($path, $rel);
         $n++;
     }
@@ -147,8 +166,17 @@ Bu klasörde sitenin o günkü tam yedeği var:
   veritabani/{$names['share']}
       Paylaşılabilir veritabanı. Şifreler ve gizli bilgiler çıkarılmıştır.
       Başkasına göndermek içindir; canlı siteye geri yüklemeyin (kimse giriş yapamaz).
+  veritabani/{$names['schema']}
+      Boş veritabanı: yalnız tablolar, içinde veri yok. Sıfırdan kurulum içindir.
+      Tek bir başlangıç hesabı vardır: kullanıcı adı admin, şifre admin. Girer girmez değiştirin.
   site-dosyalari/{$names['zip']}
       Sitenin bütün dosyaları (public_html). Güvenlik için _private/config.php YOKTUR.
+  site-dosyalari/{$names['empty']}
+      Boş site: sitenin o günkü kodu, içinde sitenin verisi yok (yüklenen resimler, raporlar,
+      kayıtlar, config.php yok). Sıfırdan kurulum içindir.
+
+Kısaca: "tam" ve "site-dosyalari" ile site kaldığı yerden devam eder;
+"bos-" ile başlayanlarla aynı site boş olarak yeniden kurulur.
 
 Paylaşılabilir veritabanında çıkarılanlar
 -----------------------------------------
@@ -172,8 +200,11 @@ AYNI SİTEYE GERİ DÖNMEK (site bozuldu, eski hâline dönmek istiyorsunuz)
    Sunucudaki _private/config.php yerinde kalır; ona dokunmayın.
 4. Siteyi açıp giriş yapın. Bitti.
 
-YENİ BİR SUNUCUYA SIFIRDAN KURMAK
----------------------------------
+YENİ BİR SUNUCUYA KURMAK (verileriyle ya da boş)
+-------------------------------------------------
+Verileriyle taşımak için tam-veritabani ve site-dosyalari dosyalarını,
+boş bir site kurmak için bos-veritabani-yapi ve bos-site-kurulum dosyalarını kullanın.
+Boş kurulumda config.php içindeki room_manager değerini admin yapın (ya da kendi hesabınızı açıp onu yazın).
 1. Host: PHP 8.2 (pdo_mysql, zip, curl, openssl), MySQL veya MariaDB, HTTPS.
    cPanel → "MultiPHP Manager" ile PHP 8.2 seçin.
 2. cPanel → MySQL Databases: yeni veritabanı ve kullanıcı açın, kullanıcıya tüm yetkileri verin.
@@ -219,18 +250,22 @@ function backup_run(string $mode, string $webRoot): array {
     $ts = time();
     $stamp = date('d-m-Y_Hi', $ts);
     $names = ['full' => "tam-veritabani_$stamp.sql", 'share' => "paylasilabilir-veritabani_$stamp.sql",
-              'zip' => "site-dosyalari_$stamp.zip", 'readme' => 'BENI-OKU.txt'];
+              'schema' => "bos-veritabani-yapi_$stamp.sql", 'zip' => "site-dosyalari_$stamp.zip",
+              'empty' => "bos-site-kurulum_$stamp.zip", 'readme' => 'BENI-OKU.txt'];
     try {
         $dav = new WebDavClient();
         if (!$dav->isEnabled()) throw new RuntimeException('WebDAV kapalı ya da ayarlı değil.');
         @mkdir($tmp, 0700, true);
         array_map('unlink', glob("$tmp/*") ?: []);
-        [$nT, $nR] = backup_dump_db(db(), "$tmp/{$names['full']}", false);
-        backup_dump_db(db(), "$tmp/{$names['share']}", true);
+        [$nT, $nR] = backup_dump_db(db(), "$tmp/{$names['full']}", 'full');
+        backup_dump_db(db(), "$tmp/{$names['share']}", 'share');
+        backup_dump_db(db(), "$tmp/{$names['schema']}", 'schema');
         $nF = backup_zip_site($webRoot, "$tmp/{$names['zip']}", $tmp);
+        backup_zip_site($webRoot, "$tmp/{$names['empty']}", $tmp, true);
         file_put_contents("$tmp/{$names['readme']}", backup_readme(date('d.m.Y H:i', $ts), $names));
         $dir = backup_day_dir($ts);
-        $plan = [$names['full'] => 'veritabani/', $names['share'] => 'veritabani/', $names['zip'] => 'site-dosyalari/', $names['readme'] => ''];
+        $plan = [$names['full'] => 'veritabani/', $names['share'] => 'veritabani/', $names['schema'] => 'veritabani/',
+                 $names['zip'] => 'site-dosyalari/', $names['empty'] => 'site-dosyalari/', $names['readme'] => ''];
         foreach ($plan as $file => $sub) {
             $r = $dav->uploadAndVerify("$tmp/$file", $dir . $sub . $file);
             $files[] = ['name' => $sub . $file, 'size' => filesize("$tmp/$file"), 'ok' => !empty($r['success'])];
