@@ -2,6 +2,10 @@
 
 Newest version first. Database changes are listed with their migration file in `sql/`.
 
+## v13b
+- On phones, the user menu no longer runs off the screen or under the bottom bar. If it is long, it scrolls inside itself.
+- No database changes.
+
 ## v12 (in progress)
 - The code now lives in a private GitHub repository.
 - New owner-only `Versions` page (`surumler.php`):
