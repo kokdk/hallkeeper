@@ -62,7 +62,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $rows = $showPerms ? user_perm_rows($id) : [];
-$ACT = ['view' => 'Görebilir', 'add' => 'Ekleyebilir', 'edit' => 'Düzenleyebilir', 'del' => 'Silebilir'];
+$ACT = ['view' => 'Görebilir', 'add' => 'Ekleyebilir', 'edit' => 'Düzenleyebilir', 'del' => 'Silebilir', 'use' => 'Kullanabilir'];
 $roleName = $u['role'] === 'admin' ? 'Yönetici' : 'Editör';
 
 page_head((string)$u['username'], 'admin');

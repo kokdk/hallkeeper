@@ -372,11 +372,12 @@ const PERM_MODULES = [
     'audit'     => ['Denetim günlüğü',     ['view']],
     'logs'      => ['Sistem kayıtları',    ['view']],
     'webdav'    => ['WebDAV',              ['view']],
+    'passkey'   => ['Passkey girişi',      ['use']],
 ];
 // Yeni bir bölüm eklenince buraya bir satır eklenir; Yetkiler sayfası kendiliğinden gösterir.
 // Giriş yapmamış ziyaretçiye açılabilecek modüller (yalnız görüntüleme; indirme ve yükleme her zaman giriş ister)
 const GUEST_MODULES = ['program' => 'Program ve takvim', 'incidents' => 'Arızalar', 'weekly' => 'Haftalık raporlar'];
-const PERM_ACTIONS = ['view' => 'Görebilir', 'add' => 'Ekle', 'edit' => 'Düzenle', 'del' => 'Sil'];
+const PERM_ACTIONS = ['view' => 'Görebilir', 'add' => 'Ekle', 'edit' => 'Düzenle', 'del' => 'Sil', 'use' => 'Kullanabilir'];
 
 /** config.php'deki 'room_manager' hesabı mı? Gizli Yetkiler sayfası yalnız ona açıktır, yetkileri kapatılamaz. */
 function is_room_owner(): bool {

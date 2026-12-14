@@ -1006,6 +1006,7 @@ Database changes are not reverted. A backup will be taken first.',
     'WebDAV sunucu dosya bütünlük kontrolü tamamlandı! %s dosyanın tamamı uzak sunucuda mevcut ve boyutları yerel dosyalarla birebir eşleşiyor.' => 'WebDAV server file integrity check completed! All %s files exist on the remote server and their sizes exactly match the local files.',
     'Dosya kontrolü tamamlandı: %s/%s dosya doğrulandı (%s boyut uyuşmazlığı, %s sunucuda bulunamadı).' => 'File check completed: %s/%s files verified (%s size mismatches, %s not found on the server).',
     // Passkey
+    'Kullanabilir' => 'Can use',
     'Profil & Şifre' => 'Profile & Password',
     'Passkey girişi' => 'Passkey sign-in',
     'Passkey ayarı kaydedildi.' => 'Passkey setting saved.',

@@ -24,7 +24,7 @@ try {
     pk_table();
     switch ($step) {
         case 'reg_options':
-            if (!$uid) out(['error' => 'login'], 403);
+            if (!$uid || !can('passkey', 'use')) out(['error' => 'login'], 403);
             $u = current_user();
             $ex = db()->prepare('SELECT cred_id FROM passkeys WHERE user_id=?');
             $ex->execute([$uid]);
@@ -40,7 +40,7 @@ try {
             ]);
 
         case 'reg_finish':
-            if (!$uid) out(['error' => 'login'], 403);
+            if (!$uid || !can('passkey', 'use')) out(['error' => 'login'], 403);
             $name = trim(mb_substr((string)($in['name'] ?? ''), 0, 60)) ?: 'Passkey';
             [$cid, $pem, $count] = pk_verify_registration(b64u_dec((string)($in['attestationObject'] ?? '')),
                 b64u_dec((string)($in['clientDataJSON'] ?? '')), pk_take_challenge('create'), pk_rp_id());
@@ -69,6 +69,7 @@ try {
                 $st->execute([$cid]);
                 $row = $st->fetch();
                 if (!$row) throw new PasskeyError('unknown credential');
+                if (!pk_user_allowed($row)) throw new PasskeyError('passkey off for user');
                 $uh = (string)($in['userHandle'] ?? '');
                 if ($uh !== '' && b64u_dec($uh) !== (string)$row['id']) throw new PasskeyError('user handle');
                 $count = pk_verify_assertion(b64u_dec((string)($in['authenticatorData'] ?? '')), b64u_dec((string)($in['clientDataJSON'] ?? '')),

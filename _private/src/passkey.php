@@ -159,6 +159,13 @@ function pk_enabled(): bool {
 }
 
 /** Tablo yoksa açar: ilk sürüm onayında güncelleyici geçiş dosyası çalıştırmayabilir. */
+/** Giriş anında (oturum yokken) kullanıcının passkey izni: sahip hep açık, diğerleri Yetkiler'deki işarete göre (varsayılan açık). */
+function pk_user_allowed(array $u): bool {
+    $owner = mb_strtolower(trim((string)(cfg()['room_manager'] ?? '')));
+    if ($owner !== '' && $u['role'] === 'admin' && mb_strtolower((string)$u['username']) === $owner) return true;
+    return user_perm_rows((int)$u['id'])['passkey.use'] ?? true;
+}
+
 function pk_table(): void {
     static $done = false;
     if ($done) return;

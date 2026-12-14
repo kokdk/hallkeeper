@@ -2,6 +2,12 @@
 
 Newest version first. Database changes are listed with their migration file in `sql/`.
 
+## v15c
+- Passkey sign-in can be turned off per user: each account's permissions now include "Passkey sign-in". When off, the account sees no Passkey card on its profile and cannot sign in with a passkey, even one it already added. On by default; the site-wide switch still applies.
+- The name and role at the top of the user menu now open the profile page (the separate "Profile & Password" item is gone).
+- The Passkey card is now at the top of the profile page.
+- No database changes.
+
 ## v15b
 - Fix: applying a version replaced the server's `.htaccess`, which lost cPanel's PHP version line and dropped the site to an old PHP ("unexpected '=>'" on every page). The root `.htaccess` is now left out of the archive; the update job writes the version's copy itself and keeps the server's PHP handler block.
 - Fix: `deploy/` was left out of the archive, so the job's self-update never found the new file. It is now shipped, behind its own `Require all denied`.

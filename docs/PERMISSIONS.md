@@ -17,6 +17,7 @@ All permission logic lives in `_private/src/bootstrap.php`. Every page and every
 | `audit` | audit log | view |
 | `logs` | system logs | view |
 | `webdav` | WebDAV | view |
+| `passkey` | passkey sign-in (add passkeys, sign in with one) | use |
 
 To add a new section, add one line to `PERM_MODULES`. The Permissions page picks it up by itself. If a module has a `view` action, add, edit and delete are refused unless the user can also view it.
 
@@ -39,6 +40,7 @@ There are two roles, `admin` and `editor`. A permission not listed in the code's
 | users.* | yes | no |
 | audit.view | no | no |
 | logs.view, webdav.view | yes | no |
+| passkey.use | yes | yes (the site-wide switch must also be on) |
 
 ## Owner account
 

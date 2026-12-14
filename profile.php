@@ -97,7 +97,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $st = db()->prepare('SELECT id, username, email, phone, role, active, created_at FROM users WHERE id=?');
 $st->execute([$uid]);
 $user = $st->fetch() ?: [];
-$passkeys = pk_enabled() ? pk_list($uid) : null;
+$passkeys = (pk_enabled() && can('passkey', 'use')) ? pk_list($uid) : null;
 
 page_head('Hesap & Profil', 'profile');
 ?>
