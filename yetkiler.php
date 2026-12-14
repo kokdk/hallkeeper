@@ -4,6 +4,7 @@ declare(strict_types=1);
 require __DIR__ . '/_private/src/bootstrap.php';
 require __DIR__ . '/_private/src/ui.php';
 require __DIR__ . '/_private/src/passkey.php';
+require __DIR__ . '/_private/src/webdav.php';
 
 secure_start();
 // Ziyaretçi dahil yetkisi olmayana sade 404 (giriş sayfasına yönlendirmek sayfanın varlığını belli ederdi)
@@ -23,6 +24,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         header('Location: yetkiler.php?ok=pk#passkey');
         exit;
     }
+    if (($_POST['action'] ?? '') === 'webdav_backup') {
+        $on = !empty($_POST['webdav_backup_on']);
+        set_setting('webdav_version_backup', $on ? '1' : '0');
+        audit('webdav_version_backup_setting', 'settings', ['enabled' => $on]);
+        header('Location: yetkiler.php?ok=dav#surum-yedek');
+        exit;
+    }
     $pdo = db();
     $pdo->beginTransaction();
     // Giriş yapmamış ziyaretçi: yalnız işaretli bölümleri görür
@@ -36,6 +44,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 if (($_GET['ok'] ?? '') === 'pk') $success = 'Passkey ayarı kaydedildi.';
+if (($_GET['ok'] ?? '') === 'dav') $success = 'Sürüm yedeği ayarı kaydedildi.';
 $guestOn = array_flip(db()->query('SELECT module FROM guest_access')->fetchAll(PDO::FETCH_COLUMN));
 page_head('Yetkiler', 'permissions');
 ?>
@@ -96,5 +105,21 @@ page_head('Yetkiler', 'permissions');
     </div>
     <div class="up-actions"><button type="submit" class="btn btn-primary">Kaydet</button></div>
 </form>
+
+<?php if ((new WebDavClient())->isEnabled()): // WebDAV kapalıyken ayar hiç görünmez ?>
+<h2 class="up-sec-title" id="surum-yedek">Sürüm yedekleri</h2>
+<p class="up-note">Açıkken bir sürüm uygulanırken alınan dosya ve veritabanı yedekleri WebDAV'a da kopyalanır. Kopyalanamazsa yükleme yine de sürer; durum Sürümler sayfasında görünür.</p>
+<form method="post">
+    <input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>">
+    <input type="hidden" name="action" value="webdav_backup">
+    <div class="up-card">
+        <label class="up-row">
+            <span class="up-row-text">Sürüm yedeklerini WebDAV'a kopyala <span class="up-row-sub">Açık</span></span>
+            <input type="checkbox" class="up-tick" name="webdav_backup_on" value="1" <?= get_setting('webdav_version_backup', '1') === '1' ? 'checked' : '' ?>>
+        </label>
+    </div>
+    <div class="up-actions"><button type="submit" class="btn btn-primary">Kaydet</button></div>
+</form>
+<?php endif ?>
 
 <?php page_foot(); ?>

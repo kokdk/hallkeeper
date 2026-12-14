@@ -7,6 +7,8 @@ Newest version first. Database changes are listed with their migration file in `
 - Versions page shows each step of an update as it runs (check, file backup, database backup, apply files, database update) and refreshes itself until it ends.
 - Updates can no longer overlap: while one is queued or running, no other version can be approved (buttons hidden, server-side check, and the request file is created atomically). The server job already runs under a lock.
 - The server job now updates its own installed copy from `deploy/updater.php` after a successful apply (only if the new file passes `php -l`). The Versions page also installs it when the owner opens it, so no manual step is needed.
+- When WebDAV is on, the backups taken for each update are also copied to WebDAV (folder `surum_yedekleri/`). The owner can turn this off on the Permissions page; the switch is shown only when WebDAV is on. A failed copy never stops the update and shows on the Versions page.
+- The update job no longer stops when it cannot reach the database for migrations; the error is kept in its history.
 - No database changes.
 
 ## v14

@@ -81,6 +81,11 @@ if ($error === '' && is_array($req) && preg_match('/^[0-9a-f]{40}$/', (string)($
             }
         }
     }
+    if (!empty($entry['backup_ok'])) { // the step stays as it was, so a failed apply still shows where it stopped
+        $p['webdav'] = 'running';
+        progress($p);
+        $p['webdav'] = $entry['webdav'] = webdav_copy(array_map(fn($f) => BACKUPS . '/' . trim($f), explode(',', $entry['backup'])));
+    }
     array_unshift($history, $entry);
     $history = array_slice($history, 0, 100);
     save_json(LOG, $history);
@@ -138,9 +143,12 @@ function migrate(string $from, string $to): array {
     [, $o] = git('diff --name-only --diff-filter=A ' . escapeshellarg($from) . ' ' . escapeshellarg($to) . ' -- sql/');
     $list = array_values(array_filter(explode("\n", $o), fn($f) => preg_match('#^sql/migrate_[\w-]+\.sql$#', $f)));
     natsort($list);
+    if (!$list) return [];
     $cfg = require WEB . '/_private/config.php';
-    $pdo = new PDO("mysql:host={$cfg['db']['host']};dbname={$cfg['db']['name']};charset=utf8mb4", $cfg['db']['user'], $cfg['db']['pass'],
-        [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+    try { // an uncaught error here would lose the history entry of an apply that already happened
+        $pdo = new PDO("mysql:host={$cfg['db']['host']};dbname={$cfg['db']['name']};charset=utf8mb4", $cfg['db']['user'], $cfg['db']['pass'],
+            [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+    } catch (Throwable $e) { return ['database connection failed: ' . $e->getMessage()]; }
     $done = [];
     foreach ($list as $f) {
         $sql = (string)file_get_contents(WEB . '/' . $f);
@@ -148,6 +156,20 @@ function migrate(string $from, string $to): array {
         try { $pdo->exec($sql); $done[] = $f; } catch (Throwable $e) { $done[] = $f . ' (error: ' . $e->getMessage() . ')'; }
     }
     return $done;
+}
+
+/**
+ * Copies the backups to WebDAV when it is on in the panel and the owner's switch (Permissions page) is on.
+ * Runs the panel's own client in a separate process, so its errors can never stop the updater. Returns off, ok or error.
+ * shortcut: the client's 30 s request timeout limits file size on slow links; a failure only shows on the Versions page.
+ */
+function webdav_copy(array $files): string {
+    $code = 'require $argv[1]; require $argv[2];'
+        . ' $w = new WebDavClient(); if (!$w->isEnabled() || get_setting("webdav_version_backup", "1") !== "1") exit(3);'
+        . ' foreach (array_slice($argv, 3) as $f) if (empty($w->uploadAndVerify($f, "surum_yedekleri/" . basename($f))["success"])) exit(1);';
+    [$rc] = sh(escapeshellarg(PHP_BINARY) . ' -r ' . escapeshellarg($code) . ' ' . escapeshellarg(WEB . '/_private/src/bootstrap.php')
+        . ' ' . escapeshellarg(WEB . '/_private/src/webdav.php') . ' ' . implode(' ', array_map('escapeshellarg', $files)));
+    return $rc === 3 ? 'off' : ($rc === 0 ? 'ok' : 'error');
 }
 
 /** Replaces this installed file with the applied version's deploy/updater.php if it changed and passes php -l. */

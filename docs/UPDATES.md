@@ -33,6 +33,8 @@ flowchart TD
 - After a successful apply, the job copies the new `deploy/updater.php` over its installed copy if it changed and passes `php -l`.
 - The Versions page does the same when the owner opens it (only if an installed copy already exists and no update is running). So a new job version arrives with the next approval and needs no manual step.
 
+- With WebDAV on, the job also copies both backups to WebDAV (`surum_yedekleri/`), unless the owner turned it off on the Permissions page. It runs the panel's WebDAV client in a separate process, so a failure is only reported, never fatal.
+
 ## Rules
 
 - **Only the owner sees this.** For everyone else the Versions page is a plain 404, the same as other hidden pages.

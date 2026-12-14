@@ -72,13 +72,16 @@ page_head('Sürümler', 'permissions');
 <?php else: ?>
     <?php if (!empty($st['error'])): ?><div class="alert alert-error">Depoya ulaşılamadı. Son kontrol: <?= e($fmt((string)$st['checked_at'])) ?></div><?php endif ?>
 
-    <?php if ($showProg): $cur = array_search($prog['step'] ?? '', array_keys($steps), true); $fin = !empty($prog['done']); ?>
+    <?php if ($showProg): $cur = array_search($prog['step'] ?? '', array_keys($steps), true); $fin = !empty($prog['done']); $dav = (string)($prog['webdav'] ?? 'off'); ?>
     <h2 class="up-sec-title"><?= $busy === 'running' ? 'Yükleme sürüyor' : 'Son yükleme' ?></h2>
     <div class="up-card">
         <?php $i = 0; foreach ($steps as $label): $icon = ($fin && !empty($prog['ok'])) || ($cur !== false && $i < $cur) ? '✓'
             : ($cur === $i ? ($busy === 'running' ? '⏳' : '✗') : '○'); ?>
         <div class="up-row vr-step<?= $icon === '○' ? ' is-later' : '' ?>"><span class="vr-step-icon" aria-hidden="true"><?= $icon ?></span><span class="up-row-text"><?= $label ?></span></div>
         <?php $i++; endforeach ?>
+        <?php if ($dav !== 'off'): ?>
+        <div class="up-row vr-step"><span class="vr-step-icon" aria-hidden="true"><?= ['running' => $busy === 'running' ? '⏳' : '✗', 'ok' => '✓'][$dav] ?? '⚠' ?></span><span class="up-row-text"><?= $dav === 'error' ? 'Yedek WebDAV\'a kopyalanamadı. Sunucudaki yedek duruyor.' : 'Yedek WebDAV\'a kopyalanıyor' ?></span></div>
+        <?php endif ?>
         <div class="up-row vr-step"><span class="up-row-text"><b><?= $busy === 'running' ? 'Bitene kadar başka sürüm onaylanamaz. Sayfa kendini yeniler.'
             : ($fin && !empty($prog['ok']) ? 'Tamamlandı.' : ($fin ? 'Yükleme yapılamadı. Ayrıntı Geçmiş bölümünde.' : 'Yükleme yarıda kesilmiş görünüyor. Geçmiş bölümüne ve yedeklere bakın.')) ?></b></span></div>
     </div>
