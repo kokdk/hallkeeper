@@ -324,15 +324,20 @@ function login(string $identifier, string $pass): bool {
     // Başarılı girişten sonra bu kullanıcı adının eski hatalı denemeleri sayılmasın
     db()->prepare('DELETE FROM login_attempts WHERE email_hash=?')->execute([$eh]);
 
+    login_session($u);
+    return true;
+}
+
+/** Oturumu açar (şifre ve passkey girişi ortak). $u: id, username, email, phone, role */
+function login_session(array $u, string $method = 'password'): void {
     session_regenerate_id(true);
     $_SESSION['uid']      = (int)$u['id'];
     $_SESSION['username'] = $u['username'];
     $_SESSION['email']    = $u['email'] ?? '';
     $_SESSION['phone']    = $u['phone'] ?? '';
     $_SESSION['role']     = $u['role'];
-    
-    audit('login_ok', 'users', ['username' => $u['username'], 'role' => $u['role']]);
-    return true;
+
+    audit('login_ok', 'users', ['username' => $u['username'], 'role' => $u['role'], 'method' => $method]);
 }
 
 function require_login(): void {

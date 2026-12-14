@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 require __DIR__ . '/_private/src/bootstrap.php';
 require __DIR__ . '/_private/src/ui.php';
+require __DIR__ . '/_private/src/passkey.php';
 
 secure_start();
 require_login();
@@ -81,6 +82,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $success = 'Şifreniz başarıyla güncellendi.';
             }
         }
+    } elseif ($action === 'delete_passkey') {
+        pk_table();
+        $del = db()->prepare('DELETE FROM passkeys WHERE id=? AND user_id=?');
+        $del->execute([(int)($_POST['pk_id'] ?? 0), $uid]);
+        if ($del->rowCount()) {
+            audit('passkey_delete', 'users', ['uid' => $uid, 'pk_id' => (int)$_POST['pk_id']]);
+            $success = 'Passkey silindi.';
+        }
     }
 }
 
@@ -88,6 +97,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $st = db()->prepare('SELECT id, username, email, phone, role, active, created_at FROM users WHERE id=?');
 $st->execute([$uid]);
 $user = $st->fetch() ?: [];
+$passkeys = pk_list($uid);
 
 page_head('Hesap & Profil', 'profile');
 ?>
@@ -225,5 +235,37 @@ page_head('Hesap & Profil', 'profile');
         </form>
     </div>
 </div>
+
+<!-- 3. Passkey Kartı -->
+<div class="card pk-card">
+    <h3 class="card-title-lg">Passkey</h3>
+    <p class="pk-desc">Şifre yazmadan Face ID, parmak izi veya cihaz kilidiyle giriş yapın.</p>
+
+    <?php if ($passkeys): ?>
+        <ul class="pk-list">
+            <?php foreach ($passkeys as $pk): ?>
+                <li>
+                    <div class="pk-info">
+                        <strong><?= e($pk['name']) ?></strong>
+                        <span><?= t('Eklendi: %s', date('d.m.Y', strtotime($pk['created_at']))) ?><?php if ($pk['last_used_at']): ?> · <?= t('Son kullanım: %s', date('d.m.Y H:i', strtotime($pk['last_used_at']))) ?><?php endif ?></span>
+                    </div>
+                    <form method="post" onsubmit="return confirm(this.dataset.q)" data-q="<?= e(t('Bu passkey silinsin mi?')) ?>">
+                        <?= csrf_field() ?>
+                        <input type="hidden" name="action" value="delete_passkey">
+                        <input type="hidden" name="pk_id" value="<?= (int)$pk['id'] ?>">
+                        <button type="submit" class="btn btn-secondary btn-sm">Sil</button>
+                    </form>
+                </li>
+            <?php endforeach ?>
+        </ul>
+    <?php endif ?>
+
+    <form id="pkAddForm" class="pk-add" data-passkey hidden>
+        <input type="text" class="form-control" name="pk_name" maxlength="60" placeholder="Ad (ör. iPhone)" aria-label="Passkey adı">
+        <button type="submit" class="btn btn-primary">Passkey ekle</button>
+    </form>
+    <div id="pkMsg" class="alert alert-error" hidden></div>
+</div>
+<script src="passkey.js?v=<?= file_exists(__DIR__ . '/passkey.js') ? filemtime(__DIR__ . '/passkey.js') : '1' ?>" defer></script>
 
 <?php page_foot(); ?>

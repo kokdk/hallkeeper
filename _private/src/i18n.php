@@ -142,6 +142,7 @@ const I18N_JS = [
     'Seçilen %s arıza Silinenler bölümüne taşınsın mı?', 'Seçilenleri sil',
     'Yeni Salon Ekle', 'Salonu Düzenle:', '(Zorunlu)', '(İsteğe bağlı)',
     'Yeni Haftalık Ders / Kurs Ekle', 'Yeni Özel Etkinlik / Salon Tahsisi Ekle', 'Programı Düzenle:',
+    'Passkey işlemi tamamlanamadı.',
 ];
 
 /** window.I18N ve T(): İngilizcede I18N_JS'in çevirileri, Türkçede boş. */

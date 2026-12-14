@@ -2,6 +2,11 @@
 
 Newest version first. Database changes are listed with their migration file in `sql/`.
 
+## v14
+- Passkey sign-in (Face ID, fingerprint or device lock). Add one under Profile > Passkey; the sign-in page then offers "Sign in with a passkey" and suggests it above the keyboard on phones. Password sign-in stays.
+- One passkey works on the main domain and all its subdomains (`*.panel.example.com`). Override with `passkey_rp_id` in `_private/config.php`.
+- Database: `sql/migrate_v14_passkeys.sql` (new `passkeys` table). The site also creates the table on first use, so no manual step is needed.
+
 ## v13c
 - WebDAV sync (for example Yandex) now uploads files. It sends the login with every request, so uploads no longer fail silently after a successful connection test.
 - No database changes.

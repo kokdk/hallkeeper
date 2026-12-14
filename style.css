@@ -2501,3 +2501,21 @@ a.sum-card:hover{border-color:var(--primary,#4f46e5);text-decoration:none}
 .sched-list .room-pill { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sched-list .card-footer-mini, .sched-list .event-card > div[style] { display: none; }
 @media (max-width: 600px) { .sched-list .card-instructor-sub { display: none; } .sched-list .card-top { max-width: 45%; } }
+
+/* Passkey (giriş + profil) */
+[data-passkey][hidden], #pkMsg[hidden] { display: none !important; }
+.pk-login { margin-top: 16px; }
+.pk-login .btn { width: 100%; }
+.pk-login .alert { margin: 12px 0 0; text-align: left; }
+.pk-or { display: flex; align-items: center; gap: 10px; color: var(--text-tertiary); font-size: 13px; margin-bottom: 16px; }
+.pk-or::before, .pk-or::after { content: ""; flex: 1; border-top: 1px solid var(--border); }
+.pk-card { margin-top: 16px; }
+.pk-desc { color: var(--text-secondary); font-size: 14px; margin: 6px 0 14px; }
+.pk-list { list-style: none; margin: 0 0 14px; padding: 0; }
+.pk-list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--border); }
+.pk-info { display: flex; flex-direction: column; min-width: 0; }
+.pk-info strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pk-info span { font-size: 12px; color: var(--text-tertiary); }
+.pk-add { display: flex; gap: 8px; flex-wrap: wrap; }
+.pk-add .form-control { flex: 1 1 180px; }
+.pk-card .alert { margin: 12px 0 0; }
