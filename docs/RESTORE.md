@@ -9,6 +9,7 @@ Set the **Project folder** on the WebDAV settings page (for example `Proje Yedek
 ```
 <project folder>/
 ├── logs/                          general log, report and image copies (as before)
+├── yuklemeler/                    photos uploaded from v20 on (kept only here, not on the site)
 └── yedekler/
     ├── surum-oncesi/              backups taken before each version is applied
     └── 2026/
@@ -30,6 +31,8 @@ Set the **Project folder** on the WebDAV settings page (for example `Proje Yedek
 
 - **Extract the zips in the hosting home folder** (one level above `public_html`), not inside `public_html`: `public_html/` lands in place and `veritabani/` stays outside the web root, where nobody can download it.
 - **Full or empty.** `tam-yedek` brings the site back as it was. `bos-kurulum` installs the same version empty: every table with no rows except one starter account (user name `kokdk`, password `kokdk`; the panel asks for a new password at the first sign-in), and the code without uploads, `_private/storage/`, `.well-known/`, `site_owner.txt`, error logs and old archives (their `.htaccess` guard files are kept).
+
+- **Photos from v20 on** live only in `yuklemeler/`, not in the site zip. A restored site shows them again as long as the WebDAV settings point to the same Project folder. Never delete or move `yuklemeler/`.
 
 ## When it runs
 

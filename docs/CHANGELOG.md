@@ -2,6 +2,14 @@
 
 Newest version first. Database changes are listed with their migration file in `sql/`.
 
+## v20
+- New fault photos (and any later uploads) go straight to WebDAV, to `yuklemeler/` under the project folder (`yuklemeler/gorseller/kayit_<id>_<time>/`), and are not kept on the site. They show in the panel as before: `image_view.php` passes them through the server, so the WebDAV address and password never reach the browser.
+- If WebDAV cannot be reached, a photo waits on the site (`_private/storage/yuklemeler/`, not reachable from the web) and is moved after the next upload or by the 5-minute update job after 03:00. A local copy is removed only after the WebDAV copy is checked by size.
+- Photos uploaded before v20 stay where they are and keep showing. Nothing is deleted on the site or on WebDAV.
+- Photos are shown only to signed-in users who can view Faults. Only paths inside the photo folders are served.
+- Tests: upload, display, refused fakes, access, pending and move were checked locally. A full test and review pass is still to do.
+- No database changes.
+
 ## v19
 - Past backups page (from the Versions page, owner only): browse the WebDAV `yedekler/` folder by year, month and day and download any file. Downloads pass through the server, so the WebDAV address and password never reach the browser; each download is written to the audit log and the general log. Only the backup folder layout is accepted as a path, so nothing outside `yedekler/` can be opened. Nothing can be deleted or uploaded from this page.
 - Nightly backup: each day folder now holds two zips instead of the `veritabani/` and `site-dosyalari/` folders. `tam-yedek_*.zip` is the site as it is (`public_html/` with every file except `_private/config.php`, plus `veritabani/` with the full database dump); `bos-kurulum_*.zip` is a clean install (`public_html/` with the code only, plus the empty dump with the `kokdk` starter account). Both carry `BENI-OKU.txt`. The shareable database dump stays beside them as its own file. Extract a zip in the hosting home folder, so the dump stays outside the web root. Older backups are not changed.

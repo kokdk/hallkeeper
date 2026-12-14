@@ -428,13 +428,24 @@ class WebDavClient
     }
 
     /** Streams one remote file (relative to the project folder) to the output. Returns true on HTTP 200. */
-    public function streamFile(string $rel): bool
+    /** Streams a remote file to the browser. Only a 200 body is sent; $onStart runs once before the first byte (headers). */
+    public function streamFile(string $rel, ?callable $onStart = null): bool
     {
         if (!$this->isEnabled()) return false;
+        $ok = false;
+        $started = false;
         $ch = $this->createCurl($this->url($rel), 'GET');
         curl_setopt($ch, CURLOPT_RETURNTRANSFER, false);
         curl_setopt($ch, CURLOPT_TIMEOUT, 900);
-        curl_setopt($ch, CURLOPT_WRITEFUNCTION, function ($c, $d) { echo $d; flush(); return strlen($d); });
+        curl_setopt($ch, CURLOPT_HEADERFUNCTION, function ($c, $h) use (&$ok) {
+            if (preg_match('#^HTTP/\S+\s+(\d+)#', $h, $m)) $ok = $m[1] === '200'; // last status wins (redirects)
+            return strlen($h);
+        });
+        curl_setopt($ch, CURLOPT_WRITEFUNCTION, function ($c, $d) use (&$ok, &$started, $onStart) {
+            if (!$ok) return strlen($d); // an error page is never passed on
+            if (!$started) { $started = true; if ($onStart) $onStart(); }
+            echo $d; flush(); return strlen($d);
+        });
         curl_exec($ch);
         $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
         curl_close($ch);

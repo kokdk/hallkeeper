@@ -128,35 +128,66 @@ function bundle_and_sync_report(
 }
 
 /**
- * Yüklenen Görselleri Klasörler, Veritabanına Yazar ve WebDAV'a Gönderir
- * Format:
- * /logs/gorseller/kayit_{entityId}_{tarihSaat}/
- *   - gorsel_1.jpg
- *   - gorsel_2.png
+ * Yüklenen görseller doğrudan WebDAV'a (Proje klasörü/yuklemeler/) gider, sitede tutulmaz.
+ * file_path hem uzaktaki yol hem de bekleme yeri: WebDAV'a ulaşılamazsa dosya _private/storage/<file_path>
+ * altında bekler, move_pending_uploads() sonra taşır. v20 öncesi görseller (logs/gorseller/...) olduğu gibi kalır.
  */
+const UPLOAD_PREFIX = 'yuklemeler/';
+
+function storage_dir(): string { return dirname(__DIR__) . '/storage/'; }
+
+/** Dosyayı WebDAV'a koyar; boyutu doğrulanınca yerel kopyayı siler. Başarıda uzak yolu döner. */
+function upload_to_dav(WebDavClient $dav, string $relPath): ?string {
+    $local = storage_dir() . $relPath;
+    try {
+        $r = $dav->uploadAndVerify($local, $relPath);
+    } catch (\Throwable $t) { return null; }
+    if (empty($r['success']) || empty($r['verified'])) return null;
+    @unlink($local);
+    return $relPath;
+}
+
+/** Bekleyen yüklemeleri WebDAV'a taşır (yeni yüklemede ve 5 dakikalık işte çalışır). */
+function move_pending_uploads(int $limit = 20): int {
+    $dav = new WebDavClient();
+    if (!$dav->isEnabled()) return 0;
+    $st = db()->prepare("SELECT id, file_path FROM attachments WHERE webdav_url IS NULL AND file_path LIKE ? ORDER BY id LIMIT $limit");
+    $st->execute([UPLOAD_PREFIX . '%']);
+    $n = 0;
+    foreach ($st->fetchAll() as $row) {
+        if (!is_file(storage_dir() . $row['file_path'])) continue;
+        if (($url = upload_to_dav($dav, $row['file_path'])) === null) break; // still unreachable: try next time
+        db()->prepare('UPDATE attachments SET webdav_url=? WHERE id=?')->execute([$url, $row['id']]);
+        @rmdir(dirname(storage_dir() . $url)); // only when empty
+        $n++;
+    }
+    if ($n) append_general_log('GORSEL_TASINDI', 'sistem', "$n bekleyen görsel WebDAV'a taşındı");
+    return $n;
+}
+
 function save_and_sync_images(string $entityType, int $entityId, string $username, array $files): array {
     if (empty($files['name']) || !is_array($files['name'])) {
         return [];
     }
 
-    $dateTag = date('Ymd_His');
-    $folderName = "kayit_{$entityId}_{$dateTag}";
-    $localDir = get_logs_dir() . 'gorseller/' . $folderName . '/';
+    $folderName = "kayit_{$entityId}_" . date('Ymd_His');
+    $relFolder = UPLOAD_PREFIX . "gorseller/{$folderName}/";
+    $localDir = storage_dir() . $relFolder;
     if (!is_dir($localDir)) {
         mkdir($localDir, 0755, true);
     }
 
     $dav = new WebDavClient();
     $davEnabled = $dav->isEnabled();
-    $remoteFolder = "logs/gorseller/{$folderName}/";
     if ($davEnabled) {
-        $dav->ensureDirectory($remoteFolder);
+        try { move_pending_uploads(); } catch (\Throwable $t) {}
     }
 
     $saved = [];
     $allowedExts = ['jpg', 'jpeg', 'png', 'webp', 'gif'];
     $fileCount = count($files['name']);
     $fileNamesList = [];
+    $pending = 0;
 
     for ($i = 0; $i < $fileCount; $i++) {
         if ($files['error'][$i] !== UPLOAD_ERR_OK) continue;
@@ -176,41 +207,30 @@ function save_and_sync_images(string $entityType, int $entityId, string $usernam
         $ext = $imgMimes[$imgInfo['mime']];
 
         $newFileName = 'gorsel_' . ($i + 1) . '.' . $ext;
-        $destPath = $localDir . $newFileName;
+        $relPath = $relFolder . $newFileName;
 
-        if (move_uploaded_file($tmpPath, $destPath)) {
-            $webdavUrl = null;
-            $webdavVerified = false;
-            if ($davEnabled) {
-                try {
-                    $remoteFilePath = $remoteFolder . $newFileName;
-                    $uploadRes = $dav->uploadAndVerify($destPath, $remoteFilePath);
-                    if ($uploadRes['success']) {
-                        $webdavUrl = $remoteFilePath;
-                        $webdavVerified = $uploadRes['verified'];
-                    }
-                } catch (\Throwable $t) {}
-            }
+        if (move_uploaded_file($tmpPath, storage_dir() . $relPath)) {
+            $webdavUrl = $davEnabled ? upload_to_dav($dav, $relPath) : null;
+            if ($webdavUrl === null) $pending++;
 
             // DB'ye kaydet
             try {
                 $uid = $_SESSION['uid'] ?? null;
                 $st = db()->prepare("INSERT INTO attachments (entity_type, entity_id, file_name, file_path, webdav_url, file_size, mime_type, uploaded_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?)");
-                $mime = $imgInfo['mime'];
-                $relPath = 'logs/gorseller/' . $folderName . '/' . $newFileName;
-                $st->execute([$entityType, $entityId, $newFileName, $relPath, $webdavUrl, $size, $mime, $uid]);
+                $st->execute([$entityType, $entityId, $newFileName, $relPath, $webdavUrl, $size, $imgInfo['mime'], $uid]);
                 $savedId = (int)db()->lastInsertId();
                 $saved[] = [
                     'id'        => $savedId,
                     'file_name' => $newFileName,
                     'path'      => $relPath,
                     'url'       => 'image_view.php?id=' . $savedId,
-                    'verified'  => $webdavVerified
+                    'verified'  => $webdavUrl !== null
                 ];
-                $fileNamesList[] = $newFileName . ($webdavVerified ? ' (✓ Doğrulandı)' : '');
+                $fileNamesList[] = $newFileName . ($webdavUrl !== null ? ' (✓ WebDAV)' : ' (bekliyor)');
             } catch (\Throwable $t) {}
         }
     }
+    @rmdir($localDir); // empty when every file went to WebDAV
 
     if (!empty($saved)) {
         append_general_log(
@@ -220,9 +240,9 @@ function save_and_sync_images(string $entityType, int $entityId, string $usernam
             [
                 'kayit_id'  => $entityId,
                 'tur'       => $entityType,
-                'klasor'    => "logs/gorseller/{$folderName}/",
+                'klasor'    => $relFolder,
                 'dosyalar'  => implode(', ', $fileNamesList),
-                'webdav'    => $davEnabled ? 'Senkronize edildi' : 'Yerel saklandı'
+                'webdav'    => $pending ? "$pending dosya sitede bekliyor, WebDAV'a sonra taşınacak" : "WebDAV'a yüklendi"
             ]
         );
     }
