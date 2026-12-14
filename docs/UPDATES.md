@@ -31,6 +31,7 @@ flowchart TD
 - While an update runs, the job writes its current step to `_private/storage/surum_durum.json`. The Versions page shows the steps and refreshes every 10 seconds.
 - Only one update at a time: the job holds a file lock, and the page refuses a new approval while one is queued or running. A job that has not moved for 20 minutes no longer blocks new approvals.
 - After a successful apply, the job copies the new `deploy/updater.php` over its installed copy if it changed and passes `php -l`.
+- The Versions page does the same when the owner opens it (only if an installed copy already exists and no update is running). So a new job version arrives with the next approval and needs no manual step.
 
 ## Rules
 

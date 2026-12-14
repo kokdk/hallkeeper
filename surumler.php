@@ -9,6 +9,7 @@ secure_start();
 if (!is_room_owner()) not_found();
 
 $reqFile = __DIR__ . '/_private/storage/surum_istek.json';
+if (versions_install_updater()) audit('updater_install', 'versions', []);
 $st = versions_state();
 $commits = $st['commits'] ?? [];
 $current = (string)($st['current'] ?? '');

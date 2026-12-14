@@ -858,6 +858,27 @@ function versions_progress(): array {
     return is_file($f) ? (json_decode((string)file_get_contents($f), true) ?: []) : [];
 }
 
+/**
+ * Uygulanan sürümdeki deploy/updater.php, sunucudaki kurulu kopyadan (~/salon-guncelleme/updater.php) farklıysa onu kurar.
+ * Böylece güncelleme görevi elle değiştirilmeden yenilenir. Yalnız var olan kurulumu değiştirir, yenisini açmaz.
+ * Sürüm uygulanırken (kilit tutuluyken) dokunmaz. Kurduysa true.
+ */
+function versions_install_updater(): bool {
+    $src = dirname(__DIR__, 2) . '/deploy/updater.php';
+    $dir = dirname(__DIR__, 3) . '/salon-guncelleme';
+    $dst = $dir . '/updater.php';
+    if (!@is_file($src) || !@is_file($dst) || @md5_file($src) === @md5_file($dst)) return false;
+    $code = (string)file_get_contents($src);
+    // Yalnız komut satırından çalışan gerçek güncelleme dosyasını kabul et
+    if (!str_starts_with($code, '<?php') || !str_contains($code, "PHP_SAPI !== 'cli'")) return false;
+    $lock = @fopen($dir . '/.lock', 'c');
+    if (!$lock || !flock($lock, LOCK_EX | LOCK_NB)) return false;
+    $ok = @file_put_contents($dst . '.tmp', $code) !== false && @rename($dst . '.tmp', $dst);
+    flock($lock, LOCK_UN);
+    fclose($lock);
+    return $ok;
+}
+
 /** 'running': sunucu şu an uyguluyor, 'pending': onaylı istek sırada, '': boşta. 20 dk'dır ilerlemeyen iş artık engellemez. */
 function versions_busy(): string {
     $p = versions_progress();
