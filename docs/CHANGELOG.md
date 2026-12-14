@@ -2,6 +2,18 @@
 
 Newest version first. Database changes are listed with their migration file in `sql/`.
 
+## v18
+- Nightly backup to WebDAV (for example Yandex Disk), after 03:00 every night, started by the existing 5-minute update job (no new cron line). Each day gets its own folder: `yedekler/YYYY/MM-Month/DD-MM-YYYY/` under the WebDAV project folder, with
+  - `veritabani/`: a full database dump to restore straight into the host, and a shareable copy with passwords, keys, tokens, passkeys, e-mails, phones and IP addresses removed,
+  - `site-dosyalari/`: a zip of every file of the web root except `_private/config.php`,
+  - `BENI-OKU.txt`: a step-by-step restore and new-host install guide in Turkish.
+  Backups are never deleted. Failures are retried up to 3 times a day. See [RESTORE.md](RESTORE.md).
+- Versions page: new "Nightly backup" card with the last result and a "Back up now" button.
+- WebDAV settings: the "Remote root folder" field is now the **Project folder** (for example `Proje Yedekleri/example-site`). Logs go to its `logs/`, backups to its `yedekler/`. The old value `logs` keeps the old layout. Folder names with spaces now work (each part of a remote path is URL-encoded).
+- Backups taken before a version is applied are copied to `yedekler/surum-oncesi/` instead of `surum_yedekleri/`.
+- Uploads to WebDAV may now take up to 15 minutes (was 30 seconds), so larger backups finish on slow links.
+- No database changes.
+
 ## v17
 - Installable as a phone app: `manifest.webmanifest` plus PNG icons (192, 512, maskable 512, apple-touch 180) made from the mask icon, and the matching tags in the shared page head and on the sign-in page. Android Chrome offers "Install app"; on iPhone, "Add to Home Screen" opens it full screen with its own icon and name. No service worker, so nothing is cached offline. `.htaccess` serves `.webmanifest` with its proper type.
 - Versions page: the update stages are now a stepper. Done steps are green, the current one is highlighted, a failed one is red and later ones are muted; the closing line is tinted by result.

@@ -482,15 +482,16 @@ page_head('WebDAV Durumu', 'webdav');
                     </div>
 
                     <div class="form-group">
-                        <label class="form-label" for="webdav_root_dir">Uzak Kök Dizin</label>
+                        <label class="form-label" for="webdav_root_dir">Proje klasörü</label>
                         <input 
                             type="text" 
                             class="form-control" 
                             id="webdav_root_dir" 
                             name="webdav_root_dir" 
-                            placeholder="logs" 
+                            placeholder="Proje Yedekleri/site-adi" 
                             value="<?= e($currentRootDir) ?>"
                         >
+                        <div style="font-size: 12px; color: var(--text-tertiary); margin-top: 4px;">Kayıtlar bu klasörün logs, gece yedekleri yedekler alt klasörüne gider. "logs" yazılıysa eski düzen kullanılır (kökte logs).</div>
                     </div>
                 </div>
 

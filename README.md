@@ -23,6 +23,7 @@
   <a href="#-getting-started">Getting started</a> ·
   <a href="#-security">Security</a> ·
   <a href="#-updates--rollback">Updates</a> ·
+  <a href="docs/RESTORE.md">Backups &amp; restore</a> ·
   <a href="docs/CHANGELOG.md">Changelog</a>
 </p>
 
@@ -86,7 +87,7 @@ Salon Panel is a private web app for the people who keep a venue running: the st
     </td>
     <td valign="top">
       <h3>☁️ WebDAV sync</h3>
-      Optionally copies images, reports and the general log to a remote WebDAV server.
+      Optionally copies images, reports and the general log to a remote WebDAV server, and takes a nightly backup there (full and shareable database, all files, restore guide). See <a href="docs/RESTORE.md">Backups &amp; restore</a>.
     </td>
   </tr>
 </table>

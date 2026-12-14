@@ -121,6 +121,11 @@ save_json(STATE, [
     'php' => PHP_BINARY, // the CLI binary, so the web side can start this job (versions_kick)
 ]);
 
+// Nightly backup to WebDAV: after 03:00 the backup job decides itself whether today's is still due (see deploy/backup.php).
+if ((int)date('G') >= 3 && is_file(WEB . '/deploy/backup.php')) {
+    sh('nohup ' . escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(WEB . '/deploy/backup.php') . ' nightly > /dev/null 2>&1 &');
+}
+
 /** Files (code only) + database dump before any change. */
 function backup(string $sha, array &$p): array {
     @mkdir(BACKUPS, 0700, true);
@@ -189,7 +194,7 @@ function migrate(string $from, string $to): array {
 function webdav_copy(array $files): string {
     $code = 'require $argv[1]; require $argv[2];'
         . ' $w = new WebDavClient(); if (!$w->isEnabled() || get_setting("webdav_version_backup", "1") !== "1") exit(3);'
-        . ' foreach (array_slice($argv, 3) as $f) if (empty($w->uploadAndVerify($f, "surum_yedekleri/" . basename($f))["success"])) exit(1);';
+        . ' foreach (array_slice($argv, 3) as $f) if (empty($w->uploadAndVerify($f, "yedekler/surum-oncesi/" . basename($f))["success"])) exit(1);';
     [$rc] = sh(escapeshellarg(PHP_BINARY) . ' -r ' . escapeshellarg($code) . ' ' . escapeshellarg(WEB . '/_private/src/bootstrap.php')
         . ' ' . escapeshellarg(WEB . '/_private/src/webdav.php') . ' ' . implode(' ', array_map('escapeshellarg', $files)));
     return $rc === 3 ? 'off' : ($rc === 0 ? 'ok' : 'error');

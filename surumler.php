@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 require __DIR__ . '/_private/src/bootstrap.php';
 require __DIR__ . '/_private/src/ui.php';
+require __DIR__ . '/_private/src/backup.php';
 
 secure_start();
 // Gizli sayfa: yalnız sahip görür; diğerlerine sade 404
@@ -21,7 +22,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check();
     $action = (string)($_POST['action'] ?? '');
     $sha = (string)($_POST['sha'] ?? '');
-    if ($action === 'cancel') {
+    if ($action === 'backup_now') {
+        audit('backup_request', 'versions', []);
+        if (backup_kick()) $success = 'Yedek alınıyor. Birkaç dakika sonra bu sayfada sonucu görürsünüz.';
+        else $errors[] = 'Yedek başlatılamadı: sunucu arka planda görev çalıştırmaya izin vermiyor. Gece 03:00 yedeği yine alınır.';
+    } elseif ($action === 'cancel') {
         @unlink($reqFile);
         audit('version_request_cancel', 'versions', []);
         $success = 'Bekleyen istek iptal edildi.';
@@ -67,6 +72,26 @@ page_head('Sürümler', 'permissions');
 
 <?php if ($success): ?><div class="alert alert-success"><?= e(t($success)) ?></div><?php endif ?>
 <?php foreach ($errors as $err): ?><div class="alert alert-error"><?= e(t($err)) ?></div><?php endforeach ?>
+
+<?php $bk = backup_status(); $bkRun = !empty($bk['running_since']) && time() - (int)strtotime((string)$bk['running_since']) < 1800; $davOn = (new WebDavClient())->isEnabled(); ?>
+<h2 class="up-sec-title">Gece yedeği</h2>
+<div class="up-card">
+    <div class="up-row">
+        <span class="up-row-text"><?php if ($bkRun): ?>Şu an yedek alınıyor…<?php elseif (empty($bk['at'])): ?>Henüz yedek alınmadı. Her gece 03:00'te alınır.<?php else: ?>Son yedek: <?= e($fmt((string)$bk['at'])) ?><?php endif ?>
+            <?php if (!$bkRun && !empty($bk['at'])): ?><span class="up-row-sub"><?= e((string)($bk['folder'] ?? '')) ?> · <?= e((string)($bk['msg'] ?? '')) ?></span><?php endif ?>
+            <?php if (!$davOn): ?><span class="up-row-sub">WebDAV kapalı: yedek alınamaz. WebDAV ayarlarından açın.</span><?php endif ?></span>
+        <?php if (!$bkRun && !empty($bk['at'])): ?><span class="chip chip-sm <?= !empty($bk['ok']) ? 'chip-green' : 'chip-red' ?>"><?= !empty($bk['ok']) ? 'Tamam' : 'Hata' ?></span><?php endif ?>
+    </div>
+    <?php if (!$bkRun && $davOn): ?>
+    <form method="post" class="up-row">
+        <input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>">
+        <input type="hidden" name="action" value="backup_now">
+        <span class="up-row-text"><span class="up-row-sub">Veritabanı (tam + paylaşılabilir) ve site dosyaları WebDAV'daki yedekler klasörüne gider. Yedekler silinmez.</span></span>
+        <button type="submit" class="btn btn-secondary btn-sm">Şimdi yedekle</button>
+    </form>
+    <?php endif ?>
+</div>
+<?php if ($bkRun): ?><script>setTimeout(function () { location.href = 'surumler.php'; }, 15000);</script><?php endif ?>
 
 <?php if (!$st): ?>
     <div class="up-card"><div class="up-row"><span class="up-row-text">Sunucudaki güncelleme görevi henüz çalışmadı. Birkaç dakika sonra tekrar bakın.</span></div></div>

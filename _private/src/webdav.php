@@ -67,6 +67,21 @@ class WebDavClient
     }
 
     /**
+     * Project folder every remote path is placed under, e.g. "Proje Yedekleri/site": logs go to its logs/,
+     * backups to its yedekler/. The old default "logs" (or empty) keeps the old layout at the WebDAV root.
+     */
+    public function projectDir(): string {
+        if ($this->rootDir === '' || $this->rootDir === 'logs') return '';
+        return implode('/', array_filter(explode('/', $this->rootDir), fn($s) => !in_array(trim($s), ['', '.', '..'], true)));
+    }
+
+    /** Full URL of a path relative to the project folder, each segment encoded (names may hold spaces). */
+    private function url(string $rel): string {
+        $p = trim(trim($this->projectDir() . '/' . ltrim($rel, '/'), '/'));
+        return $this->baseUrl . ($p === '' ? '' : implode('/', array_map('rawurlencode', explode('/', $p))));
+    }
+
+    /**
      * Bağlantı ve yetkilendirmeyi test eder ve durumu veritabanına kaydeder
      */
     public function testConnection(): array
@@ -153,15 +168,13 @@ class WebDavClient
     {
         if (!$this->isEnabled()) return false;
 
-        $path = trim($path, '/');
+        $path = trim(trim($this->projectDir() . '/' . trim($path, '/'), '/'));
         if ($path === '') return true;
 
-        $segments = explode('/', $path);
         $current = '';
-
-        foreach ($segments as $seg) {
+        foreach (explode('/', $path) as $seg) {
             if ($seg === '') continue;
-            $current .= $seg . '/';
+            $current .= rawurlencode($seg) . '/';
             $url = $this->baseUrl . $current;
 
             $ch = $this->createCurl($url, 'MKCOL');
@@ -185,11 +198,12 @@ class WebDavClient
             $this->ensureDirectory($remoteDir);
         }
 
-        $url = $this->baseUrl . ltrim($remoteRelativePath, '/');
+        $url = $this->url($remoteRelativePath);
         $fp = fopen($localFilePath, 'r');
         if (!$fp) return false;
 
         $ch = $this->createCurl($url, 'PUT');
+        curl_setopt($ch, CURLOPT_TIMEOUT, 900); // backups can be several MB on a slow link; 30 s is for small requests
         curl_setopt($ch, CURLOPT_PUT, true);
         curl_setopt($ch, CURLOPT_INFILE, $fp);
         curl_setopt($ch, CURLOPT_INFILESIZE, filesize($localFilePath));
@@ -214,7 +228,7 @@ class WebDavClient
             $this->ensureDirectory($remoteDir);
         }
 
-        $url = $this->baseUrl . ltrim($remoteRelativePath, '/');
+        $url = $this->url($remoteRelativePath);
 
         $ch = $this->createCurl($url, 'PUT');
         curl_setopt($ch, CURLOPT_POSTFIELDS, $content);
@@ -240,7 +254,7 @@ class WebDavClient
             return ['exists' => false, 'http_code' => 0, 'remote_size' => null, 'error' => 'WebDAV aktif değil'];
         }
 
-        $url = $this->baseUrl . ltrim($remoteRelativePath, '/');
+        $url = $this->url($remoteRelativePath);
 
         // 1. Önce HEAD isteği dene (hızlı ve hafif)
         $ch = $this->createCurl($url, 'HEAD');
