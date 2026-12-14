@@ -67,6 +67,35 @@ function brand_icon_svg(): string {
     return '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><g transform="translate(4.2 8.2) scale(.65)"><path d="M5 4h14v7a7 7 0 0 1-14 0zM9 9h.01M15 9h.01M9 13c1.5 1.5 4.5 1.5 6 0"/></g><g transform="translate(1.4 6.2) rotate(-12) scale(0.5)"><g class="bob" style="animation-delay:-0.0s"><g stroke="#fff" fill="#fff" stroke-width="3.2"><path fill="none" d="M1.9 5.4V1.2l5-1.2v4.3"/><circle cx=".9" cy="5.5" r=".9"/><circle cx="5.9" cy="4.4" r=".9"/></g><g class="nc" style="animation-delay:-0.0s" fill="currentColor" stroke="currentColor"><path fill="none" d="M1.9 5.4V1.2l5-1.2v4.3"/><circle cx=".9" cy="5.5" r=".9"/><circle cx="5.9" cy="4.4" r=".9"/></g></g></g><g transform="translate(9.4 0.8) rotate(0) scale(0.5)"><g class="bob" style="animation-delay:-1.3s"><g stroke="#fff" fill="#fff" stroke-width="3.2"><path fill="none" d="M1.9 5.4V1.2l5-1.2v4.3"/><circle cx=".9" cy="5.5" r=".9"/><circle cx="5.9" cy="4.4" r=".9"/></g><g class="nc gr" style="animation-delay:-2.7s" fill="currentColor" stroke="currentColor"><path fill="none" d="M1.9 5.4V1.2l5-1.2v4.3"/><circle cx=".9" cy="5.5" r=".9"/><circle cx="5.9" cy="4.4" r=".9"/></g></g></g><g transform="translate(17.6 4.4) rotate(10) scale(0.5)"><g class="bob" style="animation-delay:-2.6s"><g stroke="#fff" fill="#fff" stroke-width="3.2"><path fill="none" d="M1.9 5.4V1.2l5-1.2v4.3"/><circle cx=".9" cy="5.5" r=".9"/><circle cx="5.9" cy="4.4" r=".9"/></g><g class="nc" style="animation-delay:-5.4s" fill="currentColor" stroke="currentColor"><path fill="none" d="M1.9 5.4V1.2l5-1.2v4.3"/><circle cx=".9" cy="5.5" r=".9"/><circle cx="5.9" cy="4.4" r=".9"/></g></g></g><circle class="sp" cx="6.6" cy="2.6" r="0.45" fill="#fff" stroke="none" style="animation-delay:-0s"/><circle class="sp" cx="16" cy="1.6" r="0.4" fill="#fff" stroke="none" style="animation-delay:-1.4s"/><circle class="sp" cx="2.4" cy="13.6" r="0.4" fill="#fff" stroke="none" style="animation-delay:-2.2s"/><circle class="sp" cx="21.4" cy="12.6" r="0.45" fill="#fff" stroke="none" style="animation-delay:-0.8s"/><circle class="sp" cx="12.4" cy="7.4" r="0.35" fill="#fff" stroke="none" style="animation-delay:-1.8s"/></g></svg>';
 }
 
+/**
+ * Adres çubuğunda yalnız alan adı görünsün: sayfa yüklenince adres "/" yapılır.
+ * Gerçek adres geçmiş kaydında saklanır; yenileme ve geri tuşu aynı sayfaya döner.
+ * Göreli bağlantı ve formlar gerçek adrese göre çözülür (CSP base-uri 'none' olduğu için <base> kullanılmaz).
+ */
+function clean_url_js(): string {
+    return <<<'JS'
+<script>
+(function () {
+    var h = window.history, s = h.state, p = location.pathname;
+    if (!h.replaceState) return;
+    if (p === '/' && s && typeof s.u === 'string' && s.u.charAt(0) === '/' && s.u.charAt(1) !== '/' && s.u !== '/' && s.u !== '/index.php') {
+        location.replace(s.u); return;
+    }
+    if (p === '/' && !location.search) return;
+    var orig = location.href, u = p + location.search + location.hash;
+    function abs(x) { try { return new URL(x || orig, orig).href; } catch (_) { return orig; } }
+    addEventListener('load', function () {
+        document.querySelectorAll('form').forEach(function (f) { f.setAttribute('action', abs(f.getAttribute('action'))); });
+        document.querySelectorAll('a[href]').forEach(function (a) { var r = a.getAttribute('href'); if (r.charAt(0) !== '#') a.setAttribute('href', abs(r)); });
+        document.addEventListener('submit', function (e) { var f = e.target; f.setAttribute('action', abs(f.getAttribute('action'))); }, true);
+        document.addEventListener('click', function (e) { var a = e.target.closest && e.target.closest('a[href]'); if (a && a.getAttribute('href').charAt(0) !== '#') a.setAttribute('href', abs(a.getAttribute('href'))); }, true);
+        h.replaceState({u: u}, '', '/');
+    });
+})();
+</script>
+JS;
+}
+
 function page_head(string $title, string $activeTab = '', int $conflictCount = 0): void {
     $GLOBALS['activeTab'] = $activeTab;
     $in = isset($_SESSION['uid']);
@@ -107,6 +136,7 @@ function page_head(string $title, string $activeTab = '', int $conflictCount = 0
         } catch(e) {}
     })();
     </script>
+    <?= clean_url_js() ?>
     <title><?= e(t($title)) ?> — Salon Yönetim Sistemi</title>
     <?= i18n_js_tag() ?>
     <link rel="preconnect" href="https://fonts.googleapis.com">

@@ -32,6 +32,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $success = 'Bekleyen istek iptal edildi.';
     } elseif ($action === 'apply' && versions_busy() !== '') {
         $errors[] = 'Şu an süren ya da sırada bekleyen bir yükleme var. Bitince tekrar deneyin.';
+    } elseif ($action === 'apply' && isset($bySha[$sha]) && $sha !== $current
+              && ($current === '' || array_search($sha, array_keys($bySha), true) < array_search($current, array_keys($bySha), true))
+              && $sha !== ($commits[0]['sha'] ?? '')) {
+        // Uygulanmamış eski sürüm: en yenisi hepsini içerir, yalnız o onaylanır (onay sırasında yeni sürüm gelirse de buraya düşer)
+        $errors[] = 'Bu sürümün yerine daha yeni bir sürüm geldi. Sayfadaki en yeni sürümü onaylayın; öncekilerin hepsini içerir.';
     } elseif ($action === 'apply' && isset($bySha[$sha]) && $sha !== $current) {
         $kind = $current !== '' && array_search($sha, array_keys($bySha), true) > array_search($current, array_keys($bySha), true) ? 'rollback' : 'apply';
         // 'x' kipi dosya varsa açmaz: iki sekmeden aynı anda gelen onaylar üst üste binmez
@@ -132,16 +137,17 @@ page_head('Sürümler', 'permissions');
     <h2 class="up-sec-title"><?= $title ?></h2>
     <div class="ul-list">
         <?php foreach ($list as $i => $c): $isCur = $c['sha'] === $current;
+            $replaced = $mode === 'apply' && $i > 0; // en yeni sürüm hepsini içerir
             // Geri dönüşte geri alınacak sürümler: şu anki ile hedef arası
             $undo = $mode === 'rollback' ? array_map(fn($x) => '• ' . $x['subject'], array_slice($commits, $curIdx === count($commits) ? 0 : $curIdx, $i)) : [];
             $confirm = $mode === 'apply'
                 ? t("Bu sürüm uygulansın mı?\n\n%s\n\n%s dosya değişecek. Önce yedek alınacak.", $c['subject'], count($c['files']))
                 : t("Bu sürüme geri dönülsün mü?\n\nGeri alınacaklar:\n%s\n\nVeritabanı değişiklikleri geri alınmaz. Önce yedek alınacak.", implode("\n", $undo)); ?>
-        <details class="vr-item">
+        <details class="vr-item<?= $replaced ? ' is-replaced' : '' ?>">
             <summary class="ul-row">
                 <span class="ul-main">
                     <span class="ul-name"><?= e($c['subject']) ?></span>
-                    <span class="ul-meta"><?= e($fmt($c['date'])) ?> · <?= e(substr($c['sha'], 0, 7)) ?><?= $isCur ? ' · <b>şu an sitede</b>' : '' ?></span>
+                    <span class="ul-meta"><?= e($fmt($c['date'])) ?> · <?= e(substr($c['sha'], 0, 7)) ?><?= $isCur ? ' · <b>şu an sitede</b>' : '' ?><?= $replaced ? ' · ' . e(t('Daha yeni bir sürümle değiştirildi')) : '' ?></span>
                 </span>
                 <span class="ul-chev" aria-hidden="true">›</span>
             </summary>
@@ -152,7 +158,7 @@ page_head('Sürümler', 'permissions');
                         <li><span class="z-meta"><?= e(t($statusTr[$k[0]] ?? $k)) ?></span> <?= e($path) ?></li>
                     <?php endforeach ?>
                 </ul>
-                <?php if (!$isCur && $busy === ''): ?>
+                <?php if (!$isCur && !$replaced && $busy === ''): ?>
                 <form method="post" onsubmit="return confirm(this.dataset.msg);" data-msg="<?= e($confirm) ?>">
                     <input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>">
                     <input type="hidden" name="action" value="apply">

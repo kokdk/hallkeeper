@@ -48,6 +48,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } catch(e) {}
     })();
     </script>
+    <?= clean_url_js() ?>
     <title>Giriş Yap — Salon Yönetim Paneli</title>
     <?= i18n_js_tag() ?>
     <link rel="preconnect" href="https://fonts.googleapis.com">

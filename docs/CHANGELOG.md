@@ -13,6 +13,8 @@ Newest version first. Database changes are listed with their migration file in `
 - Backups taken before a version is applied are copied to `yedekler/surum-oncesi/` instead of `surum_yedekleri/`.
 - Uploads to WebDAV may now take up to 15 minutes (was 30 seconds), so larger backups finish on slow links.
 - Starter account for a fresh install: user name `kokdk`, password `kokdk`, in the empty backup dump and in `sql/schema.sql` (only when the users table is empty). Signing in with it opens only the profile page until a new password is set; every other address sends it back there. Existing accounts are not affected. The new password cannot be `kokdk` or the old one.
+- Address bar shows only the domain: after each page loads the address becomes `/`. The real page is kept in the browser history, so refresh and the back button return to the same page; links and forms still go to their real pages. Page links can no longer be copied from the address bar.
+- Versions page: only the newest unapplied version can be approved; it includes every earlier one. Older unapplied versions show as "Replaced by a newer version" with no button, and an approval sent for one of them (for example when a new version arrives while the page is open) is refused. Rolling back is unchanged.
 - No database changes.
 
 ## v17

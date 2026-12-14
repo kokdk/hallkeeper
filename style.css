@@ -2482,6 +2482,7 @@ a.sum-card:hover{border-color:var(--primary,#4f46e5);text-decoration:none}
 .vr-item > summary { list-style: none; cursor: pointer; }
 .vr-item > summary::-webkit-details-marker { display: none; }
 .vr-item[open] .ul-chev { transform: rotate(90deg); }
+.vr-item.is-replaced { opacity: .55; }
 .vr-item + .vr-item { border-top: 1px solid var(--border-light); }
 .vr-body { padding: 4px 16px 14px; }
 .vr-notes { font-size: 14px; line-height: 1.5; margin-bottom: 8px; color: var(--text-primary); }
