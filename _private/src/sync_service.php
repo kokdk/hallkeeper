@@ -348,7 +348,9 @@ function perform_full_sync_and_verify(bool $uploadFirst = true): array {
         $remotePath = $f['remote_path'];
         $res = null;
 
-        if ($uploadFirst) {
+        // GeneralLog changes on every action and its upload after each line is best effort, so a check of
+        // the old remote copy says nothing: send the current one first, then check it (also in Dry-Check).
+        if ($uploadFirst || $f['file_name'] === 'GeneralLog.txt') {
             // Klasör yapısını garanti et
             $rDir = dirname($remotePath);
             if ($rDir !== '.' && $rDir !== '') {

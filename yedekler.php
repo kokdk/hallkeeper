@@ -11,7 +11,7 @@ secure_start();
 require_login();
 if (!is_room_owner()) not_found();
 
-// Yalnız yedeğin kendi düzeni kabul edilir: YYYY / MM-Ay / GG-AA-YYYY / (veritabani|site-dosyalari). ".." ya da başka yol olamaz.
+// Yalnız yedeğin kendi düzeni kabul edilir: YYYY / MM-Ay / GG-AA-YYYY (v19 öncesi yedeklerde bir alt klasör daha: veritabani|site-dosyalari). ".." ya da başka yol olamaz.
 const BK_DIR_RE  = '#^(\d{4}(/\d{2}-[A-Za-z]+(/\d{2}-\d{2}-\d{4}(/(veritabani|site-dosyalari))?)?)?)?$#';
 const BK_FILE_RE = '#^[A-Za-z0-9][A-Za-z0-9._-]{0,150}$#';
 

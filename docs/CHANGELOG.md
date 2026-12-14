@@ -4,6 +4,8 @@ Newest version first. Database changes are listed with their migration file in `
 
 ## v19
 - Past backups page (from the Versions page, owner only): browse the WebDAV `yedekler/` folder by year, month and day and download any file. Downloads pass through the server, so the WebDAV address and password never reach the browser; each download is written to the audit log and the general log. Only the backup folder layout is accepted as a path, so nothing outside `yedekler/` can be opened. Nothing can be deleted or uploaded from this page.
+- Nightly backup: each day folder now holds two zips instead of the `veritabani/` and `site-dosyalari/` folders. `tam-yedek_*.zip` is the site as it is (`public_html/` with every file except `_private/config.php`, plus `veritabani/` with the full database dump); `bos-kurulum_*.zip` is a clean install (`public_html/` with the code only, plus the empty dump with the `kokdk` starter account). Both carry `BENI-OKU.txt`. The shareable database dump stays beside them as its own file. Extract a zip in the hosting home folder, so the dump stays outside the web root. Older backups are not changed.
+- WebDAV "Check files" (Dry-Check): the general log is sent again before it is checked. It changes with every action and its upload after each line is best effort, so the check used to report a size mismatch for `logs/GeneralLog.txt` although the backups were fine.
 - No database changes.
 
 ## v18

@@ -14,22 +14,22 @@ Set the **Project folder** on the WebDAV settings page (for example `Proje Yedek
     └── 2026/
         └── 12-Aralik/
             └── 15-12-2026/
-                ├── veritabani/
-                │   ├── tam-veritabani_15-12-2026_0300.sql            full database
-                │   ├── paylasilabilir-veritabani_15-12-2026_0300.sql shareable copy (secrets removed)
-                │   └── bos-veritabani-yapi_15-12-2026_0300.sql       empty: tables only, for a fresh install
-                ├── site-dosyalari/
-                │   ├── site-dosyalari_15-12-2026_0300.zip            every file of the web root
-                │   └── bos-site-kurulum_15-12-2026_0300.zip          empty: current code without the site's data
+                ├── tam-yedek_15-12-2026_0300.zip                     the site as it is, with its data
+                │     public_html/ (every file of the web root)  veritabani/tam-veritabani_*.sql  BENI-OKU.txt
+                ├── bos-kurulum_15-12-2026_0300.zip                   clean install, no data
+                │     public_html/ (code only)  veritabani/bos-veritabani-yapi_*.sql  BENI-OKU.txt
+                ├── paylasilabilir-veritabani_15-12-2026_0300.sql     shareable copy (secrets removed)
                 └── BENI-OKU.txt                                      restore guide (Turkish)
 ```
 
+- Backups taken before v19 have `veritabani/` and `site-dosyalari/` folders with separate files instead of the two zips. They stay as they are; the restore steps are the same with the files taken from those folders.
 - Year, then `MM-Month` (Turkish month names without accents: `01-Ocak` … `12-Aralik`), then one folder per day, so no folder grows too large.
 - The old value `logs` in the Project folder field keeps the old layout (everything at the WebDAV root).
 - **Not in the backup:** `_private/config.php` and its copies. It holds the database password, `setup_key` and the webhook secret. Keep it on the server, or fill it in again (see below).
 - A local copy is not kept on the server (the hosting disk is small); the WebDAV copy is checked by size after upload.
 
-- **Full or empty.** `tam-veritabani` + `site-dosyalari` bring the site back as it was. `bos-veritabani-yapi` + `bos-site-kurulum` install the same version empty: every table with no rows except one starter account (user name `kokdk`, password `kokdk`; the panel asks for a new password at the first sign-in), and the code without uploads, `_private/storage/`, `.well-known/`, `site_owner.txt`, error logs and old archives (their `.htaccess` guard files are kept).
+- **Extract the zips in the hosting home folder** (one level above `public_html`), not inside `public_html`: `public_html/` lands in place and `veritabani/` stays outside the web root, where nobody can download it.
+- **Full or empty.** `tam-yedek` brings the site back as it was. `bos-kurulum` installs the same version empty: every table with no rows except one starter account (user name `kokdk`, password `kokdk`; the panel asks for a new password at the first sign-in), and the code without uploads, `_private/storage/`, `.well-known/`, `site_owner.txt`, error logs and old archives (their `.htaccess` guard files are kept).
 
 ## When it runs
 
@@ -55,24 +55,24 @@ Versions → **Past backups** opens the `yedekler/` folder by year, month and da
 
 ## Restore on the same site
 
-1. Download the day's folder.
-2. **Database:** cPanel → phpMyAdmin → select the site's database → Import → `tam-veritabani_*.sql` → Go. Each table is dropped and recreated, so nothing needs deleting first.
-3. **Files:** cPanel → File Manager → `public_html` → Upload `site-dosyalari_*.zip` → right-click → Extract into `public_html`, overwriting. The server's `_private/config.php` stays as it is.
+1. Download the day's `tam-yedek_*.zip` and open it once on your computer.
+2. **Database:** cPanel → phpMyAdmin → select the site's database → Import → `veritabani/tam-veritabani_*.sql` from the zip → Go. Each table is dropped and recreated, so nothing needs deleting first.
+3. **Files:** cPanel → File Manager → Home (above `public_html`) → Upload `tam-yedek_*.zip` → right-click → Extract into Home, overwriting. The server's `_private/config.php` stays as it is. Then delete the zip and the extracted `veritabani/` folder from Home.
 4. Open the site and sign in.
 
 ## Install on a new host from a backup
 
-Use `tam-veritabani` + `site-dosyalari` to move the site with its data, or `bos-veritabani-yapi` + `bos-site-kurulum` for an empty copy. For an empty copy set `room_manager` to `kokdk` in step 4 (or create your own account and use its name). Sign in with user name `kokdk` and password `kokdk`; the panel opens only the profile page until you set a new password.
+Use `tam-yedek_*.zip` to move the site with its data, or `bos-kurulum_*.zip` for an empty copy. For an empty copy set `room_manager` to `kokdk` in step 4 (or create your own account and use its name). Sign in with user name `kokdk` and password `kokdk`; the panel opens only the profile page until you set a new password.
 
 1. **Host:** PHP 8.2 with `pdo_mysql`, `zip`, `curl`, `openssl`; MySQL or MariaDB; HTTPS. In cPanel pick PHP 8.2 in MultiPHP Manager.
 2. **Database:** cPanel → MySQL Databases: create a database and a user, give the user all privileges on it.
-3. **Files:** extract `site-dosyalari_*.zip` into `public_html`.
+3. **Files:** upload the zip to Home and extract it there (as above).
 4. **Config:** copy `_private/config.sample.php` to `_private/config.php` and fill in by hand:
    - `db`: `host` (usually `localhost`), `name`, `user`, `pass` from step 2
    - `setup_key`: a random value of at least 32 characters
    - `room_manager`: the owner account's username
    - `deploy_webhook_secret`: only if the GitHub webhook is used (step 8)
-5. **Database data:** import `tam-veritabani_*.sql` as in "Restore on the same site".
+5. **Database data:** import the `.sql` file from the zip's `veritabani/` folder as in "Restore on the same site".
 6. Sign in. If `setup_key` differs from the old one, stored secrets cannot be decrypted: enter the WebDAV password again on the WebDAV page and set the Project folder.
 7. **Updates and nightly backup:** install the update job as in [UPDATES.md](UPDATES.md) and [KEYS.md](../KEYS.md) (deploy key, `~/salon-guncelleme/`), with this cron line (cPanel → Cron Jobs):
    ```
@@ -83,4 +83,4 @@ Use `tam-veritabani` + `site-dosyalari` to move the site with its data, or `bos-
 
 ## Checks run for this feature
 
-`tests/` (kept out of the repository) ran a backup against a local WebDAV server and MariaDB: the full dump imported into an empty database with identical `CHECKSUM TABLE` results, the shareable dump imported and contained none of the seeded passwords, hashes, passkeys, e-mails, phones, IPs or WebDAV credentials, the archive matched the web root minus `config.php`, the empty dump imported with every table and only the starter account, the empty package held the code (migrations included) and no uploads, storage or config, and no password appeared in the status file, general log or request log.
+`tests/` (kept out of the repository) ran a backup against a local WebDAV server and MariaDB: the full dump imported into an empty database with identical `CHECKSUM TABLE` results, the shareable dump imported and contained none of the seeded passwords, hashes, passkeys, e-mails, phones, IPs or WebDAV credentials, the full zip held the web root minus `config.php` under `public_html/` plus the full dump, the empty dump from the empty zip imported with every table and only the starter account, the empty zip held the code (migrations included) and no uploads, storage or config, and no password appeared in the status file, general log or request log.
