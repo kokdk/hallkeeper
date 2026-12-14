@@ -87,7 +87,7 @@ Salon Panel is a private web app for the people who keep a venue running: the st
     </td>
     <td valign="top">
       <h3>☁️ WebDAV sync</h3>
-      Optionally copies images, reports and the general log to a remote WebDAV server, and takes a nightly backup there (full and shareable database, all files, restore guide). See <a href="docs/RESTORE.md">Backups &amp; restore</a>.
+      Optionally copies images, reports and the general log to a remote WebDAV server, and takes a nightly backup there (full and shareable database, all files, restore guide). The owner can browse past backups by year, month and day and download them from the panel. See <a href="docs/RESTORE.md">Backups &amp; restore</a>.
     </td>
   </tr>
 </table>

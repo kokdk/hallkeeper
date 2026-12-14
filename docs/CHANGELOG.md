@@ -2,6 +2,10 @@
 
 Newest version first. Database changes are listed with their migration file in `sql/`.
 
+## v19
+- Past backups page (from the Versions page, owner only): browse the WebDAV `yedekler/` folder by year, month and day and download any file. Downloads pass through the server, so the WebDAV address and password never reach the browser; each download is written to the audit log and the general log. Only the backup folder layout is accepted as a path, so nothing outside `yedekler/` can be opened. Nothing can be deleted or uploaded from this page.
+- No database changes.
+
 ## v18
 - Nightly backup to WebDAV (for example Yandex Disk), after 03:00 every night, started by the existing 5-minute update job (no new cron line). Each day gets its own folder: `yedekler/YYYY/MM-Month/DD-MM-YYYY/` under the WebDAV project folder, with
   - `veritabani/`: a full database dump to restore straight into the host, a shareable copy with passwords, keys, tokens, passkeys, e-mails, phones and IP addresses removed, and an empty structure-only dump for a fresh install (one starter account, user name `kokdk`, password `kokdk`),

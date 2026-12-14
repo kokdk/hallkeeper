@@ -394,6 +394,53 @@ class WebDavClient
         ];
     }
 
+    /**
+     * Lists one folder (relative to the project folder) with PROPFIND Depth 1.
+     * Returns [name => ['dir' => bool, 'size' => int]] sorted by name, or null on error.
+     */
+    public function listDir(string $rel): ?array
+    {
+        if (!$this->isEnabled()) return null;
+        $ch = $this->createCurl(rtrim($this->url($rel), '/') . '/', 'PROPFIND');
+        curl_setopt($ch, CURLOPT_HTTPHEADER, ['Depth: 1', 'Content-Type: application/xml; charset="utf-8"']);
+        curl_setopt($ch, CURLOPT_POSTFIELDS, '<?xml version="1.0"?><d:propfind xmlns:d="DAV:"><d:prop><d:resourcetype/><d:getcontentlength/></d:prop></d:propfind>');
+        $body = curl_exec($ch);
+        $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        curl_close($ch);
+        if ($code !== 207 || !is_string($body)) return null;
+        $prev = libxml_use_internal_errors(true);
+        $xml = simplexml_load_string($body, 'SimpleXMLElement', LIBXML_NONET);
+        libxml_use_internal_errors($prev);
+        if ($xml === false) return null;
+        $xml->registerXPathNamespace('d', 'DAV:');
+        $self = rtrim((string)parse_url(rtrim($this->url($rel), '/') . '/', PHP_URL_PATH), '/');
+        $out = [];
+        foreach ($xml->xpath('//d:response') as $r) {
+            $r->registerXPathNamespace('d', 'DAV:');
+            $path = rtrim(rawurldecode((string)parse_url((string)($r->xpath('d:href')[0] ?? ''), PHP_URL_PATH)), '/');
+            if ($path === '' || $path === rawurldecode($self)) continue;
+            $name = basename($path);
+            $out[$name] = ['dir' => (bool)$r->xpath('.//d:resourcetype/d:collection'),
+                           'size' => (int)($r->xpath('.//d:getcontentlength')[0] ?? 0)];
+        }
+        ksort($out, SORT_NATURAL);
+        return $out;
+    }
+
+    /** Streams one remote file (relative to the project folder) to the output. Returns true on HTTP 200. */
+    public function streamFile(string $rel): bool
+    {
+        if (!$this->isEnabled()) return false;
+        $ch = $this->createCurl($this->url($rel), 'GET');
+        curl_setopt($ch, CURLOPT_RETURNTRANSFER, false);
+        curl_setopt($ch, CURLOPT_TIMEOUT, 900);
+        curl_setopt($ch, CURLOPT_WRITEFUNCTION, function ($c, $d) { echo $d; flush(); return strlen($d); });
+        curl_exec($ch);
+        $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        curl_close($ch);
+        return $code === 200;
+    }
+
     private function createCurl(string $url, string $method)
     {
         $ch = curl_init($url);

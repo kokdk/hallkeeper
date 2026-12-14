@@ -95,6 +95,7 @@ page_head('Sürümler', 'permissions');
         <button type="submit" class="btn btn-secondary btn-sm">Şimdi yedekle</button>
     </form>
     <?php endif ?>
+    <?php if ($davOn): ?><a class="up-row" href="yedekler.php"><span class="up-row-text">Geçmiş yedekler<span class="up-row-sub">Yıl, ay ve gün klasörleri; dosyaları görüp indirebilirsiniz.</span></span><span class="ul-chev" aria-hidden="true">›</span></a><?php endif ?>
 </div>
 <?php if ($bkRun): ?><script>setTimeout(function () { location.href = 'surumler.php'; }, 15000);</script><?php endif ?>
 

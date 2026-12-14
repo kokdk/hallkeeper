@@ -49,6 +49,10 @@ Meant for sending to someone else. It imports like the full one, but:
 
 The rules are in `_private/src/backup.php` (`BACKUP_SECRET_WORDS`, `BACKUP_SETTING_WORDS`, `BACKUP_DROP_ROWS`, `BACKUP_TEXT_MASKS`).
 
+## Browse and download from the panel
+
+Versions → **Past backups** opens the `yedekler/` folder by year, month and day. Each file has a Download button. Only the owner account can open the page (others get a plain 404), downloads pass through the server so the WebDAV password never reaches the browser, every download is logged, and nothing can be deleted or uploaded there.
+
 ## Restore on the same site
 
 1. Download the day's folder.
