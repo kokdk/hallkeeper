@@ -10,7 +10,8 @@ return [
         'pass' => 'VERITABANI_SIFRESI',
     ],
     'https'     => true,
-    // Passkey alan adı (isteğe bağlı). Bu alan adı ve tüm alt alan adları (*.alanadi) aynı passkey'i kullanır.
+    // Passkey alan adı (isteğe bağlı; boşsa sitenin açıldığı alan adı). Bu alan adı ve tüm alt alan adları
+    // (*.alanadi) aynı passkey'i kullanır. Passkey yalnız HTTPS'te çalışır; Yetkiler sayfasından kapatılabilir.
     // 'passkey_rp_id' => 'ornek.alanadi.com',
     'setup_key' => 'EN_AZ_32_KARAKTERLIK_RASTGELE_BIR_DEGER',
 

@@ -6,6 +6,7 @@ require __DIR__ . '/_private/src/bootstrap.php';
 require __DIR__ . '/_private/src/passkey.php';
 
 secure_start();
+if (!pk_enabled()) not_found();
 header('Content-Type: application/json; charset=utf-8');
 
 function out(array $d, int $code = 200): never {

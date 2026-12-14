@@ -142,15 +142,20 @@ function pk_verify_assertion(string $ad, string $cdj, string $sig, string $pem, 
 
 // ── Sunucu tarafı (oturum + veritabanı) ──
 
-/**
- * rpId sabit: config'te 'passkey_rp_id' (ör. panel.example.com) ya da istek alan adı (www. olmadan).
- * panel.example.com ve *.panel.example.com altındaki her sayfa aynı passkey'i kullanır.
- */
+/** rpId: config'te 'passkey_rp_id' (ör. alanadi.com; bu alan adı ve tüm alt alan adları ortak) ya da istek alan adı (www. olmadan). */
 function pk_rp_id(): string {
     $host = (string)preg_replace('/^www\./', '', strtolower(explode(':', $_SERVER['HTTP_HOST'] ?? '')[0]));
     $rp = strtolower((string)(cfg()['passkey_rp_id'] ?? ''));
-    if ($rp === '' && ($host === 'panel.example.com' || str_ends_with($host, '.panel.example.com'))) $rp = 'panel.example.com';
     return ($rp !== '' && ($host === $rp || str_ends_with($host, '.' . $rp))) ? $rp : $host;
+}
+
+function pk_https(): bool {
+    return (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
+}
+
+/** Passkey yalnız HTTPS'te ve Yetkiler'deki ayar açıksa (varsayılan açık) çalışır; değilse hiçbir yerde görünmez. */
+function pk_enabled(): bool {
+    return pk_https() && get_setting('passkey_enabled', '1') === '1';
 }
 
 /** Tablo yoksa açar: ilk sürüm onayında güncelleyici geçiş dosyası çalıştırmayabilir. */

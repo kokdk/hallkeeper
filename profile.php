@@ -97,7 +97,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $st = db()->prepare('SELECT id, username, email, phone, role, active, created_at FROM users WHERE id=?');
 $st->execute([$uid]);
 $user = $st->fetch() ?: [];
-$passkeys = pk_list($uid);
+$passkeys = pk_enabled() ? pk_list($uid) : null;
 
 page_head('Hesap & Profil', 'profile');
 ?>
@@ -236,6 +236,7 @@ page_head('Hesap & Profil', 'profile');
     </div>
 </div>
 
+<?php if ($passkeys !== null): ?>
 <!-- 3. Passkey Kartı -->
 <div class="card pk-card">
     <h3 class="card-title-lg">Passkey</h3>
@@ -267,5 +268,6 @@ page_head('Hesap & Profil', 'profile');
     <div id="pkMsg" class="alert alert-error" hidden></div>
 </div>
 <script src="passkey.js?v=<?= file_exists(__DIR__ . '/passkey.js') ? filemtime(__DIR__ . '/passkey.js') : '1' ?>" defer></script>
+<?php endif ?>
 
 <?php page_foot(); ?>

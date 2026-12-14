@@ -4,7 +4,8 @@ Newest version first. Database changes are listed with their migration file in `
 
 ## v14
 - Passkey sign-in (Face ID, fingerprint or device lock). Add one under Profile > Passkey; the sign-in page then offers "Sign in with a passkey" and suggests it above the keyboard on phones. Password sign-in stays.
-- One passkey works on the main domain and all its subdomains (`*.panel.example.com`). Override with `passkey_rp_id` in `_private/config.php`.
+- Passkeys work only over HTTPS. The owner can turn them on or off on the Permissions page (on by default); when off, nothing about passkeys is shown and the passkey endpoint returns 404.
+- The passkey domain is the site's own host. Set `passkey_rp_id` in `_private/config.php` (for example your bare domain) to share one passkey across that domain and all its subdomains.
 - Database: `sql/migrate_v14_passkeys.sql` (new `passkeys` table). The site also creates the table on first use, so no manual step is needed.
 
 ## v13c

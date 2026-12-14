@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 require __DIR__ . '/_private/src/bootstrap.php';
 require __DIR__ . '/_private/src/ui.php';
+require __DIR__ . '/_private/src/passkey.php';
 
 secure_start();
 // Ziyaretçi dahil yetkisi olmayana sade 404 (giriş sayfasına yönlendirmek sayfanın varlığını belli ederdi)
@@ -15,6 +16,13 @@ $owner = mb_strtolower(trim((string)cfg()['room_manager']));
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check();
+    if (($_POST['action'] ?? '') === 'passkey') {
+        $on = !empty($_POST['passkey_on']);
+        set_setting('passkey_enabled', $on ? '1' : '0');
+        audit('passkey_setting', 'settings', ['enabled' => $on]);
+        header('Location: yetkiler.php?ok=pk#passkey');
+        exit;
+    }
     $pdo = db();
     $pdo->beginTransaction();
     // Giriş yapmamış ziyaretçi: yalnız işaretli bölümleri görür
@@ -27,6 +35,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $success = 'Ziyaretçi ayarı kaydedildi.';
 }
 
+if (($_GET['ok'] ?? '') === 'pk') $success = 'Passkey ayarı kaydedildi.';
 $guestOn = array_flip(db()->query('SELECT module FROM guest_access')->fetchAll(PDO::FETCH_COLUMN));
 page_head('Yetkiler', 'permissions');
 ?>
@@ -67,6 +76,23 @@ page_head('Yetkiler', 'permissions');
             <input type="checkbox" class="up-tick" name="g[<?= e($m) ?>]" value="1" <?= isset($guestOn[$m]) ? 'checked' : '' ?>>
         </label>
         <?php endforeach ?>
+    </div>
+    <div class="up-actions"><button type="submit" class="btn btn-primary">Kaydet</button></div>
+</form>
+
+<h2 class="up-sec-title" id="passkey">Passkey girişi</h2>
+<p class="up-note">Açıkken Profil'den passkey eklenir ve giriş sayfasında "Passkey ile giriş" görünür. Kapalıyken passkey hiçbir yerde görünmez; şifreyle giriş her zaman açıktır.</p>
+<?php if (!pk_https()): ?>
+<div class="alert alert-error">Site şu an HTTPS ile açılmadığı için passkey çalışmaz; ayar açık olsa da görünmez.</div>
+<?php endif ?>
+<form method="post">
+    <input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>">
+    <input type="hidden" name="action" value="passkey">
+    <div class="up-card">
+        <label class="up-row">
+            <span class="up-row-text">Passkey girişi <span class="up-row-sub">Açık</span></span>
+            <input type="checkbox" class="up-tick" name="passkey_on" value="1" <?= get_setting('passkey_enabled', '1') === '1' ? 'checked' : '' ?>>
+        </label>
     </div>
     <div class="up-actions"><button type="submit" class="btn btn-primary">Kaydet</button></div>
 </form>

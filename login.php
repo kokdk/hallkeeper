@@ -3,8 +3,10 @@ declare(strict_types=1);
 
 require __DIR__ . '/_private/src/bootstrap.php';
 require __DIR__ . '/_private/src/ui.php';
+require __DIR__ . '/_private/src/passkey.php';
 
 secure_start();
+$pk = pk_enabled();
 
 if (isset($_SESSION['uid'])) {
     header('Location: index.php');
@@ -54,7 +56,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <link rel="icon" type="image/svg+xml" href="favicon.svg?v=20g">
     <link rel="stylesheet" href="style.css?v=<?= file_exists(__DIR__ . '/style.css') ? filemtime(__DIR__ . '/style.css') : '4.1' ?>">
     <script src="app.js?v=<?= file_exists(__DIR__ . '/app.js') ? filemtime(__DIR__ . '/app.js') : '4.1' ?>" defer></script>
-    <script src="passkey.js?v=<?= file_exists(__DIR__ . '/passkey.js') ? filemtime(__DIR__ . '/passkey.js') : '1' ?>" defer></script>
+    <?php if ($pk): ?><script src="passkey.js?v=<?= file_exists(__DIR__ . '/passkey.js') ? filemtime(__DIR__ . '/passkey.js') : '1' ?>" defer></script><?php endif ?>
 </head>
 <body style="background-color: var(--bg);">
 
@@ -81,7 +83,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     id="identifier" 
                     name="identifier" 
                     class="form-control" 
-                    autocomplete="username webauthn" 
+                    autocomplete="username<?= $pk ? ' webauthn' : '' ?>" 
                     placeholder="admin veya e-posta" 
                     required 
                     autofocus
@@ -109,11 +111,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 </button>
             </div>
         </form>
+        <?php if ($pk): ?>
         <div class="pk-login" data-passkey hidden>
             <div class="pk-or">veya</div>
             <button type="button" id="pkLogin" class="btn btn-secondary">🔑 Passkey ile giriş</button>
             <div id="pkMsg" class="alert alert-error" hidden></div>
         </div>
+        <?php endif ?>
         <p class="login-lang"><?= lang_switcher() ?></p>
     </div>
 </div>
