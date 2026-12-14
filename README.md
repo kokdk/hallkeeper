@@ -209,9 +209,10 @@ The panel speaks **English** (default) and **Turkish**. Anyone, including guests
 Updates are applied from inside the panel, on the owner's terms:
 
 - 👑 **Owner only.** The `Versions` page is a plain 404 for everyone else.
-- 📥 **Fetch, never auto-apply.** A cron job on the server fetches new versions with a **read-only deploy key** and stores them as pending.
+- 📥 **Fetch, never auto-apply.** A GitHub webhook makes the server fetch right after each push (cron every 5 minutes as a fallback), with a **read-only deploy key**, and stores new versions as pending.
 - ✅ **Owner approves.** Each version shows its change notes and changed files before the owner taps **Apply**.
 - 💾 **Automatic backup** of files and database before anything changes.
+- ⚡ **Applied at once.** After the owner's approval the update starts immediately.
 - ⏪ **Roll back** to any of the last 20 versions.
 
 Read the full flow in [docs/UPDATES.md](docs/UPDATES.md).

@@ -2,7 +2,9 @@
 
 Newest version first. Database changes are listed with their migration file in `sql/`.
 
-## v15c
+## v16
+- GitHub webhook (`webhook.php`): a push to `main` makes the server fetch at once, so the new version shows on the Versions page without waiting for cron. Applying still needs the owner's approval. Signed with a secret kept only in `config.php` and on GitHub; off (404) without it. Cron stays as a fallback.
+- Approving a version on the Versions page now starts the update at once instead of waiting up to 5 minutes.
 - Passkey sign-in can be turned off per user: each account's permissions now include "Passkey sign-in". When off, the account sees no Passkey card on its profile and cannot sign in with a passkey, even one it already added. On by default; the site-wide switch still applies.
 - The name and role at the top of the user menu now open the profile page (the separate "Profile & Password" item is gone).
 - The Passkey card is now at the top of the profile page.

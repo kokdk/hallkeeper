@@ -880,6 +880,20 @@ function versions_install_updater(): bool {
     return $ok;
 }
 
+/**
+ * Sunucudaki güncelleme işini (~/salon-guncelleme/updater.php now) hemen arka planda başlatır: webhook ve sürüm onayı için.
+ * Başlatamazsa (iş kurulu değil, exec kapalı) false döner; o zaman cron en geç 5 dakikada yapar.
+ */
+function versions_kick(): bool {
+    $job = dirname(__DIR__, 3) . '/salon-guncelleme/updater.php';
+    $php = (string)(versions_state()['php'] ?? '') ?: '/opt/cpanel/ea-php82/root/usr/bin/php';
+    $off = array_map('trim', explode(',', (string)ini_get('disable_functions')));
+    if (!@is_file($job) || !@is_executable($php) || !function_exists('exec') || in_array('exec', $off, true)) return false;
+    $detach = @is_executable('/usr/bin/setsid') ? '/usr/bin/setsid ' : ''; // own session, so the web server cannot end it with the request
+    @exec($detach . 'nohup ' . escapeshellarg($php) . ' ' . escapeshellarg($job) . ' now > /dev/null 2>&1 &', $out, $rc);
+    return $rc === 0;
+}
+
 /** 'running': sunucu şu an uyguluyor, 'pending': onaylı istek sırada, '': boşta. 20 dk'dır ilerlemeyen iş artık engellemez. */
 function versions_busy(): string {
     $p = versions_progress();

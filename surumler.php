@@ -37,7 +37,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         fwrite($fh, json_encode(['sha' => $sha, 'kind' => $kind, 'by' => $_SESSION['username'] ?? '', 'at' => date('c')]));
         fclose($fh);
         audit('version_request', 'versions', ['sha' => substr($sha, 0, 12), 'kind' => $kind]);
-        $success = ($kind === 'rollback' ? 'Geri dönüş' : 'Güncelleme') . ' onaylandı. Sunucu önce yedek alıp en geç 5 dakika içinde uygulayacak.';
+        $success = ($kind === 'rollback' ? 'Geri dönüş' : 'Güncelleme') . (versions_kick()
+            ? ' onaylandı. Sunucu önce yedek alıp şimdi uyguluyor.' : ' onaylandı. Sunucu önce yedek alıp en geç 5 dakika içinde uygulayacak.');
         }
     } else {
         $errors[] = 'Bu sürüm bulunamadı.';
