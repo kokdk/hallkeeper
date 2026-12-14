@@ -87,6 +87,9 @@ function client_ip(): string {
     return $_SERVER['REMOTE_ADDR'] ?? '0.0.0.0';
 }
 
+/** Boş kurulumdaki başlangıç hesabının kullanıcı adı ve şifresi; ilk girişte değiştirilmesi zorunludur. */
+const STARTER_LOGIN = 'kokdk';
+
 function secure_start(bool $rateLimit = true): void {
     // Hatalar ekrana değil sunucu hata günlüğüne (error_log) yazılır
     ini_set('display_errors', '0');
@@ -139,6 +142,11 @@ function secure_start(bool $rateLimit = true): void {
 
     if (isset($_SESSION['uid'])) {
         refresh_session_user();
+        if (!empty($_SESSION['must_change_pw'])
+            && !in_array(basename((string)($_SERVER['SCRIPT_NAME'] ?? '')), ['profile.php', 'logout.php'], true)) {
+            header('Location: profile.php');
+            exit;
+        }
     }
 }
 
@@ -325,6 +333,10 @@ function login(string $identifier, string $pass): bool {
     db()->prepare('DELETE FROM login_attempts WHERE email_hash=?')->execute([$eh]);
 
     login_session($u);
+    // Boş kurulumun başlangıç hesabı (kokdk / kokdk): yeni şifre koyana kadar yalnız profil açılır.
+    if (strcasecmp((string)$u['username'], STARTER_LOGIN) === 0 && $pass === STARTER_LOGIN) {
+        $_SESSION['must_change_pw'] = 1;
+    }
     return true;
 }
 

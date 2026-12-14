@@ -11,10 +11,12 @@ require_login();
 $uid = (int)$_SESSION['uid'];
 $errors = [];
 $success = '';
+$mustChange = !empty($_SESSION['must_change_pw']);
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check();
     $action = (string)($_POST['action'] ?? '');
+    if ($mustChange && $action !== 'change_password') $action = '';
 
     if ($action === 'update_profile') {
         $username = trim((string)($_POST['username'] ?? ''));
@@ -69,6 +71,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($new_pass !== $confirm_pass) {
             $errors[] = 'Girdiğiniz yeni şifreler birbiriyle uyuşmuyor.';
         }
+        if (strcasecmp($new_pass, STARTER_LOGIN) === 0 || $new_pass === $current_pass) {
+            $errors[] = 'Yeni şifre, başlangıç şifresinden ve eski şifreden farklı olmalıdır.';
+        }
 
         if (empty($errors)) {
             $st = db()->prepare("SELECT pass_hash FROM users WHERE id=?");
@@ -79,6 +84,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $errors[] = 'Mevcut şifreniz hatalı.';
             } else {
                 change_password($uid, $new_pass);
+                unset($_SESSION['must_change_pw']);
+                $mustChange = false;
                 $success = 'Şifreniz başarıyla güncellendi.';
             }
         }
@@ -108,6 +115,10 @@ page_head('Hesap & Profil', 'profile');
         <div class="page-subtitle">Kullanıcı adı, telefon ve güvenlik ayarlarınızı yönetin</div>
     </div>
 </div>
+
+<?php if ($mustChange): ?>
+    <div class="alert alert-error"><?= e(t('Bu başlangıç hesabıdır. Devam etmek için önce şifrenizi değiştirin.')) ?></div>
+<?php endif ?>
 
 <?php if ($success): ?>
     <div class="alert alert-success"><?= e(t($success)) ?></div>

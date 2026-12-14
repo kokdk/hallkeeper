@@ -307,6 +307,11 @@ CREATE TABLE `weekly_reports` (
 /*!40101 SET SQL_MODE=@OLD_SQL_MODE */;
 /*!40014 SET FOREIGN_KEY_CHECKS=@OLD_FOREIGN_KEY_CHECKS */;
 /*!40014 SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS */;
+-- Starter account for a fresh install: user name kokdk, password kokdk.
+-- The panel asks for a new password at the first sign-in. Added only when the users table is empty.
+INSERT INTO `users` (`username`, `pass_hash`, `role`, `active`)
+SELECT 'kokdk', '$2y$10$TAJ2vKgkMYO62SEpsZRkyO95lDpCxGYZ2qigtdWa2wVOasVR4cibm', 'admin', 1 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `users`);
+
 /*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;
 /*!40101 SET CHARACTER_SET_RESULTS=@OLD_CHARACTER_SET_RESULTS */;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;

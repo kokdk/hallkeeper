@@ -184,11 +184,11 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for what each page and table do
 2. **Configure.** Copy `_private/config.sample.php` to `_private/config.php` and fill in:
    - the database host, name, user and password
    - `setup_key`: a random value of at least 32 characters, used to encrypt stored secrets. Do not change it after the first run.
-   - `room_manager`: the username of the owner account
+   - `room_manager`: the username of the owner account (`kokdk` on a fresh install)
    - `webdav` (optional)
 3. **Create the database.** Import `sql/schema.sql` (structure only, no data) into an empty database. When upgrading an older install, run the new `sql/migrate_v*.sql` files in version order instead; each is safe to run more than once and never deletes data.
    > Optional: put the name shown in the footer in `_private/site_owner.txt` (not committed).
-4. **Create the owner account** yourself. The repository ships with no default accounts and no passwords.
+4. **Sign in with the starter account.** A fresh install has one account: user name `kokdk`, password `kokdk`. On the first sign-in the panel opens only the profile page until you set a new password. You can then rename it or create your own account.
 5. **Log in as the owner** and open `Yetkiler` (Permissions) to choose what guests and each user can see.
 
 ## 🌍 Languages

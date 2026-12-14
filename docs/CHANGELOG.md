@@ -4,7 +4,7 @@ Newest version first. Database changes are listed with their migration file in `
 
 ## v18
 - Nightly backup to WebDAV (for example Yandex Disk), after 03:00 every night, started by the existing 5-minute update job (no new cron line). Each day gets its own folder: `yedekler/YYYY/MM-Month/DD-MM-YYYY/` under the WebDAV project folder, with
-  - `veritabani/`: a full database dump to restore straight into the host, a shareable copy with passwords, keys, tokens, passkeys, e-mails, phones and IP addresses removed, and an empty structure-only dump for a fresh install (one starter account, `admin` / `admin`),
+  - `veritabani/`: a full database dump to restore straight into the host, a shareable copy with passwords, keys, tokens, passkeys, e-mails, phones and IP addresses removed, and an empty structure-only dump for a fresh install (one starter account, user name `kokdk`, password `kokdk`),
   - `site-dosyalari/`: a zip of every file of the web root except `_private/config.php`, and an empty site package (the current code without uploads, storage or other site data) for a fresh install,
   - `BENI-OKU.txt`: a step-by-step restore and new-host install guide in Turkish.
   Backups are never deleted. Failures are retried up to 3 times a day. See [RESTORE.md](RESTORE.md).
@@ -12,6 +12,7 @@ Newest version first. Database changes are listed with their migration file in `
 - WebDAV settings: the "Remote root folder" field is now the **Project folder** (for example `Proje Yedekleri/example-site`). Logs go to its `logs/`, backups to its `yedekler/`. The old value `logs` keeps the old layout. Folder names with spaces now work (each part of a remote path is URL-encoded).
 - Backups taken before a version is applied are copied to `yedekler/surum-oncesi/` instead of `surum_yedekleri/`.
 - Uploads to WebDAV may now take up to 15 minutes (was 30 seconds), so larger backups finish on slow links.
+- Starter account for a fresh install: user name `kokdk`, password `kokdk`, in the empty backup dump and in `sql/schema.sql` (only when the users table is empty). Signing in with it opens only the profile page until a new password is set; every other address sends it back there. Existing accounts are not affected. The new password cannot be `kokdk` or the old one.
 - No database changes.
 
 ## v17

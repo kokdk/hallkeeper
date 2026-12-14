@@ -69,14 +69,14 @@ function backup_scrub_value($v) {
 /**
  * Writes a plain SQL dump that phpMyAdmin (or the mysql client) imports as is.
  * $mode: 'full', 'share' (secret rows/columns left out, see the constants above) or 'schema' (tables only, plus one
- * starter account admin / admin so a fresh install can sign in). Returns [tables, rows].
+ * starter account kokdk / kokdk so a fresh install can sign in). Returns [tables, rows].
  */
 function backup_dump_db(PDO $db, string $file, string $mode): array {
     $shareable = $mode === 'share';
     $out = fopen($file, 'w');
     $name = (string)$db->query('SELECT DATABASE()')->fetchColumn();
     $notes = ['share' => ' (SHAREABLE: secrets and contact data removed, do not restore over the live site)',
-              'schema' => ' (EMPTY: table structure only, for a fresh install; starter sign-in admin / admin, change it at once)'];
+              'schema' => ' (EMPTY: table structure only, for a fresh install; starter sign-in kokdk / kokdk, change it at first sign-in)'];
     fwrite($out, "-- Salon panel database backup" . ($notes[$mode] ?? '')
         . "\n-- Database: (created on import into the selected database)\n-- Taken: " . date('Y-m-d H:i:s') . " (Europe/Istanbul)\n\n"
         . "SET NAMES utf8mb4;\nSET time_zone = '+03:00';\nSET FOREIGN_KEY_CHECKS = 0;\nSET SQL_MODE = 'NO_AUTO_VALUE_ON_ZERO';\n\n");
@@ -88,8 +88,8 @@ function backup_dump_db(PDO $db, string $file, string $mode): array {
         if ($mode === 'schema') $create = preg_replace('/ AUTO_INCREMENT=\d+/', '', $create);
         fwrite($out, "DROP TABLE IF EXISTS $q;\n$create;\n\n");
         if ($mode === 'schema') {
-            if ($t === 'users') fwrite($out, "INSERT INTO $q (username, pass_hash, role, active) VALUES ('admin', "
-                . $db->quote(password_hash('admin', PASSWORD_DEFAULT)) . ", 'admin', 1);\n\n");
+            if ($t === 'users') fwrite($out, "INSERT INTO $q (username, pass_hash, role, active) VALUES (" . $db->quote(STARTER_LOGIN) . ", "
+                . $db->quote(password_hash(STARTER_LOGIN, PASSWORD_DEFAULT)) . ", 'admin', 1);\n\n");
             continue;
         }
         if ($shareable && preg_match(BACKUP_DROP_ROWS, $t)) continue;
@@ -168,7 +168,7 @@ Bu klasörde sitenin o günkü tam yedeği var:
       Başkasına göndermek içindir; canlı siteye geri yüklemeyin (kimse giriş yapamaz).
   veritabani/{$names['schema']}
       Boş veritabanı: yalnız tablolar, içinde veri yok. Sıfırdan kurulum içindir.
-      Tek bir başlangıç hesabı vardır: kullanıcı adı admin, şifre admin. Girer girmez değiştirin.
+      Tek bir başlangıç hesabı vardır: kullanıcı adı kokdk, şifre kokdk. İlk girişte site şifreyi değiştirmenizi ister.
   site-dosyalari/{$names['zip']}
       Sitenin bütün dosyaları (public_html). Güvenlik için _private/config.php YOKTUR.
   site-dosyalari/{$names['empty']}
@@ -204,7 +204,7 @@ YENİ BİR SUNUCUYA KURMAK (verileriyle ya da boş)
 -------------------------------------------------
 Verileriyle taşımak için tam-veritabani ve site-dosyalari dosyalarını,
 boş bir site kurmak için bos-veritabani-yapi ve bos-site-kurulum dosyalarını kullanın.
-Boş kurulumda config.php içindeki room_manager değerini admin yapın (ya da kendi hesabınızı açıp onu yazın).
+Boş kurulumda config.php içindeki room_manager değerini kokdk yapın (ya da kendi hesabınızı açıp onu yazın).
 1. Host: PHP 8.2 (pdo_mysql, zip, curl, openssl), MySQL veya MariaDB, HTTPS.
    cPanel → "MultiPHP Manager" ile PHP 8.2 seçin.
 2. cPanel → MySQL Databases: yeni veritabanı ve kullanıcı açın, kullanıcıya tüm yetkileri verin.

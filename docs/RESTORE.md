@@ -29,7 +29,7 @@ Set the **Project folder** on the WebDAV settings page (for example `Proje Yedek
 - **Not in the backup:** `_private/config.php` and its copies. It holds the database password, `setup_key` and the webhook secret. Keep it on the server, or fill it in again (see below).
 - A local copy is not kept on the server (the hosting disk is small); the WebDAV copy is checked by size after upload.
 
-- **Full or empty.** `tam-veritabani` + `site-dosyalari` bring the site back as it was. `bos-veritabani-yapi` + `bos-site-kurulum` install the same version empty: every table with no rows except one starter account (`admin` / `admin`, change it at once), and the code without uploads, `_private/storage/`, `.well-known/`, `site_owner.txt`, error logs and old archives (their `.htaccess` guard files are kept).
+- **Full or empty.** `tam-veritabani` + `site-dosyalari` bring the site back as it was. `bos-veritabani-yapi` + `bos-site-kurulum` install the same version empty: every table with no rows except one starter account (user name `kokdk`, password `kokdk`; the panel asks for a new password at the first sign-in), and the code without uploads, `_private/storage/`, `.well-known/`, `site_owner.txt`, error logs and old archives (their `.htaccess` guard files are kept).
 
 ## When it runs
 
@@ -58,7 +58,7 @@ The rules are in `_private/src/backup.php` (`BACKUP_SECRET_WORDS`, `BACKUP_SETTI
 
 ## Install on a new host from a backup
 
-Use `tam-veritabani` + `site-dosyalari` to move the site with its data, or `bos-veritabani-yapi` + `bos-site-kurulum` for an empty copy. For an empty copy set `room_manager` to `admin` in step 4 (or create your own account and use its name), and change the `admin` password right after the first sign-in.
+Use `tam-veritabani` + `site-dosyalari` to move the site with its data, or `bos-veritabani-yapi` + `bos-site-kurulum` for an empty copy. For an empty copy set `room_manager` to `kokdk` in step 4 (or create your own account and use its name). Sign in with user name `kokdk` and password `kokdk`; the panel opens only the profile page until you set a new password.
 
 1. **Host:** PHP 8.2 with `pdo_mysql`, `zip`, `curl`, `openssl`; MySQL or MariaDB; HTTPS. In cPanel pick PHP 8.2 in MultiPHP Manager.
 2. **Database:** cPanel → MySQL Databases: create a database and a user, give the user all privileges on it.
