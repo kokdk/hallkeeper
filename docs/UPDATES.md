@@ -35,6 +35,8 @@ flowchart TD
 
 - With WebDAV on, the job also copies both backups to WebDAV (`surum_yedekleri/`), unless the owner turned it off on the Permissions page. It runs the panel's WebDAV client in a separate process, so a failure is only reported, never fatal.
 
+- The root `.htaccess` is not in the archive (`.gitattributes`), because cPanel's MultiPHP Manager writes the PHP version into it. The job writes the version's `.htaccess` itself and keeps the block between `# php -- BEGIN cPanel-generated handler` and `# php -- END …`. If the site ever shows PHP syntax errors after an update, set PHP 8.2 again in cPanel → MultiPHP Manager.
+
 ## Rules
 
 - **Only the owner sees this.** For everyone else the Versions page is a plain 404, the same as other hidden pages.

@@ -4,6 +4,7 @@
 README.md export-ignore
 KEYS.md export-ignore
 docs/ export-ignore
-deploy/ export-ignore
 .gitignore export-ignore
 .gitattributes export-ignore
+# the server keeps its own: cPanel writes the PHP version into it (deploy/updater.php merges the repo copy)
+/.htaccess export-ignore

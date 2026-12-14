@@ -21,6 +21,8 @@ const REQUEST = STORE . '/surum_istek.json';
 const PROGRESS = STORE . '/surum_durum.json'; // step-by-step progress shown on surumler.php
 const LOG     = HOME . '/salon-guncelleme/history.json';
 const KEEP    = 20;
+// cPanel's MultiPHP block in the web root .htaccess picks the PHP version; losing it drops the site to an old PHP.
+const HANDLER = '/# php -- BEGIN cPanel-generated handler.*?# php -- END cPanel-generated handler[^\n]*\n?/s';
 $remote = trim((string)@file_get_contents(HOME . '/salon-guncelleme/remote.txt')); // e.g. ssh://git@ssh.github.com:443/OWNER/REPO.git
 
 $lock = fopen(HOME . '/salon-guncelleme/.lock', 'c');
@@ -70,10 +72,12 @@ if ($error === '' && is_array($req) && preg_match('/^[0-9a-f]{40}$/', (string)($
             $entry['msg'] = 'Backup failed, nothing was changed: ' . ($entry['backup_err'] ?? '');
         } else {
             progress($p, 'extract');
+            $handler = preg_match(HANDLER, (string)@file_get_contents(WEB . '/.htaccess'), $m) ? $m[0] : '';
             [$rc, $o] = sh('cd ' . escapeshellarg(REPO) . ' && git archive ' . escapeshellarg($sha) . ' | tar -x -C ' . escapeshellarg(WEB));
             if ($rc) {
                 $entry['msg'] = 'Extract failed: ' . $o;
             } else {
+                htaccess($sha, $handler);
                 $entry['ok'] = true;
                 progress($p, 'migrate');
                 $entry['migrations'] = migrate($current, $sha);
@@ -133,6 +137,21 @@ function backup(string $sha, array &$p): array {
     unlink($cnf);
     if ($rc) return ['backup_ok' => false, 'backup_err' => 'database: ' . $o];
     return ['backup_ok' => true, 'backup' => basename($files) . ', ' . basename($db)];
+}
+
+/**
+ * The web root .htaccess is left out of the archive (.gitattributes), so the version's copy is written here
+ * with the server's PHP handler block kept. Also repairs it after a rollback to a version that still shipped it.
+ */
+function htaccess(string $sha, string $handler): void {
+    $file = WEB . '/.htaccess';
+    $cur = (string)@file_get_contents($file);
+    [$rc, $repo] = git('show ' . escapeshellarg($sha . ':.htaccess'));
+    $body = trim((string)preg_replace(HANDLER, '', $rc ? $cur : $repo));
+    $new = $body . "\n" . ($handler === '' ? '' : "\n" . rtrim($handler) . "\n");
+    if ($new === $cur) return;
+    file_put_contents($file . '.tmp', $new);
+    rename($file . '.tmp', $file);
 }
 
 /** Forward only: runs sql/migrate_*.sql files added between the old and the new version. */

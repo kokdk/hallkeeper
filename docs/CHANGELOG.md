@@ -2,6 +2,10 @@
 
 Newest version first. Database changes are listed with their migration file in `sql/`.
 
+## v15b
+- Fix: applying a version replaced the server's `.htaccess`, which lost cPanel's PHP version line and dropped the site to an old PHP ("unexpected '=>'" on every page). The root `.htaccess` is now left out of the archive; the update job writes the version's copy itself and keeps the server's PHP handler block.
+- Fix: `deploy/` was left out of the archive, so the job's self-update never found the new file. It is now shipped, behind its own `Require all denied`.
+
 ## v15
 - Owner only: a notice on every page when a new version is waiting, with an "Apply now" link to the Versions page. While an approved version is queued or being applied, the notice says so instead.
 - Versions page shows each step of an update as it runs (check, file backup, database backup, apply files, database update) and refreshes itself until it ends.
