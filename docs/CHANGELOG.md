@@ -2,6 +2,10 @@
 
 Newest version first. Database changes are listed with their migration file in `sql/`.
 
+## v13
+- The home page has a "Cards | List" toggle, like Incidents. The list view shows one line per event; tapping a line opens the same details. The choice is kept in a cookie.
+- No database changes.
+
 ## v12 (in progress)
 - The code now lives in a private GitHub repository.
 - New owner-only `Versions` page (`surumler.php`):
