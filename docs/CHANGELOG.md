@@ -2,6 +2,10 @@
 
 Newest version first. Database changes are listed with their migration file in `sql/`.
 
+## v13c
+- WebDAV sync (for example Yandex) now uploads files. It sends the login with every request, so uploads no longer fail silently after a successful connection test.
+- No database changes.
+
 ## v13b
 - On phones, the user menu no longer runs off the screen or under the bottom bar. If it is long, it scrolls inside itself.
 - No database changes.

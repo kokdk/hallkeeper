@@ -391,7 +391,8 @@ class WebDavClient
         curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, false);
 
         if (!empty($this->username) || !empty($this->password)) {
-            curl_setopt($ch, CURLOPT_HTTPAUTH, CURLAUTH_ANY);
+            // BASIC: ANY önce kimliksiz dener, 401 sonrası PUT gövdesini tekrar gönderemez; yükleme sessizce düşer
+            curl_setopt($ch, CURLOPT_HTTPAUTH, CURLAUTH_BASIC);
             curl_setopt($ch, CURLOPT_USERPWD, $this->username . ':' . $this->password);
         }
 
