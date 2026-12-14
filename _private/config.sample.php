@@ -13,6 +13,8 @@ return [
     // Passkey alan adı (isteğe bağlı; boşsa sitenin açıldığı alan adı). Bu alan adı ve tüm alt alan adları
     // (*.alanadi) aynı passkey'i kullanır. Passkey yalnız HTTPS'te çalışır; Yetkiler sayfasından kapatılabilir.
     // 'passkey_rp_id' => 'ornek.alanadi.com',
+    // GitHub webhook (webhook.php) sırrı: en az 20 karakter, GitHub'daki webhook ile aynı. Boşsa webhook kapalı, cron yeter.
+    // 'deploy_webhook_secret' => 'GITHUB_WEBHOOK_SIRRI',
     'setup_key' => 'EN_AZ_32_KARAKTERLIK_RASTGELE_BIR_DEGER',
 
     // Salon ekleme / düzenleme / silme yetkisi olan TEK yönetici hesabının kullanıcı adı.

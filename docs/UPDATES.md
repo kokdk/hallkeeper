@@ -5,14 +5,14 @@ The goal: the owner can update the live panel from the panel itself, see what ch
 ## How it works
 
 1. **Push.** New code is pushed to the private GitHub repository. Each version has short change notes.
-2. **Fetch.** A cron job on the server runs every 5 minutes. It fetches from the repository with a read-only deploy key. It **never applies anything by itself**. It only stores the new version as pending.
+2. **Fetch.** A GitHub webhook (`webhook.php`, push to `main`, signed with the shared secret) starts the server's update job at once. The cron job every 5 minutes stays as a fallback. The job fetches with a read-only deploy key. It **never applies anything by itself**. It only stores the new version as pending.
 3. **Review.** The owner-only `Versions` page (`surumler.php`) lists each pending version with its change notes and the files it changes.
-4. **Apply.** The owner taps **Apply** and confirms. The server first takes a **backup (files and database)**, then applies the new files and runs any new migrations.
+4. **Apply.** The owner taps **Apply** and confirms. The page starts the job at once (cron picks it up if it cannot). The server first takes a **backup (files and database)**, then applies the new files and runs any new migrations.
 5. **Roll back.** The page lists the last 20 applied versions. **Roll back** first shows what will be undone, then restores the chosen version after the owner confirms.
 
 ```mermaid
 flowchart TD
-    A[Developer pushes to private repo] --> B[Server cron, every 5 min<br/>git fetch with read-only deploy key]
+    A[Developer pushes to private repo] --> B[GitHub webhook starts the job at once<br/>cron every 5 min as fallback<br/>git fetch with read-only deploy key]
     B --> C[New version stored as pending<br/>nothing applied]
     C --> D[Owner opens Versions page<br/>change notes + changed files]
     D --> E{Owner taps Apply<br/>and confirms?}
@@ -36,6 +36,12 @@ flowchart TD
 - With WebDAV on, the job also copies both backups to WebDAV (`surum_yedekleri/`), unless the owner turned it off on the Permissions page. It runs the panel's WebDAV client in a separate process, so a failure is only reported, never fatal.
 
 - The root `.htaccess` is not in the archive (`.gitattributes`), because cPanel's MultiPHP Manager writes the PHP version into it. The job writes the version's `.htaccess` itself and keeps the block between `# php -- BEGIN cPanel-generated handler` and `# php -- END …`. If the site ever shows PHP syntax errors after an update, set PHP 8.2 again in cPanel → MultiPHP Manager.
+
+## Starting the job at once
+
+- `webhook.php` checks GitHub's `X-Hub-Signature-256` against `deploy_webhook_secret` in `config.php` and only reacts to pushes to `main`. Without the secret it is a plain 404. Setup steps are in [KEYS.md](../KEYS.md).
+- The webhook and the Apply button start `~/salon-guncelleme/updater.php now` in the background (`exec`, PHP CLI path from the job's last run). If `exec` is disabled or the job is not installed, nothing breaks: cron does it within 5 minutes.
+- A `now` run waits (up to 15 minutes) for a running job to finish instead of skipping, so a push or an approval made during a run is not lost.
 
 ## Rules
 

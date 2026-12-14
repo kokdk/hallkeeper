@@ -2,6 +2,11 @@
 
 Newest version first. Database changes are listed with their migration file in `sql/`.
 
+## v16
+- GitHub webhook (`webhook.php`): a push to `main` makes the server fetch at once, so the new version shows on the Versions page without waiting for cron. Applying still needs the owner's approval. Signed with a secret kept only in `config.php` and on GitHub; off (404) without it. Cron stays as a fallback.
+- Approving a version on the Versions page now starts the update at once instead of waiting up to 5 minutes.
+- No database changes.
+
 ## v15b
 - Fix: applying a version replaced the server's `.htaccess`, which lost cPanel's PHP version line and dropped the site to an old PHP ("unexpected '=>'" on every page). The root `.htaccess` is now left out of the archive; the update job writes the version's copy itself and keeps the server's PHP handler block.
 - Fix: `deploy/` was left out of the archive, so the job's self-update never found the new file. It is now shipped, behind its own `Require all denied`.

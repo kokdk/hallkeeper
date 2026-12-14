@@ -1,7 +1,8 @@
 <?php
 declare(strict_types=1);
 /**
- * Server-side updater (runs from cron every 5 minutes, CLI only).
+ * Server-side updater (CLI only). Runs from cron every 5 minutes, and at once with the argument "now"
+ * when the GitHub webhook (webhook.php) or an approval on surumler.php starts it.
  * - Fetches the private repo with the read-only deploy key. Never applies on its own.
  * - Writes the version list to _private/storage/surumler.json for the owner-only page surumler.php.
  * - Applies a version only when that page left an approved request (surum_istek.json):
@@ -26,7 +27,9 @@ const HANDLER = '/# php -- BEGIN cPanel-generated handler.*?# php -- END cPanel-
 $remote = trim((string)@file_get_contents(HOME . '/salon-guncelleme/remote.txt')); // e.g. ssh://git@ssh.github.com:443/OWNER/REPO.git
 
 $lock = fopen(HOME . '/salon-guncelleme/.lock', 'c');
-if (!$lock || !flock($lock, LOCK_EX | LOCK_NB)) exit(0);
+if (!$lock) exit(1);
+// cron skips a busy run; a "now" run waits for it (up to 15 min), so a push or approval made meanwhile is not missed
+for ($tries = in_array('now', $argv ?? [], true) ? 450 : 1; !flock($lock, LOCK_EX | LOCK_NB); sleep(2)) if (--$tries <= 0) exit(0);
 putenv('GIT_SSH=' . HOME . '/salon-guncelleme/ssh.sh'); // wrapper uses KEY; old git has no GIT_SSH_COMMAND
 
 /** Runs a command; returns [exit code, output]. Arguments must already be escaped. */
@@ -115,6 +118,7 @@ if ($error === '') {
 save_json(STATE, [
     'checked_at' => date('c'), 'error' => $error, 'current' => $current, 'commits' => $commits,
     'history' => array_slice($history, 0, KEEP), 'pending_request' => is_file(REQUEST),
+    'php' => PHP_BINARY, // the CLI binary, so the web side can start this job (versions_kick)
 ]);
 
 /** Files (code only) + database dump before any change. */
