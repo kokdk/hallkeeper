@@ -950,10 +950,13 @@ a:hover {
 }
 .card-header-flex {
     display: flex;
+    flex-wrap: wrap; /* dar ekranda başlık ve yan bilgi alt alta iner, taşmaz */
     align-items: center;
     justify-content: space-between;
+    gap: 8px 12px;
     margin-bottom: 16px;
 }
+.card-header-flex code { word-break: break-all; }
 .card-title-lg {
     font-size: 18px;
     font-weight: 600;
@@ -2525,3 +2528,9 @@ a.sum-card:hover{border-color:var(--primary,#4f46e5);text-decoration:none}
 .vr-step { cursor: default; justify-content: flex-start; }
 .vr-step-icon { width: 1.6em; flex: none; text-align: center; }
 .vr-step.is-later { color: var(--text-secondary); }
+.up-row--tall { padding-top: 10px; padding-bottom: 10px; }
+.up-row--tall .up-row-sub { margin-top: 2px; line-height: 1.4; }
+
+/* "Bugün" sekmesi: .tab-btn'in şeffaf zemini beyaz yazıyı görünmez yapıyordu */
+.tab-btn.btn-today, .tab-btn.btn-today:hover, .tab-btn.btn-today.active { background: var(--primary); color: #fff !important; }
+[data-theme="dark"] .tab-btn.btn-today { color: #0c0e14 !important; }

@@ -14,21 +14,20 @@ if (!is_room_owner()) not_found();
 $success = '';
 $users = db()->query("SELECT id, username, role, active FROM users ORDER BY active DESC, role, username")->fetchAll();
 $owner = mb_strtolower(trim((string)cfg()['room_manager']));
+$davOn = (new WebDavClient())->isEnabled();
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check();
-    if (($_POST['action'] ?? '') === 'passkey') {
+    if (($_POST['action'] ?? '') === 'site_settings') {
         $on = !empty($_POST['passkey_on']);
         set_setting('passkey_enabled', $on ? '1' : '0');
         audit('passkey_setting', 'settings', ['enabled' => $on]);
-        header('Location: yetkiler.php?ok=pk#passkey');
-        exit;
-    }
-    if (($_POST['action'] ?? '') === 'webdav_backup') {
-        $on = !empty($_POST['webdav_backup_on']);
-        set_setting('webdav_version_backup', $on ? '1' : '0');
-        audit('webdav_version_backup_setting', 'settings', ['enabled' => $on]);
-        header('Location: yetkiler.php?ok=dav#surum-yedek');
+        if ($davOn) { // WebDAV kapalıyken satır görünmez; gönderilmeyen ayar değişmesin
+            $on = !empty($_POST['webdav_backup_on']);
+            set_setting('webdav_version_backup', $on ? '1' : '0');
+            audit('webdav_version_backup_setting', 'settings', ['enabled' => $on]);
+        }
+        header('Location: yetkiler.php?ok=set#ayarlar');
         exit;
     }
     $pdo = db();
@@ -43,8 +42,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $success = 'Ziyaretçi ayarı kaydedildi.';
 }
 
-if (($_GET['ok'] ?? '') === 'pk') $success = 'Passkey ayarı kaydedildi.';
-if (($_GET['ok'] ?? '') === 'dav') $success = 'Sürüm yedeği ayarı kaydedildi.';
+if (($_GET['ok'] ?? '') === 'set') $success = 'Ayarlar kaydedildi.';
 $guestOn = array_flip(db()->query('SELECT module FROM guest_access')->fetchAll(PDO::FETCH_COLUMN));
 page_head('Yetkiler', 'permissions');
 ?>
@@ -89,37 +87,26 @@ page_head('Yetkiler', 'permissions');
     <div class="up-actions"><button type="submit" class="btn btn-primary">Kaydet</button></div>
 </form>
 
-<h2 class="up-sec-title" id="passkey">Passkey girişi</h2>
-<p class="up-note">Açıkken Profil'den passkey eklenir ve giriş sayfasında "Passkey ile giriş" görünür. Kapalıyken passkey hiçbir yerde görünmez; şifreyle giriş her zaman açıktır.</p>
+<h2 class="up-sec-title" id="ayarlar">Site ayarları</h2>
 <?php if (!pk_https()): ?>
 <div class="alert alert-error">Site şu an HTTPS ile açılmadığı için passkey çalışmaz; ayar açık olsa da görünmez.</div>
 <?php endif ?>
 <form method="post">
     <input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>">
-    <input type="hidden" name="action" value="passkey">
+    <input type="hidden" name="action" value="site_settings">
     <div class="up-card">
-        <label class="up-row">
-            <span class="up-row-text">Passkey girişi <span class="up-row-sub">Açık</span></span>
+        <label class="up-row up-row--tall">
+            <span class="up-row-text">Passkey girişi <span class="up-row-sub">Açıkken Profil'den passkey eklenir, giriş sayfasında "Passkey ile giriş" görünür. Şifreyle giriş her zaman açıktır.</span></span>
             <input type="checkbox" class="up-tick" name="passkey_on" value="1" <?= get_setting('passkey_enabled', '1') === '1' ? 'checked' : '' ?>>
         </label>
-    </div>
-    <div class="up-actions"><button type="submit" class="btn btn-primary">Kaydet</button></div>
-</form>
-
-<?php if ((new WebDavClient())->isEnabled()): // WebDAV kapalıyken ayar hiç görünmez ?>
-<h2 class="up-sec-title" id="surum-yedek">Sürüm yedekleri</h2>
-<p class="up-note">Açıkken bir sürüm uygulanırken alınan dosya ve veritabanı yedekleri WebDAV'a da kopyalanır. Kopyalanamazsa yükleme yine de sürer; durum Sürümler sayfasında görünür.</p>
-<form method="post">
-    <input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>">
-    <input type="hidden" name="action" value="webdav_backup">
-    <div class="up-card">
-        <label class="up-row">
-            <span class="up-row-text">Sürüm yedeklerini WebDAV'a kopyala <span class="up-row-sub">Açık</span></span>
+        <?php if ($davOn): // WebDAV kapalıyken bu ayar hiç görünmez ?>
+        <label class="up-row up-row--tall">
+            <span class="up-row-text">Sürüm yedeklerini WebDAV'a kopyala <span class="up-row-sub">Bir sürüm uygulanırken alınan dosya ve veritabanı yedekleri WebDAV'a da gider. Kopyalanamazsa yükleme yine sürer.</span></span>
             <input type="checkbox" class="up-tick" name="webdav_backup_on" value="1" <?= get_setting('webdav_version_backup', '1') === '1' ? 'checked' : '' ?>>
         </label>
+        <?php endif ?>
     </div>
     <div class="up-actions"><button type="submit" class="btn btn-primary">Kaydet</button></div>
 </form>
-<?php endif ?>
 
 <?php page_foot(); ?>

@@ -348,7 +348,7 @@ page_head('Haftalık Raporlar', 'weekly');
 </form>
 
 <?php if (!$weeks): ?>
-    <div class="card wr-empty-card">Bu aralıkta haftalık rapor yok.<?= $canAdd ? ' Yukarıdan bir Word dosyası yükleyebilirsiniz.' : '' ?></div>
+    <div class="card wr-empty-card">Bu aralıkta haftalık rapor yok.<?= $canAdd ? ' Yukarıdan rapor yazabilir ya da Word dosyası yükleyebilirsiniz.' : '' ?></div>
 <?php endif ?>
 
 <?php foreach ($weeks as $weekStart => $w):

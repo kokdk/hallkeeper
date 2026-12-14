@@ -507,7 +507,7 @@ $filtered = ($filterStatus !== 'active' || $filterSeverity !== '' || $filterRoom
         ?>
             <div class="card" style="margin-bottom: 0; <?= $isResolved ? 'opacity: 0.75;' : ($inc['severity'] === 'critical' ? 'border-left: 6px solid var(--danger);' : '') ?>">
                 <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap;">
-                    <div style="flex: 1;">
+                    <div style="flex: 1 1 260px; min-width: 0;"><?php /* dar ekranda butonlar alta iner, metin sıkışmaz */ ?>
                         <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px; flex-wrap: wrap;">
                             <?php if (can('incidents', 'del')): ?><input type="checkbox" class="bulk-pick" name="ids[]" value="<?= $incId ?>" form="bulkDelForm" aria-label="Seç: <?= e($inc['title']) ?>"><?php endif ?>
                             <span class="chip <?= $sevClass ?>"><?= $sevText ?></span>
@@ -529,9 +529,7 @@ $filtered = ($filterStatus !== 'active' || $filterSeverity !== '' || $filterRoom
                         </h3>
 
                         <?php if (!empty($inc['description'])): ?>
-                            <p style="font-size: 14px; color: var(--text-secondary); margin-bottom: 8px; white-space: pre-wrap; background: var(--surface-variant); padding: 8px 12px; border-radius: var(--radius);">
-                                <?= e($inc['description']) ?>
-                            </p>
+                            <p style="font-size: 14px; color: var(--text-secondary); margin-bottom: 8px; white-space: pre-wrap; background: var(--surface-variant); padding: 8px 12px; border-radius: var(--radius);"><?= e($inc['description']) ?></p>
                         <?php endif ?>
 
                         <!-- ── Ekli Fotoğraflar Galerisi ── -->
