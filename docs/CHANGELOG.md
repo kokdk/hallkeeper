@@ -2,6 +2,13 @@
 
 Newest version first. Database changes are listed with their migration file in `sql/`.
 
+## v21
+- Report approval: if the server's zip library cannot use AES-256, the report zip falls back to classic ZIP password protection (the old fallback used a constant name that does not exist, so approval always failed). A report is still never saved without a password.
+- When the report file cannot be saved, the reason goes to the server error log and to GeneralLog.txt (`RAPOR_HATA`).
+- Report forms send only once: a second tap is ignored until the page reloads. The server also refuses a second pending request for the same hall and dates from the same user.
+- Tests: zip encryption (AES and fallback) checked locally with the right and wrong password. The page flow was not run locally.
+- No database changes.
+
 ## v20
 - New fault photos (and any later uploads) go straight to WebDAV, to `yuklemeler/` under the project folder (`yuklemeler/gorseller/kayit_<id>_<time>/`), and are not kept on the site. They show in the panel as before: `image_view.php` passes them through the server, so the WebDAV address and password never reach the browser.
 - If WebDAV cannot be reached, a photo waits on the site (`_private/storage/yuklemeler/`, not reachable from the web) and is moved after the next upload or by the 5-minute update job after 03:00. A local copy is removed only after the WebDAV copy is checked by size.

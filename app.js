@@ -342,3 +342,19 @@ document.addEventListener('DOMContentLoaded', function () {
     // Geri tuşuyla dönülünce (önbellekten) eski hali temizle
     window.addEventListener('pageshow', function () { root.classList.remove('is-leaving'); });
 })();
+
+// data-once formlar: ilk gönderimden sonra tekrar tıklama yeni istek açmasın (çift rapor talebi)
+document.addEventListener('submit', function (e) {
+    var f = e.target;
+    if (e.defaultPrevented || !f.matches || !f.matches('form[data-once]')) return;
+    if (f.dataset.sent) { e.preventDefault(); return; }
+    f.dataset.sent = '1';
+    // Butonu hemen değil bir sonraki adımda kapat: gönderilen verinin içinden düşmesin
+    setTimeout(function () { f.querySelectorAll('button[type="submit"]').forEach(function (b) { b.disabled = true; }); });
+});
+window.addEventListener('pageshow', function () {
+    document.querySelectorAll('form[data-once]').forEach(function (f) {
+        delete f.dataset.sent;
+        f.querySelectorAll('button[type="submit"]').forEach(function (b) { b.disabled = false; });
+    });
+});

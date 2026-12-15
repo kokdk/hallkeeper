@@ -49,9 +49,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } elseif (mb_strlen($note) > 500) {
             $errors[] = 'Not en fazla 500 karakter olabilir.';
         } else {
+            // Çift tıklamada iki istek aynı anda gelir: kullanıcı başına kilitle, aynı bekleyen talebi ikinci kez açma
+            db()->query("SELECT GET_LOCK(CONCAT('report_request_', " . $uid . "), 5)");
+            $dupSt = db()->prepare("SELECT id FROM reports WHERE requested_by = ? AND status = 'pending' AND room_id <=> ? AND date_from = ? AND date_to = ? LIMIT 1");
+            $dupSt->execute([$uid, $room_id, $date_from, $date_to]);
+            $dupId = $dupSt->fetchColumn();
+        }
+        if (!$errors && $dupId !== false) {
+            db()->query("SELECT RELEASE_LOCK(CONCAT('report_request_', " . $uid . "))");
+            $errors[] = 'Bu salon ve tarih aralığı için bekleyen bir talebiniz zaten var.';
+        } elseif (!$errors) {
             $st = db()->prepare("INSERT INTO reports (requested_by, room_id, date_from, date_to, status, note) VALUES (?, ?, ?, ?, 'pending', ?)");
             $st->execute([$uid, $room_id, $date_from, $date_to, $note ?: null]);
             $reportId = (int)db()->lastInsertId();
+            db()->query("SELECT RELEASE_LOCK(CONCAT('report_request_', " . $uid . "))");
 
             $roomName = t('Tüm Salonlar');
             if ($room_id) {
@@ -160,7 +171,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $storageDir = __DIR__ . '/_private/storage/reports/';
                 $destPath = $storageDir . $zipFilename;
 
-                if (create_protected_report_file($xlsxBinary, $innerExcelName, $password, $destPath)) {
+                if (create_protected_report_file($xlsxBinary, $innerExcelName, $password, $destPath, $zipError)) {
                     // Rapor tablosunu güncelle
                     // Aynı anda iki onay gelirse yalnızca ilki geçerli olur
                     $upSt = db()->prepare("UPDATE reports SET status='ready', file_password=?, file_token=?, file_name=?, processed_by=?, processed_at=NOW() WHERE id=? AND status='pending'");
@@ -197,6 +208,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $success = "Rapor başarıyla oluşturuldu, şifrelendi, klasörlendi ve WebDAV servisine aktarıldı.";
                     }
                 } else {
+                    error_log('report #' . $reportId . ' file not saved: ' . $zipError);
+                    append_general_log('RAPOR_HATA', $_SESSION['username'] ?? 'admin', "Rapor dosyası kaydedilemedi (#{$reportId})", ['neden' => (string)$zipError]);
                     $errors[] = 'Rapor dosyası kaydedilirken bir hata oluştu.';
                 }
             }
@@ -392,7 +405,7 @@ page_head('Raporlar', 'reports');
             <h3 class="modal-title">Yeni Excel Raporu Talep Et</h3>
             <button class="modal-close-btn" type="button" id="closeReqModal">&times;</button>
         </div>
-        <form method="post">
+        <form method="post" data-once>
             <input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>">
             <input type="hidden" name="action" value="request_report">
 
@@ -442,7 +455,7 @@ page_head('Raporlar', 'reports');
             <h3 class="modal-title">Raporu Onayla, Şifrele &amp; WebDAV'a Aktar</h3>
             <button class="modal-close-btn" type="button" id="closeApproveModal">&times;</button>
         </div>
-        <form method="post">
+        <form method="post" data-once>
             <input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>">
             <input type="hidden" name="action" value="approve_report">
             <input type="hidden" name="report_id" id="approve_report_id" value="0">
@@ -485,7 +498,7 @@ page_head('Raporlar', 'reports');
             <h3 class="modal-title">Rapor Talebini Reddet</h3>
             <button class="modal-close-btn" type="button" id="closeRejectModal">&times;</button>
         </div>
-        <form method="post">
+        <form method="post" data-once>
             <input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>">
             <input type="hidden" name="action" value="reject_report">
             <input type="hidden" name="report_id" id="reject_report_id" value="0">

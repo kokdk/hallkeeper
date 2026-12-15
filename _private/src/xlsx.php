@@ -194,38 +194,51 @@ class SimpleXlsx
  * Excel içeriğini şifreli ZIP arşivine paketler.
  * Şifre girilmeden arşiv içindeki Excel tablosu açılamaz/çıkartılamaz.
  */
-function create_protected_report_file(string $xlsxData, string $innerFilename, string $password, string $destPath): bool
+function create_protected_report_file(string $xlsxData, string $innerFilename, string $password, string $destPath, ?string &$error = null): bool
 {
     $dir = dirname($destPath);
-    if (!is_dir($dir)) {
-        mkdir($dir, 0755, true);
+    if (!is_dir($dir) && !@mkdir($dir, 0755, true) && !is_dir($dir)) {
+        $error = 'cannot create folder ' . basename($dir);
+        return false;
+    }
+    if (!is_writable($dir)) {
+        $error = 'folder not writable: ' . basename($dir);
+        return false;
     }
 
     $zip = new ZipArchive();
-    if ($zip->open($destPath, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
+    if (($rc = $zip->open($destPath, ZipArchive::CREATE | ZipArchive::OVERWRITE)) !== true) {
+        $error = 'zip open failed (code ' . $rc . ')';
         return false;
     }
 
     $zip->addFromString($innerFilename, $xlsxData);
 
-    // Eğer şifre verilmişse şifrele
-    // Şifreleme yapılamıyorsa şifresiz dosya üretip "şifreli" demek yerine hata ver
+    // Şifreleme yapılamıyorsa şifresiz dosya üretip "şifreli" demek yerine hata ver.
+    // Sunucudaki libzip AES'i desteklemeyebilir: o zaman klasik ZIP şifresine düş.
     if ($password !== '') {
-        $zip->setPassword($password);
         $encrypted = false;
-        if (defined('ZipArchive::EM_AES_256')) {
-            $encrypted = $zip->setEncryptionName($innerFilename, ZipArchive::EM_AES_256, $password);
-        } elseif (defined('ZipArchive::EM_TRADITIONAL_PKWARE')) {
-            $encrypted = $zip->setEncryptionName($innerFilename, ZipArchive::EM_TRADITIONAL_PKWARE, $password);
+        foreach (['EM_AES_256', 'EM_TRAD_PKWARE'] as $m) {
+            if (defined("ZipArchive::$m") && $zip->setEncryptionName($innerFilename, constant("ZipArchive::$m"), $password)) {
+                $encrypted = true;
+                break;
+            }
         }
         if (!$encrypted) {
+            $error = 'zip encryption not supported on this server (libzip ' . (defined('ZipArchive::LIBZIP_VERSION') ? ZipArchive::LIBZIP_VERSION : '?') . ')';
+            $zip->unchangeAll();
             $zip->close();
             @unlink($destPath);
             return false;
         }
     }
 
-    return $zip->close();
+    if (!$zip->close()) {
+        $error = 'zip save failed: ' . $zip->getStatusString();
+        @unlink($destPath);
+        return false;
+    }
+    return true;
 }
 
 /**
