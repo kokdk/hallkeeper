@@ -118,7 +118,8 @@ function page_head(string $title, string $activeTab = '', int $conflictCount = 0
     $davLastStatus = get_setting('webdav_last_test_status', 'unknown');
     $cssPath = dirname(__DIR__, 2) . '/style.css';
     $jsPath  = dirname(__DIR__, 2) . '/app.js';
-    $vParam  = file_exists($cssPath) ? filemtime($cssPath) : '4.1';
+    // Newest of style.css / app.js, so a changed app.js is not served from the phone's cache
+    $vParam  = max(@filemtime($cssPath) ?: 0, @filemtime($jsPath) ?: 0) ?: '4.1';
     ?>
 <!DOCTYPE html>
 <html lang="<?= lang() ?>" data-os="<?= e($osTheme) ?>">

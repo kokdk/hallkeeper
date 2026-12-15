@@ -394,6 +394,7 @@ page_head('Kültür Merkezi Programı', $view === 'rooms' ? 'rooms' : ($tab ?: '
     <?php endif ?>
 
 <?php elseif ($view === 'rooms'): ?>
+<div id="roomsView"><!-- app.js swaps this block on hall/day change without a reload -->
     <!-- ═════════════════════════════════════════════════════
          GÖRÜNÜM 2: SALON DOLULUK & BOŞLUK ÇİZELGESİ (TIMELINE)
          ═════════════════════════════════════════════════════ -->
@@ -694,6 +695,7 @@ page_head('Kültür Merkezi Programı', $view === 'rooms' ? 'rooms' : ($tab ?: '
             <?php endforeach ?>
         </div>
     <?php endif ?>
+</div>
 
 <?php else: ?>
     <!-- ═════════════════════════════════════════════════════

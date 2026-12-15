@@ -2,6 +2,14 @@
 
 Newest version first. Database changes are listed with their migration file in `sql/`.
 
+## v22
+- Program > Halls: choosing a hall or a day no longer reloads the page. Only the hall section is replaced, the hall strip keeps its position and the chosen hall slides to the middle, so halls on the right (for example the last one) stay in view. The address bar still shows only the domain; refresh and the back/forward buttons return to the chosen hall and day.
+- The chosen hall and day are also centred in their strips on a normal page load.
+- If the request fails, the session has ended or the page is not allowed, the browser loads the page normally as before. Permissions and sign-in checks are unchanged (the server renders the same section).
+- `app.js` cache key now follows the newest of `style.css` and `app.js`.
+- Tests: hall/day switch, back button, fallback and other links checked locally in a simulated browser (jsdom). Not run on a real phone.
+- No database changes.
+
 ## v21
 - Report approval: if the server's zip library cannot use AES-256, the report zip falls back to classic ZIP password protection (the old fallback used a constant name that does not exist, so approval always failed). A report is still never saved without a password.
 - When the report file cannot be saved, the reason goes to the server error log and to GeneralLog.txt (`RAPOR_HATA`).

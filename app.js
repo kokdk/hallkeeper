@@ -23,12 +23,76 @@ document.addEventListener('DOMContentLoaded', function () {
     } catch (e) {}
 
     document.addEventListener('click', function (e) {
+        if (e.defaultPrevented) return; // handled in place, no reload
         const navLink = e.target.closest('.weekday-tabs a, .filter-tabs-wrapper a, .room-selector-scroll a, .btn-today');
         if (navLink) {
             try {
                 sessionStorage.setItem('salon_panel_scroll_y', window.scrollY.toString());
             } catch (err) {}
         }
+    });
+
+    // ── 0b. Seçili salon/gün şeritte ortada; Salonlar görünümünde geçiş yenilemesiz ──
+    function centerActive(scope, smooth) {
+        scope.querySelectorAll('.room-selector-scroll, .weekday-tabs').forEach(function (strip) {
+            const btn = strip.querySelector('.active');
+            if (!btn) return;
+            const s = strip.getBoundingClientRect(), b = btn.getBoundingClientRect();
+            strip.scrollTo({ left: strip.scrollLeft + (b.left + b.width / 2) - (s.left + s.width / 2), behavior: smooth ? 'smooth' : 'auto' });
+        });
+    }
+    centerActive(document, false);
+
+    let roomsCtrl = null;
+    function loadRooms(url, push, toTop) {
+        const box = document.getElementById('roomsView');
+        if (!box || !window.fetch || !window.DOMParser) { location.href = url; return; }
+        if (roomsCtrl) roomsCtrl.abort();
+        const ctrl = roomsCtrl = new AbortController();
+        const oldStrip = box.querySelector('.room-selector-scroll');
+        const oldLeft = oldStrip ? oldStrip.scrollLeft : 0;
+        box.style.opacity = '.6';
+        fetch(url, { credentials: 'same-origin', signal: ctrl.signal })
+            .then(function (res) {
+                // Login redirect, 404 (no permission) or error: let the browser load it normally
+                if (!res.ok || res.redirected) throw new Error('fallback');
+                return res.text();
+            })
+            .then(function (html) {
+                const doc = new DOMParser().parseFromString(html, 'text/html');
+                const fresh = doc.getElementById('roomsView');
+                if (!fresh) throw new Error('fallback');
+                box.innerHTML = fresh.innerHTML;
+                box.style.opacity = '';
+                if (doc.title) document.title = doc.title;
+                const u = new URL(url, location.href);
+                // Keep the domain-only address bar (clean_url_js): real address lives in history state
+                if (push) history.pushState({ u: u.pathname + u.search }, '', '/');
+                const strip = box.querySelector('.room-selector-scroll');
+                if (strip) strip.scrollLeft = oldLeft;
+                centerActive(box, true);
+                if (toTop) box.scrollIntoView({ block: 'start' });
+            })
+            .catch(function (err) {
+                if (err.name === 'AbortError') return;
+                try { sessionStorage.setItem('salon_panel_scroll_y', String(window.scrollY)); } catch (_) {}
+                location.href = url;
+            });
+    }
+
+    document.addEventListener('click', function (e) {
+        if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        // Before the load event, clean_url_js has not set history state yet: let it reload
+        if (document.readyState !== 'complete') return;
+        const a = e.target.closest('#roomsView a[href*="v=rooms"]');
+        if (!a) return;
+        e.preventDefault();
+        loadRooms(a.href, true, !a.closest('.room-selector-scroll, .weekday-tabs'));
+    }, true);
+
+    window.addEventListener('popstate', function (e) {
+        const u = e.state && e.state.u;
+        if (typeof u === 'string' && u.indexOf('v=rooms') !== -1 && document.getElementById('roomsView')) loadRooms(u, false);
     });
 
     // ── 1. Tema Yönetimi (Açık / Koyu) ──
