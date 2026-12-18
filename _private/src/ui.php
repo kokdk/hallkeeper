@@ -325,7 +325,7 @@ function page_foot(): void {
 
 <footer class="app-footer">
     <div class="container">
-        <p>&copy; <?= date('Y') ?> <?= e(trim((string)@file_get_contents(dirname(__DIR__) . '/site_owner.txt')) ?: 'Salon Panel') ?> — Salon Yönetim ve Etkinlik Takip Paneli — Tüm Hakları Saklıdır. <?= lang_switcher() ?></p>
+        <p><?= e(trim((string)@file_get_contents(dirname(__DIR__) . '/site_owner.txt')) ?: 'Salon Panel') ?> — Salon Yönetim ve Etkinlik Takip Paneli — <a href="https://github.com/kokdk/salon-takvim" target="_blank" rel="noopener">AGPL-3.0, source code</a> <?= lang_switcher() ?></p>
         <!-- Görünmez Honeypot Tuzağı (Yalnızca botlar tıklar) -->
         <a href="trap_bot.php" style="display:none !important; opacity:0; pointer-events:none; position:absolute; left:-9999px;" rel="nofollow" aria-hidden="true" tabindex="-1">Sitemap Archive Index</a>
     </div>

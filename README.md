@@ -14,7 +14,7 @@
   <img alt="MySQL / MariaDB" src="https://img.shields.io/badge/MySQL%20%2F%20MariaDB-InnoDB-4479A1?logo=mariadb&logoColor=white">
   <img alt="Vanilla JS" src="https://img.shields.io/badge/JavaScript-vanilla-F7DF1E?logo=javascript&logoColor=black">
   <img alt="Mobile first" src="https://img.shields.io/badge/design-mobile%20first-10B981">
-  <img alt="Private" src="https://img.shields.io/badge/repo-private-4F46E5">
+  <img alt="License: AGPL-3.0" src="https://img.shields.io/badge/license-AGPL--3.0-4F46E5">
 </p>
 
 <p align="center">
@@ -228,5 +228,13 @@ Read the full flow in [docs/UPDATES.md](docs/UPDATES.md).
 | [docs/UPDATES.md](docs/UPDATES.md) | How updates and rollbacks work |
 | [docs/ROADMAP.md](docs/ROADMAP.md) | Ideas for what comes next |
 | [KEYS.md](KEYS.md) | Where secrets live and how to rotate them |
+
+## 📄 License
+
+Copyright (C) 2026 kokdk. Salon Panel is free software under the [GNU Affero General Public License, version 3](LICENSE) (AGPL-3.0-only). It comes with no warranty.
+
+You may use, change and share it. If you run a changed version on a website, you must offer its source code to the people who use that site: point the source link in the footer (`_private/src/ui.php`) to your own code.
+
+Third-party parts: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 <p align="center"><sub>Built for the people backstage. 🎭</sub></p>

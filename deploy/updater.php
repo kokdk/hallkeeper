@@ -3,7 +3,7 @@ declare(strict_types=1);
 /**
  * Server-side updater (CLI only). Runs from cron every 5 minutes, and at once with the argument "now"
  * when the GitHub webhook (webhook.php) or an approval on surumler.php starts it.
- * - Fetches the private repo with the read-only deploy key. Never applies on its own.
+ * - Fetches the repo with the read-only deploy key. Never applies on its own.
  * - Writes the version list to _private/storage/surumler.json for the owner-only page surumler.php.
  * - Applies a version only when that page left an approved request (surum_istek.json):
  *   backup (files + database) first, then extracts the commit into the web root.

@@ -498,7 +498,7 @@ return [
     'yapılamadı' => 'could not be done',
     'yapıldı' => 'done',
     'yeni bildirildi' => 'newly reported',
-    '© %s %s — Salon Yönetim ve Etkinlik Takip Paneli — Tüm Hakları Saklıdır.' => '© %s %s — Hall Management and Event Tracking Panel — All Rights Reserved.',
+    '%s — Salon Yönetim ve Etkinlik Takip Paneli —' => '%s — Hall Management and Event Tracking Panel —',
     '«%s» Arama Sonuçları' => '«%s» Search Results',
     '«%s» kaydını silmek istediğinize emin misiniz?' => 'Are you sure you want to delete the record «%s»?',
     '«%s» kullanıcısını silmek istediğinize emin misiniz?' => 'Are you sure you want to delete the user «%s»?',

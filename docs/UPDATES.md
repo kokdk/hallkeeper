@@ -4,7 +4,7 @@ The goal: the owner can update the live panel from the panel itself, see what ch
 
 ## How it works
 
-1. **Push.** New code is pushed to the private GitHub repository. Each version has short change notes.
+1. **Push.** New code is pushed to the GitHub repository. Each version has short change notes.
 2. **Fetch.** A GitHub webhook (`webhook.php`, push to `main`, signed with the shared secret) starts the server's update job at once. The cron job every 5 minutes stays as a fallback. The job fetches with a read-only deploy key. It **never applies anything by itself**. It only stores the new version as pending.
 3. **Review.** The owner-only `Versions` page (`surumler.php`) lists each pending version with its change notes and the files it changes.
 4. **Apply.** The owner taps **Apply** and confirms. The page starts the job at once (cron picks it up if it cannot). The server first takes a **backup (files and database)**, then applies the new files and runs any new migrations.
@@ -12,7 +12,7 @@ The goal: the owner can update the live panel from the panel itself, see what ch
 
 ```mermaid
 flowchart TD
-    A[Developer pushes to private repo] --> B[GitHub webhook starts the job at once<br/>cron every 5 min as fallback<br/>git fetch with read-only deploy key]
+    A[Developer pushes to repo] --> B[GitHub webhook starts the job at once<br/>cron every 5 min as fallback<br/>git fetch with read-only deploy key]
     B --> C[New version stored as pending<br/>nothing applied]
     C --> D[Owner opens Versions page<br/>change notes + changed files]
     D --> E{Owner taps Apply<br/>and confirms?}

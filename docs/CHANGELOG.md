@@ -2,6 +2,11 @@
 
 Newest version first. Database changes are listed with their migration file in `sql/`.
 
+## v24
+- Salon Panel is now free software under AGPL-3.0 (`LICENSE`). The footer links to the source code instead of "All Rights Reserved".
+- Added the license notice for the Feather icons (`THIRD_PARTY_NOTICES.md`).
+- No database changes.
+
 ## v23
 - WebDAV: the server's certificate and host name are now checked on every request (connection test, backups, photos, reports and logs). A server that cannot prove its identity is refused before the password is sent. A WebDAV server with a self-signed certificate therefore no longer connects.
 - After applying this version, run the connection test once on the WebDAV settings page. If it fails, the page shows the reason. Until it is fixed, new photos wait on the site and are moved later; the nightly backup shows the failure on the Versions page.

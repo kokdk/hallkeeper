@@ -4,7 +4,7 @@
 
 | Key | Lives in | Used for | Access |
 |---|---|---|---|
-| Deploy key (SSH, ed25519) | Private half: on the web server in `~/.ssh/` (file `salon_deploy`, mode 600). Public half: GitHub → repository **Settings → Deploy keys** | Lets the server's update job fetch this private repository | **Read only** ("Allow write access" is off) |
+| Deploy key (SSH, ed25519) | Private half: on the web server in `~/.ssh/` (file `salon_deploy`, mode 600). Public half: GitHub → repository **Settings → Deploy keys** | Lets the server's update job fetch this repository | **Read only** ("Allow write access" is off) |
 | Database credentials | `_private/config.php` on the server only | PHP connects to MySQL | Server only, never committed |
 | Webhook secret (`deploy_webhook_secret`) | `_private/config.php` on the server, and in GitHub → **Settings → Webhooks** | Proves that a call to `webhook.php` really comes from GitHub | Server and GitHub only, never committed |
 | `setup_key` | `_private/config.php` on the server only | Encrypts stored secrets (e.g. WebDAV password) | Do not change after first run |
