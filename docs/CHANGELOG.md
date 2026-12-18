@@ -2,6 +2,12 @@
 
 Newest version first. Database changes are listed with their migration file in `sql/`.
 
+## v23
+- WebDAV: the server's certificate and host name are now checked on every request (connection test, backups, photos, reports and logs). A server that cannot prove its identity is refused before the password is sent. A WebDAV server with a self-signed certificate therefore no longer connects.
+- After applying this version, run the connection test once on the WebDAV settings page. If it fails, the page shows the reason. Until it is fixed, new photos wait on the site and are moved later; the nightly backup shows the failure on the Versions page.
+- Tests: connection test, upload, listing and download checked locally over HTTPS with a trusted certificate; an unknown certificate and a wrong host name were refused. Not run against a real WebDAV service.
+- No database changes.
+
 ## v22
 - Program > Halls: choosing a hall or a day no longer reloads the page. Only the hall section is replaced, the hall strip keeps its position and the chosen hall slides to the middle, so halls on the right (for example the last one) stay in view. The address bar still shows only the domain; refresh and the back/forward buttons return to the chosen hall and day.
 - The chosen hall and day are also centred in their strips on a normal page load.
