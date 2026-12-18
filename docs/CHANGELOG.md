@@ -2,6 +2,10 @@
 
 Newest version first. Database changes are listed with their migration file in `sql/`.
 
+## v26
+- README: notes on the PHP version (8.2) and on contributing.
+- Documentation only. No code or database changes.
+
 ## v25
 - Added `SECURITY.md`: how to report a vulnerability privately. The README links to it.
 - Documentation only. No code or database changes.

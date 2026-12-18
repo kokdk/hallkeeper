@@ -191,6 +191,8 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for what each page and table do
 4. **Sign in with the starter account.** A fresh install has one account: user name `kokdk`, password `kokdk`. On the first sign-in the panel opens only the profile page until you set a new password. You can then rename it or create your own account.
 5. **Log in as the owner** and open `Yetkiler` (Permissions) to choose what guests and each user can see.
 
+> **PHP version:** Salon Panel is built for and runs on PHP 8.2. Other PHP versions have not been tested.
+
 ## 🌍 Languages
 
 The panel speaks **English** (default) and **Turkish**. Anyone, including guests who are not logged in, can switch from the footer or the login page; the choice is kept in a cookie. Menus, buttons, messages, dates, the 404 page and export labels follow the language, while user-entered data (names, notes, fault texts) is always shown exactly as written. Translations live in `_private/src/lang_en.php`.
@@ -230,6 +232,10 @@ Read the full flow in [docs/UPDATES.md](docs/UPDATES.md).
 | [docs/UPDATES.md](docs/UPDATES.md) | How updates and rollbacks work |
 | [docs/ROADMAP.md](docs/ROADMAP.md) | Ideas for what comes next |
 | [KEYS.md](KEYS.md) | Where secrets live and how to rotate them |
+
+## 🤝 Contributing
+
+Fork or clone the repository and change it as you like, by hand or with AI tools. If you want to share an improvement, open a pull request that says what you changed and how you tested it. Never include real names, passwords, keys or other personal data.
 
 ## 📄 License
 
