@@ -2,6 +2,10 @@
 
 Newest version first. Database changes are listed with their migration file in `sql/`.
 
+## v25
+- Added `SECURITY.md`: how to report a vulnerability privately. The README links to it.
+- Documentation only. No code or database changes.
+
 ## v24
 - Salon Panel is now free software under AGPL-3.0 (`LICENSE`). The footer links to the source code instead of "All Rights Reserved".
 - Added the license notice for the Feather icons (`THIRD_PARTY_NOTICES.md`).

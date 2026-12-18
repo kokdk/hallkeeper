@@ -205,6 +205,8 @@ The panel speaks **English** (default) and **Turkish**. Anyone, including guests
 - **Strict headers.** Content-Security-Policy, HSTS over HTTPS, `nosniff`, `frame-ancestors 'none'` and `no-store`.
 - **No secrets in the repo.** `config.php`, `storage/` and uploads are never committed. See [KEYS.md](KEYS.md) for where keys live and how to add or remove them.
 
+Found a vulnerability? Please report it privately: [SECURITY.md](SECURITY.md).
+
 ## 🔄 Updates & rollback
 
 Updates are applied from inside the panel, on the owner's terms:
