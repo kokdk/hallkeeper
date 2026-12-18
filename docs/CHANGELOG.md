@@ -2,6 +2,12 @@
 
 Newest version first. Database changes are listed with their migration file in `sql/`.
 
+## v27
+- The project is now called HallKeeper: repository, documents, page titles, installable app name and passkey name.
+- Server paths (`~/salon-guncelleme/`, `~/.ssh/salon_deploy`) keep their names, so existing installs keep updating.
+- A theme chosen with the toggle must be chosen once more.
+- No database changes.
+
 ## v26
 - README: notes on the PHP version (8.2) and on contributing.
 - Documentation only. No code or database changes.
@@ -11,7 +17,7 @@ Newest version first. Database changes are listed with their migration file in `
 - Documentation only. No code or database changes.
 
 ## v24
-- Salon Panel is now free software under AGPL-3.0 (`LICENSE`). The footer links to the source code instead of "All Rights Reserved".
+- HallKeeper is now free software under AGPL-3.0 (`LICENSE`). The footer links to the source code instead of "All Rights Reserved".
 - Added the license notice for the Feather icons (`THIRD_PARTY_NOTICES.md`).
 - No database changes.
 

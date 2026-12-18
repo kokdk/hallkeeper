@@ -1,14 +1,14 @@
 /**
- * Salon Yönetim Sistemi - İstemci Tarafı JavaScript
+ * HallKeeper - client-side JavaScript
  */
 // Dil: sayfa başında window.I18N/T gömülür (ui.php); yoksa metin olduğu gibi döner
 var T = window.T || function (s) { return s; };
 document.addEventListener('DOMContentLoaded', function () {
     // ── 0. Sayfa Kaydırma Konumunu Sekme Geçişlerinde Koruma (Scroll Position Persistence) ──
     try {
-        const savedScrollY = sessionStorage.getItem('salon_panel_scroll_y');
+        const savedScrollY = sessionStorage.getItem('hallkeeper_scroll_y');
         if (savedScrollY !== null) {
-            sessionStorage.removeItem('salon_panel_scroll_y');
+            sessionStorage.removeItem('hallkeeper_scroll_y');
             const targetY = parseInt(savedScrollY, 10);
             if (!isNaN(targetY) && targetY > 50) {
                 if ('scrollRestoration' in history) {
@@ -27,7 +27,7 @@ document.addEventListener('DOMContentLoaded', function () {
         const navLink = e.target.closest('.weekday-tabs a, .filter-tabs-wrapper a, .room-selector-scroll a, .btn-today');
         if (navLink) {
             try {
-                sessionStorage.setItem('salon_panel_scroll_y', window.scrollY.toString());
+                sessionStorage.setItem('hallkeeper_scroll_y', window.scrollY.toString());
             } catch (err) {}
         }
     });
@@ -75,7 +75,7 @@ document.addEventListener('DOMContentLoaded', function () {
             })
             .catch(function (err) {
                 if (err.name === 'AbortError') return;
-                try { sessionStorage.setItem('salon_panel_scroll_y', String(window.scrollY)); } catch (_) {}
+                try { sessionStorage.setItem('hallkeeper_scroll_y', String(window.scrollY)); } catch (_) {}
                 location.href = url;
             });
     }
@@ -107,7 +107,7 @@ document.addEventListener('DOMContentLoaded', function () {
             htmlEl.classList.add('theme-transitioning');
             htmlEl.setAttribute('data-theme', next);
             try {
-                localStorage.setItem('salon_panel_theme', next);
+                localStorage.setItem('hallkeeper_theme', next);
             } catch (e) {}
 
             setTimeout(function () {

@@ -1,6 +1,6 @@
 # Third-party notices
 
-Salon Panel uses no third-party libraries. Some menu icons in `_private/src/ui.php` and `index.php` come from [Feather](https://github.com/feathericons/feather), under this license:
+HallKeeper uses no third-party libraries. Some menu icons in `_private/src/ui.php` and `index.php` come from [Feather](https://github.com/feathericons/feather), under this license:
 
 ```
 The MIT License (MIT)

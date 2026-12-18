@@ -30,7 +30,7 @@ try {
             $ex->execute([$uid]);
             out([
                 'challenge' => pk_new_challenge('create'),
-                'rp' => ['name' => 'Salon Panel', 'id' => pk_rp_id()],
+                'rp' => ['name' => 'HallKeeper', 'id' => pk_rp_id()],
                 'user' => ['id' => b64u_enc((string)$uid), 'name' => $u['username'], 'displayName' => $u['username']],
                 'pubKeyCredParams' => [['type' => 'public-key', 'alg' => -7], ['type' => 'public-key', 'alg' => -257]],
                 'authenticatorSelection' => ['residentKey' => 'required', 'requireResidentKey' => true, 'userVerification' => 'required'],

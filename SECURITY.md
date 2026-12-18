@@ -4,7 +4,7 @@
 
 Please do not describe a vulnerability in a public issue, pull request or discussion.
 
-1. Open the [Security tab](https://github.com/kokdk/salon-takvim/security) of this repository and choose **Report a vulnerability**. Only the maintainer can see the report.
+1. Open the [Security tab](https://github.com/kokdk/hallkeeper/security) of this repository and choose **Report a vulnerability**. Only the maintainer can see the report.
 2. If that button is missing, open an issue that says only "Security contact request". Leave out all details. The maintainer will arrange a private way to talk.
 
 Please include:

@@ -129,7 +129,7 @@ function page_head(string $title, string $activeTab = '', int $conflictCount = 0
     <script>
     (function(){
         try {
-            var saved = localStorage.getItem('salon_panel_theme');
+            var saved = localStorage.getItem('hallkeeper_theme');
             if (!saved) {
                 saved = (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
             }
@@ -138,7 +138,7 @@ function page_head(string $title, string $activeTab = '', int $conflictCount = 0
     })();
     </script>
     <?= clean_url_js() ?>
-    <title><?= e(t($title)) ?> — Salon Yönetim Sistemi</title>
+    <title><?= e(t($title)) ?> — HallKeeper</title>
     <?= i18n_js_tag() ?>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -325,7 +325,7 @@ function page_foot(): void {
 
 <footer class="app-footer">
     <div class="container">
-        <p><?= e(trim((string)@file_get_contents(dirname(__DIR__) . '/site_owner.txt')) ?: 'Salon Panel') ?> — Salon Yönetim ve Etkinlik Takip Paneli — <a href="https://github.com/kokdk/salon-takvim" target="_blank" rel="noopener">AGPL-3.0, source code</a> <?= lang_switcher() ?></p>
+        <p><?= e(trim((string)@file_get_contents(dirname(__DIR__) . '/site_owner.txt')) ?: 'HallKeeper') ?> — Salon Yönetim ve Etkinlik Takip Paneli — <a href="https://github.com/kokdk/hallkeeper" target="_blank" rel="noopener">AGPL-3.0, source code</a> <?= lang_switcher() ?></p>
         <!-- Görünmez Honeypot Tuzağı (Yalnızca botlar tıklar) -->
         <a href="trap_bot.php" style="display:none !important; opacity:0; pointer-events:none; position:absolute; left:-9999px;" rel="nofollow" aria-hidden="true" tabindex="-1">Sitemap Archive Index</a>
     </div>

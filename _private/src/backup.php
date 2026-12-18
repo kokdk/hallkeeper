@@ -76,7 +76,7 @@ function backup_dump_db(PDO $db, string $file, string $mode): array {
     $name = (string)$db->query('SELECT DATABASE()')->fetchColumn();
     $notes = ['share' => ' (SHAREABLE: secrets and contact data removed, do not restore over the live site)',
               'schema' => ' (EMPTY: table structure only, for a fresh install; starter sign-in kokdk / kokdk, change it at first sign-in)'];
-    fwrite($out, "-- Salon panel database backup" . ($notes[$mode] ?? '')
+    fwrite($out, "-- HallKeeper database backup" . ($notes[$mode] ?? '')
         . "\n-- Database: (created on import into the selected database)\n-- Taken: " . date('Y-m-d H:i:s') . " (Europe/Istanbul)\n\n"
         . "SET NAMES utf8mb4;\nSET time_zone = '+03:00';\nSET FOREIGN_KEY_CHECKS = 0;\nSET SQL_MODE = 'NO_AUTO_VALUE_ON_ZERO';\n\n");
     $tables = $db->query("SHOW FULL TABLES WHERE Table_type = 'BASE TABLE'")->fetchAll(PDO::FETCH_NUM);
@@ -158,7 +158,7 @@ function backup_readme(string $stamp, array $names): string {
     $secret = implode(', ', BACKUP_SECRET_WORDS);
     $setting = implode(', ', BACKUP_SETTING_WORDS);
     return <<<TXT
-SALON PANELİ YEDEĞİ — $stamp
+HALLKEEPER YEDEĞİ — $stamp
 =========================================
 
 Bu klasörde iki zip ve bir paylaşılabilir veritabanı var:

@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="docs/logo.svg" alt="Salon Panel logo" width="96" height="96">
+  <img src="docs/logo.svg" alt="HallKeeper logo" width="96" height="96">
 </p>
 
-<h1 align="center">Salon Panel</h1>
+<h1 align="center">HallKeeper</h1>
 
 <p align="center">
   <b>The calm control room for a busy cultural venue.</b><br>
@@ -29,7 +29,7 @@
 
 ---
 
-Salon Panel is a private web app for the people who keep a venue running: the staff who need to know which hall is free at 14:00, who reported the flickering stage light, and what this week's plan looks like. It runs on plain PHP and MySQL, fits on ordinary shared hosting, and needs no framework, no build step and no Composer packages.
+HallKeeper is a private web app for the people who keep a venue running: the staff who need to know which hall is free at 14:00, who reported the flickering stage light, and what this week's plan looks like. It runs on plain PHP and MySQL, fits on ordinary shared hosting, and needs no framework, no build step and no Composer packages.
 
 <!-- SCREENSHOT HERO: enable once docs/screenshots/ is generated
 <p align="center">
@@ -191,7 +191,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for what each page and table do
 4. **Sign in with the starter account.** A fresh install has one account: user name `kokdk`, password `kokdk`. On the first sign-in the panel opens only the profile page until you set a new password. You can then rename it or create your own account.
 5. **Log in as the owner** and open `Yetkiler` (Permissions) to choose what guests and each user can see.
 
-> **PHP version:** Salon Panel is built for and runs on PHP 8.2. Other PHP versions have not been tested.
+> **PHP version:** HallKeeper is built for and runs on PHP 8.2. Other PHP versions have not been tested.
 
 ## 🌍 Languages
 
@@ -239,7 +239,7 @@ Fork or clone the repository and change it as you like, by hand or with AI tools
 
 ## 📄 License
 
-Copyright (C) 2026 kokdk. Salon Panel is free software under the [GNU Affero General Public License, version 3](LICENSE) (AGPL-3.0-only). It comes with no warranty.
+Copyright (C) 2026 kokdk. HallKeeper is free software under the [GNU Affero General Public License, version 3](LICENSE) (AGPL-3.0-only). It comes with no warranty.
 
 You may use, change and share it. If you run a changed version on a website, you must offer its source code to the people who use that site: point the source link in the footer (`_private/src/ui.php`) to your own code.
 

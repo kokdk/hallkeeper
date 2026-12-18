@@ -40,7 +40,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <script>
     (function(){
         try {
-            var saved = localStorage.getItem('salon_panel_theme');
+            var saved = localStorage.getItem('hallkeeper_theme');
             if (!saved) {
                 saved = (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
             }
@@ -49,7 +49,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     })();
     </script>
     <?= clean_url_js() ?>
-    <title>Giriş Yap — Salon Yönetim Paneli</title>
+    <title>Giriş Yap — HallKeeper</title>
     <?= i18n_js_tag() ?>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
