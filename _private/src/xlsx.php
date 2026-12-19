@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 /**
  * Lightweight, standards-compliant XLSX (Excel) writer with no dependencies.
- * PHP 8.1 uyumlu.
+ * Works on PHP 8.1 and later.
  */
 class SimpleXlsx
 {
@@ -32,7 +32,7 @@ class SimpleXlsx
             throw new RuntimeException("The XLSX zip archive could not be created.");
         }
 
-        // Shared strings topla
+        // Collect the shared strings
         $sharedStrings = [];
         $stringIndexMap = [];
         $getStringIndex = function(string $str) use (&$sharedStrings, &$stringIndexMap): int {
@@ -109,12 +109,12 @@ class SimpleXlsx
         $styles .= '<cellXfs count="3">';
         $styles .= '<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0"/>'; // 0: Normal cell
         $styles .= '<xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1"/>'; // 1: Header cell
-        $styles .= '<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0"/>'; // 2: Alternatif
+        $styles .= '<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0"/>'; // 2: Alternative
         $styles .= '</cellXfs>';
         $styles .= '</styleSheet>';
         $zip->addFromString('xl/styles.xml', $styles);
 
-        // 6. Sayfalar (Sheets)
+        // 6. Sheets
         for ($i = 0; $i < count($this->sheets); $i++) {
             $sheetData = $this->sheets[$i];
             $ws = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' . "\n";

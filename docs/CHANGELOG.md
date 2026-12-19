@@ -2,6 +2,12 @@
 
 Newest version first. Database changes are listed with their migration file in `sql/`.
 
+## v33
+- New: Verify Report, a button on the Reports page. Pick a report file and the panel says whether it is the original, was only saved again with the same contents, or was changed (with the addresses of the changed cells). The original is never shown and the uploaded file is not kept.
+- New reports carry their number in the Excel sheet name, which is how the original is found. Reports approved before this version are recognised as unchanged files; if they were changed, the panel only says they could not be verified.
+- Only cell contents are compared, not looks (colours, widths, zoom). Hidden rows and columns are pointed out.
+- No database changes.
+
 ## v32
 - Approved hall reports are now password-protected Excel files (`.xlsx`) instead of encrypted zips: Excel asks for the password each time the file is opened. AES-256 as before; if it is not available, the report is not created and there is no fallback to a weaker method.
 - Reports approved earlier stay as zips and can still be downloaded.

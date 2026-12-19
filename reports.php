@@ -158,7 +158,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     ];
                 }
 
-                $sheetTitle = t('Hall Event Report');
+                $sheetTitle = t('Hall Event Report') . ' #' . $reportId; // the number lets report_verify.php find the original
                 $xlsx->addSheet($sheetTitle, $headers, $excelRows);
                 $xlsxBinary = $xlsx->generate();
 
@@ -270,6 +270,9 @@ page_head('Reports', 'reports');
                 📜 View Log
             </a>
         <?php endif ?>
+        <a class="btn btn-secondary" href="report_verify.php">
+            ✓ Verify Report
+        </a>
         <?php if (can('reports', 'add')): ?>
         <button class="btn btn-primary" type="button" id="openReqModalBtn">
             + New Report Request

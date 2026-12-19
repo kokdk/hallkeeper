@@ -16,6 +16,7 @@ This is a plain PHP application with one PHP file per page. Every page starts by
 | `weekly_reports.php` | Write or upload weekly plans and summaries; export to Word, Excel or PDF | `weekly.*` (exports need login) |
 | `reports.php` | Request a room event report; an admin approves it and a password-protected Excel file is built | `reports.*`, login |
 | `report_download.php` | Download a finished report (the user who asked for it, or an admin) | login + `reports.view` |
+| `report_verify.php` | Check whether a report file still matches the original on the server | login + `reports.view` |
 | `rooms.php` | Add, edit or delete rooms | `rooms.*` |
 | `inventory.php` | Room notes and inventory (equipment assignment) records | `notes.*`, `zimmet.*` |
 | `admin.php` | User list | `users.view` |
@@ -38,6 +39,7 @@ This is a plain PHP application with one PHP file per page. Every page starts by
 - `user_actions.php`: adding, editing and deleting users. Used by both `admin.php` and `user.php`.
 - `weekly_report.php`: reads Word `.docx` files into sections and builds weekly report exports.
 - `xlsx.php`: a small Excel writer with no extra libraries, plus password-protected report files.
+- `report_verify.php`: opens a report file sent back by a user and compares it with the original.
 - `webdav.php`, `sync_service.php`: the WebDAV client (settings stored encrypted) and the sync of files and logs.
 - `report_template.docx`: the Word template for report exports.
 
