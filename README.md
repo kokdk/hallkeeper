@@ -239,3 +239,4 @@ You may use, change and share it. If you run a changed version on a website, you
 Third-party parts: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 <p align="center"><sub>Built for the people backstage. 🎭</sub></p>
+<p align="center"><sub>Made with Claude.</sub></p>

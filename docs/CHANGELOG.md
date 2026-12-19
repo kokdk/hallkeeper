@@ -10,6 +10,10 @@ How versions are named:
 
 Versions before this naming are numbered v1 to v33.
 
+## 26.2 Beta 4 (19 December 2026)
+- README: credit line at the bottom.
+- No code or database changes.
+
 ## 26.2 Beta 3 (19 December 2026)
 - New guide, [INSTALL.md](INSTALL.md): the installer and its install code, installing by hand or with Git, the update job that gets new versions from GitHub, and the webhook, with a table of common problems. Setting up the update job was not written down before.
 - The update job also works when the panel is not in `public_html`: put the folder name in `~/salon-guncelleme/web.txt`. Without that file nothing changes.
