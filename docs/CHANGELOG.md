@@ -2,6 +2,11 @@
 
 Newest version first. Database changes are listed with their migration file in `sql/`.
 
+## v30
+- Fixed: on some hosts an approved report could not be saved ("zip open failed (code 5)"). The zip is now built in the temp folder and then copied.
+- One leftover Turkish column title on the WebDAV page is now English.
+- No database changes.
+
 ## v29
 - README: screenshots from a demo install with invented data, each with a description for screen readers.
 - The top bar shows HallKeeper instead of the old name, and the search box no longer shows sample names.

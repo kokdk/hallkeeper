@@ -355,7 +355,7 @@ page_head('WebDAV Status', 'webdav');
                             <th>File Name &amp; Remote Location</th>
                             <th>Local Size</th>
                             <th>WebDAV Size</th>
-                            <th>HTTP Kod</th>
+                            <th>HTTP Code</th>
                             <th>Verification Status</th>
                             <th>Diagnosis / Message</th>
                         </tr>

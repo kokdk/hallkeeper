@@ -448,6 +448,7 @@ return [
     'Location:' => 'Konum:',
     'Lock is hard to close' => 'Kilit zor kapanıyor',
     'Log' => 'Kütük (Log)',
+    'HTTP Code' => 'HTTP Kodu',
     'Logs go to this folder\'s logs subfolder, nightly backups to its yedekler subfolder. "logs" keeps the old layout (logs at the root).' => 'Kayıtlar bu klasörün logs, gece yedekleri yedekler alt klasörüne gider. "logs" yazılıysa eski düzen kullanılır (kökte logs).',
     'low' => 'düşük',
     'Maintenance / Fault Warning (Staff View):' => 'Bakım / Arıza Uyarısı (Yetkili Görünümü):',
