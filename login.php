@@ -6,6 +6,7 @@ require __DIR__ . '/_private/src/ui.php';
 require __DIR__ . '/_private/src/passkey.php';
 
 secure_start();
+owner_recovery_apply();
 $pk = pk_enabled();
 
 if (isset($_SESSION['uid'])) {
@@ -125,6 +126,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <div id="pkMsg" class="alert alert-error" hidden></div>
         </div>
         <?php endif ?>
+        <?php if (owner_recovery_on()): ?><p class="login-recover"><a href="recover.php">Site owner: recover access</a></p><?php endif ?>
         <p class="login-lang"><?= lang_switcher() ?></p>
     </div>
 </div>

@@ -7,7 +7,6 @@ declare(strict_types=1);
  */
 function user_post_actions(): array {
     $canAdmin = (($_SESSION['role'] ?? '') === 'admin') || is_room_owner();
-    $ownerName = mb_strtolower(trim((string)(cfg()['room_manager'] ?? '')));
     $roleOf = function (int $id): string {
         $st = db()->prepare('SELECT role FROM users WHERE id=?');
         $st->execute([$id]);
@@ -21,14 +20,9 @@ function user_post_actions(): array {
     csrf_check();
 
     // 1. Add a new user (e-mail and phone optional)
-    // The owner's (room_manager) account can be changed only by the owner; otherwise another admin
+    // The owner's account can be changed only by the owner; otherwise another admin
     // could change the owner's name/password and reach the hidden pages (Permissions, Deleted items).
-    $targetIsOwner = function (int $id) use ($ownerName): bool {
-        if ($ownerName === '') return false;
-        $st = db()->prepare('SELECT username FROM users WHERE id=?');
-        $st->execute([$id]);
-        return mb_strtolower((string)$st->fetchColumn()) === $ownerName;
-    };
+    $targetIsOwner = fn(int $id): bool => $id > 0 && $id === owner_id();
 
     if ($action === 'add_user') {
         require_can('users', 'add');
@@ -39,6 +33,7 @@ function user_post_actions(): array {
         $role     = (string)($_POST['role'] ?? 'editor');
 
         if ($username === '') $errors[] = 'The username cannot be empty.';
+        if (owner_name_reserved($username)) $errors[] = 'This username cannot be used.';
         if ($email !== null && !filter_var($email, FILTER_VALIDATE_EMAIL)) {
             $errors[] = 'The email address you entered is not valid.';
         }
@@ -82,7 +77,7 @@ function user_post_actions(): array {
 
         if ($uid < 1) $errors[] = 'Invalid user ID.';
         if ($targetIsOwner($uid) && !is_room_owner()) $errors[] = 'Only the account owner can edit this account.';
-        if (!is_room_owner() && $ownerName !== '' && mb_strtolower($username) === $ownerName) $errors[] = 'This username cannot be used.';
+        if (owner_name_reserved($username)) $errors[] = 'This username cannot be used.';
         if ($username === '') $errors[] = 'The username cannot be empty.';
         if ($email !== null && !filter_var($email, FILTER_VALIDATE_EMAIL)) {
             $errors[] = 'The email address you entered is not valid.';
@@ -102,8 +97,11 @@ function user_post_actions(): array {
         }
         if ($pass !== '' && strlen($pass) < 5) $errors[] = 'The new password must be at least 5 characters.';
 
+        if ($targetIsOwner($uid) && ($role !== 'admin' || $active === 0)) $errors[] = 'The owner account must stay an active administrator. Hand over the ownership first.';
+
         if (empty($errors)) {
             try {
+                if ($targetIsOwner($uid)) owner_pin(); // a rename must not lose the ownership
                 if ($pass !== '') {
                     if (strlen($pass) < 5) {
                         $errors[] = 'The new password must be at least 5 characters.';
@@ -111,6 +109,7 @@ function user_post_actions(): array {
                         $hash = password_hash($pass, PASSWORD_DEFAULT);
                         db()->prepare("UPDATE users SET username=?, email=?, phone=?, pass_hash=?, role=?, active=? WHERE id=?")
                             ->execute([$username, $email, $phone, $hash, $role, $active, $uid]);
+                        if ($uid === (int)$_SESSION['uid']) $_SESSION['pw'] = pw_mark($hash);
                         audit('user_edit', 'users', ['uid' => $uid, 'username' => $username, 'password_reset' => true]);
                     }
                 } else {

@@ -37,7 +37,7 @@ Set the **Project folder** on the WebDAV settings page (for example `Project Bac
 ## When it runs
 
 - The update job (`~/salon-guncelleme/updater.php`, cron every 5 minutes) starts `deploy/backup.php nightly` after 03:00 (Europe/Istanbul). The backup job runs once a day; if it fails it tries again up to 3 times, an hour apart. No extra cron line is needed.
-- **Versions** page → **Nightly backup** shows the last result and has a **Back up now** button (owner only).
+- **Versions** page → **Nightly backup** shows the last result and has a **Back up now** button (the owner and people with the backups checkmark).
 - Each run writes a line to the general log (`BACKUP` / `BACKUP_ERROR`) and its status to `_private/storage/yedek_durum.json`.
 
 ## The shareable database copy
@@ -54,7 +54,7 @@ The rules are in `_private/src/backup.php` (`BACKUP_SECRET_WORDS`, `BACKUP_SETTI
 
 ## Browse and download from the panel
 
-Versions → **Past backups** opens the `yedekler/` folder by year, month and day. Each file has a Download button. Only the owner account can open the page (others get a plain 404), downloads pass through the server so the WebDAV password never reaches the browser, every download is logged, and nothing can be deleted or uploaded there.
+Versions → **Past backups** opens the `yedekler/` folder by year, month and day. Each file has a Download button. Only the owner and people with the backups checkmark can open the page (others get a plain 404), downloads pass through the server so the WebDAV password never reaches the browser, every download is logged, and nothing can be deleted or uploaded there.
 
 ## Restore on the same site
 

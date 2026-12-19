@@ -161,9 +161,7 @@ function pk_enabled(): bool {
 /** Creates the table if missing: at the first version approval the updater may not run the migration file. */
 /** The user's passkey permission at sign-in (no session yet): always on for the owner, for others as ticked on the Permissions page (default on). */
 function pk_user_allowed(array $u): bool {
-    $owner = mb_strtolower(trim((string)(cfg()['room_manager'] ?? '')));
-    if ($owner !== '' && $u['role'] === 'admin' && mb_strtolower((string)$u['username']) === $owner) return true;
-    return user_perm_rows((int)$u['id'])['passkey.use'] ?? true;
+    return user_can($u, 'passkey', 'use');
 }
 
 function pk_table(): void {

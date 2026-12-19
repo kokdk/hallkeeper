@@ -113,7 +113,7 @@ if ($error === '') {
     [$rc, $o] = git('log -n ' . KEEP . ' --format=%H%x1f%ct%x1f%s%x1f%b%x1e origin/main');
     foreach (array_filter(explode("\x1e", $o), 'trim') as $rec) {
         [$h, $date, $subject, $body] = array_pad(explode("\x1f", trim($rec)), 4, '');
-        [, $files] = git('show --name-status --format= ' . escapeshellarg($h));
+        [, $files] = git('diff-tree --root --no-commit-id --name-status -r ' . escapeshellarg($h)); // git show on an old git also prints the author and date
         $commits[] = ['sha' => $h, 'date' => date('c', (int)$date), 'subject' => $subject, 'body' => trim($body),
                       'files' => array_slice(array_values(array_filter(explode("\n", $files))), 0, 80)];
     }

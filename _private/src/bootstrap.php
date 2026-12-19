@@ -22,6 +22,7 @@ if (!function_exists('str_ends_with')) {
 date_default_timezone_set('Europe/Istanbul');
 
 require_once __DIR__ . '/i18n.php';
+require_once __DIR__ . '/owner.php';
 
 function cfg(): array {
     static $c;
@@ -152,11 +153,12 @@ function secure_start(bool $rateLimit = true): void {
 
 /**
  * Compares the session user with the database on every request:
- * a deleted or deactivated user is signed out, and a role or username change applies at once.
+ * a deleted or deactivated user is signed out, so is a session older than the last password change,
+ * and a role or username change applies at once.
  */
 function refresh_session_user(): void {
     $u = current_user();
-    if (!$u || (int)$u['active'] !== 1) {
+    if (!$u || (int)$u['active'] !== 1 || ($_SESSION['pw'] ??= pw_mark($u['pass_hash'])) !== pw_mark($u['pass_hash'])) {
         $_SESSION = [];
         session_regenerate_id(true);
         return;
@@ -343,6 +345,7 @@ function login(string $identifier, string $pass): bool {
 /** Opens the session (shared by password and passkey sign-in). $u: id, username, email, phone, role */
 function login_session(array $u, string $method = 'password'): void {
     session_regenerate_id(true);
+    unset($_SESSION['pw']); // set again on the next request
     $_SESSION['uid']      = (int)$u['id'];
     $_SESSION['username'] = $u['username'];
     $_SESSION['email']    = $u['email'] ?? '';
@@ -376,7 +379,7 @@ const PERM_MODULES = [
     'program'   => ['Programs and calendar',   ['view', 'add', 'edit', 'del']],
     'rooms'     => ['Halls',            ['add', 'edit', 'del']],
     'incidents' => ['Faults',            ['view', 'add', 'edit', 'del']],
-    'reports'   => ['Reports',            ['view', 'add', 'edit']],
+    'reports'   => ['Reports',            ['view', 'add', 'edit', 'direct']],
     'weekly'    => ['Weekly reports',   ['view', 'add', 'edit', 'del']],
     'notes'     => ['Classroom notes',     ['view', 'add', 'edit', 'del']],
     'zimmet'    => ['Handovers',              ['view', 'add', 'edit', 'del']],
@@ -385,30 +388,23 @@ const PERM_MODULES = [
     'logs'      => ['System logs',    ['view']],
     'webdav'    => ['WebDAV',              ['view']],
     'passkey'   => ['Passkey sign-in',      ['use']],
+    'versions'  => ['Versions',      ['view', 'backup', 'restore', 'apply']],
 ];
 // For a new section add one line here; the Permissions page shows it by itself.
 // Modules that can be opened to visitors who are not signed in (view only; downloads and uploads always need a sign-in)
 const GUEST_MODULES = ['program' => 'Programs and calendar', 'incidents' => 'Faults', 'weekly' => 'Weekly reports'];
-const PERM_ACTIONS = ['view' => 'Can view', 'add' => 'Add', 'edit' => 'Edit', 'del' => 'Delete', 'use' => 'Can use'];
-
-/** Is this the 'room_manager' account from config.php? The hidden Permissions page opens only for it, and its permissions cannot be turned off. */
-function is_room_owner(): bool {
-    $owner = trim((string)(cfg()['room_manager'] ?? ''));
-    return $owner !== '' && ($_SESSION['role'] ?? '') === 'admin'
-        && mb_strtolower($owner) === mb_strtolower((string)($_SESSION['username'] ?? ''));
-}
-
 /** Permission that applies when there is no record: the previous version's behaviour. */
 function perm_default(string $perm, string $role): bool {
     $admin = ($role === 'admin');
-    $noOwner = trim((string)(cfg()['room_manager'] ?? '')) === '';
+    $noOwner = owner_id() === 0;
     $byRole = [
         'rooms.add' => $noOwner && $admin, 'rooms.edit' => $noOwner && $admin, 'rooms.del' => $noOwner && $admin,
-        'incidents.del' => false, 'reports.edit' => $admin, 'weekly.add' => $admin, 'weekly.edit' => $admin, 'weekly.del' => $admin,
+        'incidents.del' => false, 'reports.edit' => $admin, 'reports.direct' => false, 'weekly.add' => $admin, 'weekly.edit' => $admin, 'weekly.del' => $admin,
         'notes.view' => $role === 'editor', 'notes.add' => $role === 'editor', 'notes.edit' => $role === 'editor', 'notes.del' => false,
         'zimmet.view' => $role === 'editor', 'zimmet.add' => $role === 'editor', 'zimmet.edit' => $role === 'editor', 'zimmet.del' => false,
         'users.view' => $admin, 'users.add' => $admin, 'users.edit' => $admin, 'users.del' => $admin,
         'audit.view' => false, 'logs.view' => $admin, 'webdav.view' => $admin,
+        'versions.view' => false, 'versions.backup' => false, 'versions.restore' => false, 'versions.apply' => false,
     ];
     return $byRole[$perm] ?? true;
 }
@@ -429,6 +425,14 @@ function can(string $module, string $action): bool {
     $rows ??= user_perm_rows((int)$_SESSION['uid']);
     $perm = "$module.$action";
     return $rows[$perm] ?? perm_default($perm, (string)($_SESSION['role'] ?? ''));
+}
+
+/** The same question for another user (a row with id and role), without a session. */
+function user_can(array $u, string $module, string $action): bool {
+    if ((int)$u['id'] === owner_id()) return true;
+    $rows = user_perm_rows((int)$u['id']);
+    $ok = fn(string $a): bool => $rows["$module.$a"] ?? perm_default("$module.$a", (string)$u['role']);
+    return $ok($action) && ($action === 'view' || !in_array('view', PERM_MODULES[$module][1] ?? [], true) || $ok('view'));
 }
 
 /** May a visitor who is not signed in see this module? (the owner ticks it on the Permissions page) */
@@ -545,15 +549,21 @@ function current_user(): array {
     if (!isset($_SESSION['uid'])) return [];
     static $user;
     if ($user !== null) return $user;
-    $st = db()->prepare('SELECT id, username, email, phone, role, active, created_at FROM users WHERE id=?');
+    $st = db()->prepare('SELECT id, username, email, phone, role, active, created_at, pass_hash FROM users WHERE id=?');
     $st->execute([$_SESSION['uid']]);
     $user = $st->fetch() ?: [];
     return $user;
 }
 
+/** Ties a session to the password it was opened with: after a password change the other sessions of the account end. */
+function pw_mark(string $passHash): string {
+    return substr(hash('sha256', $passHash), 0, 16);
+}
+
 function change_password(int $uid, string $new_pass): void {
     $hash = password_hash($new_pass, PASSWORD_DEFAULT);
     db()->prepare('UPDATE users SET pass_hash=? WHERE id=?')->execute([$hash, $uid]);
+    if ($uid === (int)($_SESSION['uid'] ?? 0)) $_SESSION['pw'] = pw_mark($hash);
     audit('password_changed', 'users', ['target_uid' => $uid]);
 }
 
@@ -862,7 +872,8 @@ function versions_pending(): int {
     $st = versions_state();
     $n = 0;
     foreach ($st['commits'] ?? [] as $c) { if ($c['sha'] === ($st['current'] ?? '')) break; $n++; }
-    return ($st['current'] ?? '') === '' ? min($n, 1) : $n;
+    // The current version is not in the list (nothing applied yet, or the history was rewritten): only the newest one can be applied
+    return in_array($st['current'] ?? '', array_column($st['commits'] ?? [], 'sha'), true) ? $n : min($n, 1);
 }
 
 /** Progress of the install job on the server (written by deploy/updater.php); [] if there is none. */

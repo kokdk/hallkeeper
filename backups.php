@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-// Past backups: only views and downloads the yedekler/ folder on WebDAV (no deleting, no uploading). Site owner only.
+// Past backups: only views and downloads the yedekler/ folder on WebDAV (no deleting, no uploading). Only for the owner and people with the backups tick.
 require __DIR__ . '/_private/src/bootstrap.php';
 require __DIR__ . '/_private/src/ui.php';
 require_once __DIR__ . '/_private/src/webdav.php';
@@ -9,7 +9,7 @@ require_once __DIR__ . '/_private/src/sync_service.php';
 
 secure_start();
 require_login();
-if (!is_room_owner()) not_found();
+if (!can('versions', 'backup')) not_found();
 
 // Only the backup's own layout is accepted: YYYY / MM-Month / DD-MM-YYYY (one more folder in backups before v19: veritabani|site-dosyalari). ".." or any other path is impossible.
 const BK_DIR_RE  = '#^(\d{4}(/\d{2}-[A-Za-z]+(/\d{2}-\d{2}-\d{4}(/(veritabani|site-dosyalari))?)?)?)?$#';

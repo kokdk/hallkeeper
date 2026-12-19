@@ -44,10 +44,10 @@ If your server cannot reach GitHub, download **Source code (zip)** from the [lat
 2. **Make the settings file.** Copy `_private/config.sample.php` to `_private/config.php` and fill in:
    - the database host, name, user and password
    - `setup_key`: a random value of at least 32 characters (`openssl rand -hex 32`). It encrypts stored secrets; do not change it later.
-   - `room_manager`: the user name of the owner account, `kokdk` on a fresh install
+   - `room_manager`: the user name of the owner account, `kokdk` on a fresh install (later the owner is changed on the Permissions page, not here)
    - `webdav`: optional, for backups
 3. **Create the tables.** In phpMyAdmin choose your empty database and import `sql/schema.sql`.
-4. **Sign in** with `kokdk` / `kokdk` and choose your own password. You can rename the account later; then change `room_manager` too.
+4. **Sign in** with `kokdk` / `kokdk` and choose your own password. You can rename the account later; it stays the owner. Then open **Permissions** and make a **recovery code**, so you can get back in if you ever lose the password.
 5. Open **Permissions** to choose what guests and each user can see.
 
 Optional: write the name for the footer in `_private/site_owner.txt`.

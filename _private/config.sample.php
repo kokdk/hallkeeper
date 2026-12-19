@@ -17,9 +17,13 @@ return [
     // 'deploy_webhook_secret' => 'GITHUB_WEBHOOK_SECRET',
     'setup_key' => 'A_RANDOM_VALUE_OF_AT_LEAST_32_CHARACTERS',
 
-    // Username of the ONE admin account that may add, edit and delete halls.
-    // If left empty, every admin can manage halls.
+    // Username of the owner account at the first start. If left empty there is no owner and every admin can manage halls.
+    // Later the owner is changed on the Permissions page, not here.
     'room_manager' => '',
+
+    // Last resort when the owner account and its recovery code are both lost: write the username that should be the owner,
+    // open recover.php, enter the setup_key above as the code and choose a new password. Then remove the line again.
+    // 'owner_recovery' => 'username',
 
     // WebDAV server
     // Remote server that photos, Excel reports and GeneralLog.txt are copied to in the background

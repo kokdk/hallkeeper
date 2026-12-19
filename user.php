@@ -18,8 +18,7 @@ $load = function () use ($id) {
 $u = $load();
 if (!$u) not_found();
 
-$ownerName = mb_strtolower(trim((string)(cfg()['room_manager'] ?? '')));
-$isOwnerTarget = $ownerName !== '' && mb_strtolower((string)$u['username']) === $ownerName;
+$isOwnerTarget = (int)$u['id'] === owner_id();
 $canAdmin = (($_SESSION['role'] ?? '') === 'admin') || is_room_owner();
 $me = ((int)$u['id'] === (int)$_SESSION['uid']);
 // No form at all for an account that cannot be changed (the owner's, or an admin's for someone who is not an admin)
@@ -62,7 +61,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $rows = $showPerms ? user_perm_rows($id) : [];
-$ACT = ['view' => 'Can view', 'add' => 'Can add', 'edit' => 'Can edit', 'del' => 'Can delete', 'use' => 'Can use'];
+$ACT = ['view' => 'Can view', 'add' => 'Can add', 'edit' => 'Can edit', 'del' => 'Can delete', 'use' => 'Can use',
+    'direct' => 'Gets reports without approval', 'backup' => 'Can see the backups', 'restore' => 'Can go back to an older version', 'apply' => 'Can apply updates'];
+$NOTE = ['versions.view' => 'When off, the other ticks here do not work either', 'versions.backup' => 'Backups hold the whole database. Tick it only for someone you fully trust.',
+    'reports.direct' => 'The report is ready at once, with a password the panel makes'];
 $roleName = $u['role'] === 'admin' ? 'Administrator' : 'Editor';
 
 page_head((string)$u['username'], 'admin');
@@ -150,7 +152,7 @@ page_head((string)$u['username'], 'admin');
             <div class="up-mod-title"><?= e(t($label)) ?></div>
             <?php foreach ($acts as $a): $on = $rows["$m.$a"] ?? perm_default("$m.$a", (string)$u['role']); ?>
             <label class="up-row">
-                <span class="up-row-text"><?= $ACT[$a] ?></span>
+                <span class="up-row-text"><?= $ACT[$a] ?><?php if (isset($NOTE["$m.$a"])): ?> <span class="up-row-sub"><?= $NOTE["$m.$a"] ?></span><?php endif ?></span>
                 <input type="checkbox" class="up-tick" name="p[<?= e("$m.$a") ?>]" value="1" data-act="<?= $a ?>" <?= $on ? 'checked' : '' ?>>
             </label>
             <?php endforeach ?>

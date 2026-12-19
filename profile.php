@@ -38,7 +38,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 // Username / e-mail / phone are interchangeable at sign-in; none of them may exist on another account
                 if (login_identifier_taken($username, $uid) || login_identifier_taken($email, $uid) || login_identifier_taken($phone, $uid)) {
                     $errors[] = 'This username, email or phone is used by another account.';
+                } elseif (owner_name_reserved($username)) {
+                    $errors[] = 'This username cannot be used.';
                 } else {
+                    if (is_room_owner()) owner_pin(); // a rename must not lose the ownership
                     $up = db()->prepare("UPDATE users SET username = ?, email = ?, phone = ? WHERE id = ?");
                     $up->execute([$username, $email, $phone, $uid]);
 
@@ -89,6 +92,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $success = 'Your password was updated successfully.';
             }
         }
+    } elseif ($action === 'owner_accept') {
+        $err = owner_transfer_accept((string)($_POST['password'] ?? ''));
+        if ($err === '') { header('Location: permissions.php'); exit; }
+        $errors[] = $err;
+    } elseif ($action === 'owner_decline') {
+        owner_transfer_cancel();
+        $success = 'You declined the offer.';
     } elseif ($action === 'delete_passkey') {
         pk_table();
         $del = db()->prepare('DELETE FROM passkeys WHERE id=? AND user_id=?');
@@ -105,6 +115,14 @@ $st = db()->prepare('SELECT id, username, email, phone, role, active, created_at
 $st->execute([$uid]);
 $user = $st->fetch() ?: [];
 $passkeys = (pk_enabled() && can('passkey', 'use')) ? pk_list($uid) : null;
+
+$offer = owner_transfer();
+if ((int)($offer['to'] ?? 0) !== $uid) $offer = null;
+// The last news about the ownership, shown once
+$nSt = db()->prepare("SELECT message FROM notifications WHERE user_id=? AND type='owner_transfer' AND is_read=0 ORDER BY id DESC LIMIT 1");
+$nSt->execute([$uid]);
+$ownerNews = $offer ? '' : (string)$nSt->fetchColumn();
+if (!$mustChange) mark_notifications_read($uid, ['owner_transfer']);
 
 page_head('Account & Profile', 'profile');
 ?>
@@ -127,6 +145,38 @@ page_head('Account & Profile', 'profile');
 <?php foreach ($errors as $err): ?>
     <div class="alert alert-error"><?= e(t($err)) ?></div>
 <?php endforeach ?>
+
+<?php if ($ownerNews !== ''): ?>
+    <div class="alert alert-info"><?= e(t($ownerNews)) ?></div>
+<?php endif ?>
+
+<?php if ($offer && !$mustChange): ?>
+<div class="card" id="owner" style="margin-bottom: 16px;">
+    <h3 class="card-title-lg">Ownership of this panel</h3>
+    <p class="pk-desc"><?= t('%s wants to hand the ownership over to you. The owner sets everyone\'s permissions, restores deleted items and applies updates.', e($offer['from_name'])) ?></p>
+    <form method="post">
+        <input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>">
+        <div class="form-group">
+            <label class="form-label" for="own_pass">Your current password</label>
+            <input type="password" class="form-control" id="own_pass" name="password" autocomplete="current-password">
+        </div>
+        <button type="submit" class="btn btn-primary" name="action" value="owner_accept">Accept the ownership</button>
+        <button type="submit" class="btn btn-secondary" name="action" value="owner_decline">Decline</button>
+    </form>
+</div>
+<?php endif ?>
+
+<?php if (push_allowed() && !$mustChange): ?>
+<div class="card pk-card" id="pushCard">
+    <h3 class="card-title-lg">Phone notifications</h3>
+    <p class="pk-desc">Get a notification on this device when someone requests a report. It shows no name and no hall.</p>
+    <p class="pk-desc" id="pushNo" hidden>This browser cannot show notifications here. On an iPhone, open the site in Safari, tap Share, then Add to Home Screen, and open it from the new icon.</p>
+    <button type="button" class="btn btn-primary" id="pushOn" hidden>Turn on notifications</button>
+    <button type="button" class="btn btn-secondary" id="pushTest" hidden>Send a test</button>
+    <button type="button" class="btn btn-secondary" id="pushOff" hidden>Turn off</button>
+    <div id="pushMsg" class="alert" role="status" hidden></div>
+</div>
+<?php endif ?>
 
 <?php if ($passkeys !== null): ?>
 <!-- Passkey card (at the top: easy to find) -->

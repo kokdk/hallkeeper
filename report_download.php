@@ -28,7 +28,7 @@ if ((int)$rep['requested_by'] !== $uid && !$isAdmin) not_found();
 
 if ($rep['status'] !== 'ready' || empty($rep['file_name'])) {
     http_response_code(400);
-    exit('This report has not been prepared or approved yet.');
+    exit('This report is not ready yet.');
 }
 
 $filePath = __DIR__ . '/_private/storage/reports/' . basename($rep['file_name']);

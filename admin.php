@@ -125,6 +125,7 @@ document.addEventListener('DOMContentLoaded', function () {
     const cancelAddBtn = document.getElementById('btnCancelAddUser');
 
     if (openAddBtn) openAddBtn.addEventListener('click', function () { addModal.classList.add('show'); });
+    if (addModal && <?= isset($_GET['add']) ? 'true' : 'false' ?>) addModal.classList.add('show'); // from the Permissions page
     if (closeAddBtn) closeAddBtn.addEventListener('click', function () { addModal.classList.remove('show'); });
     if (cancelAddBtn) cancelAddBtn.addEventListener('click', function () { addModal.classList.remove('show'); });
 

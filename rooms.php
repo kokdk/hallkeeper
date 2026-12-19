@@ -5,7 +5,7 @@ require __DIR__ . '/_private/src/bootstrap.php';
 require __DIR__ . '/_private/src/ui.php';
 
 secure_start();
-// Adding / editing / deleting halls is open only to the 'room_manager' account from config.php
+// Adding / editing / deleting halls is open only to the owner account and people with the halls permission
 // Plain 404 for anyone without permission, visitors included (a redirect to the sign-in page would reveal that the page exists)
 if (!can_manage_rooms()) not_found();
 

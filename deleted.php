@@ -6,7 +6,7 @@ require __DIR__ . '/_private/src/ui.php';
 
 secure_start();
 // Plain 404 for anyone without permission, visitors included (a redirect to the sign-in page would reveal that the page exists)
-// Hidden page: only the room_manager account sees it; for others, act as if it did not exist.
+// Hidden page: only the owner account sees it; for others, act as if it did not exist.
 if (!is_room_owner()) not_found();
 
 $errors = [];

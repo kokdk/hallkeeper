@@ -8,7 +8,7 @@ How to set it up: [INSTALL.md](INSTALL.md), parts 3 and 4.
 
 1. **Push.** New code is pushed to the GitHub repository. Each version has short change notes.
 2. **Fetch.** A GitHub webhook (`webhook.php`, push to `main`, signed with the shared secret) starts the server's update job at once. The cron job every 5 minutes stays as a fallback. The job fetches over HTTPS, or with a read-only deploy key if the repository is private. It **never applies anything by itself**. It only stores the new version as pending.
-3. **Review.** The owner-only `Versions` page (`versions.php`) lists each pending version with its change notes and the files it changes.
+3. **Review.** The `Versions` page (`versions.php`) shows the version to apply in a coloured frame. Tap it to see its change notes and the files it changes.
 4. **Apply.** The owner taps **Apply** and confirms. The page starts the job at once (cron picks it up if it cannot). The server first takes a **backup (files and database)**, then applies the new files and runs any new migrations.
 5. **Roll back.** The page lists the last 20 applied versions. **Roll back** first shows what will be undone, then restores the chosen version after the owner confirms.
 
@@ -47,7 +47,7 @@ flowchart TD
 
 ## Rules
 
-- **Only the owner sees this.** For everyone else the Versions page is a plain 404, the same as other hidden pages.
+- **Only the owner sees this, and the people the owner chose.** Seeing the page, seeing the backups, going back to an older version and applying updates are four separate checkmarks ([PERMISSIONS.md](PERMISSIONS.md)). For everyone else the Versions page is a plain 404, the same as other hidden pages.
 - **Nothing is applied automatically.** Fetching and applying are separate steps, and applying always needs the owner's confirmation.
 - **Database migrations only move forward.** A rollback restores **files only**. If the database also has to go back, restore it by hand from the backup taken before that version was applied. Migrations are written to be safe to run more than once and never delete data.
 - **Secrets are never touched.** `_private/config.php`, `_private/storage/` and the uploads are not in the repository, so an update or rollback never overwrites them.

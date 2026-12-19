@@ -10,6 +10,18 @@ How versions are named:
 
 Versions before this naming are numbered v1 to v33.
 
+## 26.2 Beta 5 (19 December 2026)
+- **Versions page:** the version to apply stands out in a coloured frame and opens with a tap. The list of changed files no longer shows the author and date as files, and the newest version is never called a rollback.
+- **Versions permissions:** the owner can let someone see the Versions page, see the backups, go back to an older version or apply updates, each with its own checkmark. All are off at first.
+- **Reports without approval:** a site-wide switch and a checkmark per person. The file gets a random password that the requester and the administrators see. Approval stays on unless the owner turns it off.
+- **Report messages:** requests are shown as being processed. The reason of a rejection is optional and only administrators and approvers see it.
+- **Phone notifications** for new report requests, for people who can approve them. Off until each person turns them on.
+- **Ownership:** it can be handed over to another administrator, who accepts with their own password. Renaming the owner account no longer needs a change in `config.php`.
+- **Recovery:** a one-time recovery code for the owner, and an `owner_recovery` line in `config.php` as the last resort. See [PERMISSIONS.md](PERMISSIONS.md#owner-account).
+- **Security:** after a password change, the other open sessions of that account are signed out.
+- **New User** button on the Permissions page.
+- Database: `sql/migrate_v26_2_push.sql` adds the table `push_subscriptions`.
+
 ## 26.2 Beta 4 (19 December 2026)
 - README: credit line at the bottom.
 - No code or database changes.

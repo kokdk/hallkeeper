@@ -7,7 +7,9 @@
 | Deploy key (SSH, ed25519) | Private half: on the web server in `~/.ssh/` (file `salon_deploy`, mode 600). Public half: GitHub → repository **Settings → Deploy keys** | Lets the server's update job fetch this repository | **Read only** ("Allow write access" is off) |
 | Database credentials | `_private/config.php` on the server only | PHP connects to MySQL | Server only, never committed |
 | Webhook secret (`deploy_webhook_secret`) | `_private/config.php` on the server, and in GitHub → **Settings → Webhooks** | Proves that a call to `webhook.php` really comes from GitHub | Server and GitHub only, never committed |
-| `setup_key` | `_private/config.php` on the server only | Encrypts stored secrets (e.g. WebDAV password) | Do not change after first run |
+| `setup_key` | `_private/config.php` on the server only | Encrypts stored secrets (e.g. WebDAV password). Works as the recovery code only while the `owner_recovery` line is in `config.php` | Do not change after first run |
+| Notification key (`push_vapid_secret`) | `settings` table in the database, encrypted with `setup_key`; made by the panel on first use | Signs phone notifications | Server only. Delete the row to make a new one; everyone then turns notifications on again |
+| Owner recovery code | With the owner, outside the panel. The database keeps only its hash | Lets a locked-out owner back in | Make a new one on the Permissions page; the old one stops working |
 | WebDAV password (optional) | `_private/config.php` on the server only | Backup copies to remote storage | Server only |
 
 `.gitignore` blocks `_private/config.php`, `_private/storage/`, uploads, logs and archives, so they cannot be committed by mistake.

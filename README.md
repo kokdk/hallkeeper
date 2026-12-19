@@ -55,7 +55,7 @@ HallKeeper is a private web app for the people who keep a venue running: the sta
     </td>
     <td valign="top">
       <h3>📊 Room event reports</h3>
-      Staff request a report for a room and a date range. An admin approves it and the panel builds a password-protected Excel file.
+      Staff request a report for a room and a date range. An admin approves it and the panel builds a password-protected Excel file. If you do not need approvals, the owner can turn them off for everyone or for one person; the file is then ready at once, with a password the panel makes. The person who asked sees the password of their own report, administrators see all of them.
     </td>
   </tr>
   <tr>
@@ -76,6 +76,16 @@ HallKeeper is a private web app for the people who keep a venue running: the sta
     <td valign="top">
       <h3>🕵️ Audit log</h3>
       Logins, changes, exports and downloads are recorded with the user, time, IP address and browser.
+    </td>
+  </tr>
+  <tr>
+    <td valign="top">
+      <h3>🔔 Phone notifications</h3>
+      Optional. People who can approve reports get a notification on their phone for each new request. It shows no name and no hall, needs no outside service or account, and can be turned off per person or for the whole site.
+    </td>
+    <td valign="top">
+      <h3>👑 Ownership and recovery</h3>
+      One owner sets the permissions. The ownership can be handed over to another administrator from the panel, and a recovery code lets an owner who is locked out back in. See <a href="docs/PERMISSIONS.md#owner-account">Owner account</a>.
     </td>
   </tr>
   <tr>
@@ -195,6 +205,7 @@ The panel speaks **English** (default) and **Turkish**. Anyone, including guests
 - **Hidden, not locked.** A page or action you have no permission for returns a plain `404 Page not found`. It is never named, and you are not sent to a login page.
 - **CSRF.** Every form and AJAX POST carries a token, and the server also checks the request's origin.
 - **Login rate limit.** After 5 failed logins in 15 minutes, that IP address or username is blocked. Each session is also rate limited, and known scraper user agents are refused.
+- **Sessions end with the password.** After a password change every other open session of that account is signed out.
 - **Private folders.** `_private/` and `sql/` are denied by `.htaccess`, dot files are denied, and directory listing is off.
 - **Audited downloads.** Every export and download needs a login, and each one is written to the audit log.
 - **Strict headers.** Content-Security-Policy, HSTS over HTTPS, `nosniff`, `frame-ancestors 'none'` and `no-store`.
@@ -206,11 +217,11 @@ Found a vulnerability? Please report it privately: [SECURITY.md](SECURITY.md).
 
 Updates are applied from inside the panel, on the owner's terms:
 
-- 👑 **Owner only.** The `Versions` page is a plain 404 for everyone else.
+- 👑 **Owner only, unless you share it.** The owner can let someone see the `Versions` page, see the backups, go back to an older version or apply updates, each with its own checkmark. For everyone else the page is a plain 404.
 - 📥 **Fetch, never auto-apply.** A GitHub webhook makes the server fetch right after each push (cron every 5 minutes as a fallback), with a **read-only deploy key**, and stores new versions as pending.
-- ✅ **Owner approves.** Each version shows its change notes and changed files before the owner taps **Apply**.
+- ✅ **You approve.** Each version shows its change notes and changed files before you tap **Apply**.
 - 💾 **Automatic backup** of files and database before anything changes.
-- ⚡ **Applied at once.** After the owner's approval the update starts immediately.
+- ⚡ **Applied at once.** After the approval the update starts immediately.
 - ⏪ **Roll back** to any of the last 20 versions.
 
 Read the full flow in [docs/UPDATES.md](docs/UPDATES.md).

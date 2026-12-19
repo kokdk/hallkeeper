@@ -15,7 +15,7 @@ require_once __DIR__ . '/sync_service.php';
 
 const BACKUP_MONTHS = ['', 'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 // Shareable dump: rows of these tables are left out (sign-in credentials and attempt records), structure stays.
-const BACKUP_DROP_ROWS = '/^(login_attempts|passkeys)$|session|token/i';
+const BACKUP_DROP_ROWS = '/^(login_attempts|passkeys|push_subscriptions)$|session|token/i';
 // Shareable dump: a column or JSON key whose name has one of these words (split on "_") is blanked.
 const BACKUP_SECRET_WORDS = ['pass', 'password', 'passwd', 'pwd', 'secret', 'token', 'hash', 'cred', 'credential', 'otp', 'totp',
     'recovery', 'email', 'mail', 'phone', 'tel', 'gsm', 'ip', 'agent', 'webdav', 'smtp', 'api'];
@@ -181,7 +181,7 @@ public_html/ lands in its place, and database/ stays outside, where nobody can o
 
 What is removed from the shareable database
 -------------------------------------------
-- The rows of the login_attempts and passkeys tables (their structure stays).
+- The rows of the login_attempts, passkeys and push_subscriptions tables (their structure stays).
 - Every column whose name has one of these words (split on the underscore): $secret
   Examples: pass_hash, file_password, file_token, email, phone, ip, user_agent, webdav_url.
   The password column becomes "!": no account can sign in with the shared copy.

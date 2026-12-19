@@ -153,6 +153,13 @@ const I18N_JS = [
     'Add New Special Event / Hall Booking',
     'Edit Program:',
     'The passkey step could not be completed.',
+    'Notifications are blocked for this site in the phone settings.',
+    'Notifications are on for this device.',
+    'Notifications are off for this device.',
+    'Notifications could not be turned on. Try again later.',
+    'Something went wrong. Try again later.',
+    'Test notification sent.',
+    'The test notification could not be sent.',
 ];
 
 /** window.I18N and T(): the I18N_JS translations in Turkish, empty in English. */

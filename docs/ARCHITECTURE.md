@@ -14,7 +14,7 @@ This is a plain PHP application with one PHP file per page. Every page starts by
 | `incident.php` | Detail page for one incident | `incidents.view` |
 | `image_view.php` | Serves incident photos | login |
 | `weekly_reports.php` | Write or upload weekly plans and summaries; export to Word, Excel or PDF | `weekly.*` (exports need login) |
-| `reports.php` | Request a room event report; an admin approves it and a password-protected Excel file is built | `reports.*`, login |
+| `reports.php` | Request a room event report; after an approval (or at once when approval is off) a password-protected Excel file is built | `reports.*`, login |
 | `report_download.php` | Download a finished report (the user who asked for it, or an admin) | login + `reports.view` |
 | `report_verify.php` | Check whether a report file still matches the original on the server | login + `reports.view` |
 | `rooms.php` | Add, edit or delete rooms | `rooms.*` |
@@ -23,11 +23,14 @@ This is a plain PHP application with one PHP file per page. Every page starts by
 | `user.php` | Settings and permission checkmarks for one user | `users.edit` |
 | `permissions.php` | Permissions overview and the guest box | owner only |
 | `deleted.php` | Deleted-items bin: restore or remove for good | owner only |
-| `versions.php` | Versions: review, apply and roll back updates (see UPDATES.md) | owner only |
+| `versions.php` | Versions: review, apply and roll back updates (see UPDATES.md) | `versions.*` |
+| `backups.php` | Past backups on WebDAV | `versions.backup` |
 | `activity_log.php` | Audit log with filters | `audit.view` |
 | `view_logs.php` | System log files | `logs.view` |
 | `webdav_status.php` | WebDAV settings and sync status | `webdav.view` |
 | `profile.php` | Own profile and password change | login |
+| `push.php` | Turns phone notifications on or off (JSON) | `reports.edit`, login |
+| `recover.php` | Way back in for a locked-out owner | public, only while a recovery code or the `owner_recovery` line exists |
 | `login.php`, `logout.php` | Log in and log out | public |
 | `trap_bot.php` | Honeypot link for scrapers | public |
 
@@ -36,6 +39,9 @@ This is a plain PHP application with one PHP file per page. Every page starts by
 - `bootstrap.php`: config, the database connection (PDO, strict SQL mode, venue time zone), session and security headers, bot and rate limits, CSRF, AES-256 encryption for stored secrets, settings, the audit log, login, permissions (`can`, `require_view`, `require_can`, `not_found`), the deleted-items bin helpers, notifications and validation helpers.
 - `ui.php`: the shared layout (header, navigation, bottom dock) and the program and event queries for the calendar.
 - `conflicts.php`: works out which dates a class or event repeats on, applies one-day changes, and checks for clashes.
+- `owner.php`: who the owner is, handing the ownership over, the recovery code and the `owner_recovery` line.
+- `report_build.php`: builds, encrypts and files a requested report, after an approval or without one.
+- `push.php`: phone notifications (Web Push) without a library or an outside account. `push.js` is the page side, `sw.js` the service worker that shows the notification.
 - `user_actions.php`: adding, editing and deleting users. Used by both `admin.php` and `user.php`.
 - `weekly_report.php`: reads Word `.docx` files into sections and builds weekly report exports.
 - `xlsx.php`: a small Excel writer with no extra libraries, plus password-protected report files.
@@ -61,6 +67,7 @@ This is a plain PHP application with one PHP file per page. Every page starts by
 | `guest_access` | modules that guests can see |
 | `trash` | JSON copies of deleted records and their linked rows |
 | `notifications` | notifications for each user |
+| `push_subscriptions` | phones that get a notification for new report requests (made on first use) |
 | `settings` | key and value settings (WebDAV secrets are stored encrypted) |
 | `audit_log` | who did what, with the time, IP address and browser |
 | `login_attempts` | failed logins, used for the rate limit |

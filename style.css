@@ -2569,3 +2569,17 @@ a.sum-card:hover{border-color:var(--primary,#4f46e5);text-decoration:none}
 /* The menu header (name + role) opens the profile page */
 .dropdown-header-link { color: inherit; text-decoration: none; border-radius: 8px; align-items: flex-start; }
 .dropdown-header-link:hover, .dropdown-header-link:focus-visible { background-color: var(--surface-variant); }
+
+/* ── 26.2: the version to apply, the recovery code, phone notifications ── */
+.vr-item.is-next { background: var(--primary-container); color: var(--on-primary-container); border: 1px solid var(--primary); border-radius: var(--radius-lg); overflow: hidden; }
+.vr-item.is-next .ul-name { color: inherit; white-space: normal; }
+.vr-item.is-next :is(.ul-meta, .ul-chev, .vr-notes, .vr-files, .z-meta) { color: inherit; }
+.vr-item.is-next .ul-row:hover { background: transparent; }
+.ow-code { flex-direction: column; align-items: flex-start; }
+.ow-code code { font-size: 18px; font-weight: 700; letter-spacing: .04em; overflow-wrap: anywhere; user-select: all; -webkit-user-select: all; }
+.up-form .ow-state { margin: 0 0 10px; }
+.login-recover { margin-top: 16px; font-size: 13px; text-align: center; }
+.push-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+[hidden].alert { display: none; }
+#pushCard .btn { margin: 4px 6px 0 0; }
+#pushCard [hidden] { display: none; }

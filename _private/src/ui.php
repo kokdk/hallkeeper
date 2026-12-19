@@ -1,6 +1,18 @@
 <?php
 declare(strict_types=1);
 
+require_once __DIR__ . '/push.php';
+
+/** The new recovery code, shown once, with a copy button. Focus goes to it, so a screen reader starts there. */
+function recovery_code_box(string $code): void { ?>
+    <div class="alert alert-info ow-code" id="newcode" role="status" tabindex="-1">
+        <span>Your new recovery code. It is shown only once, so save it now in a safe place. An older code no longer works.</span>
+        <code><?= e($code) ?></code>
+        <button type="button" class="btn btn-primary btn-sm" data-done="<?= e(t('Copied')) ?>" onclick="var b=this;navigator.clipboard.writeText(b.previousElementSibling.textContent).then(function(){b.textContent=b.dataset.done})">Copy the code</button>
+    </div>
+    <script>addEventListener('load', function () { var c = document.getElementById('newcode'); c.focus({ preventScroll: true }); c.scrollIntoView({ block: 'center' }); });</script>
+<?php }
+
 date_default_timezone_set('Europe/Istanbul');
 
 // Day and month names in the chosen language (the cookie does not change during a request)
@@ -103,6 +115,7 @@ function page_head(string $title, string $activeTab = '', int $conflictCount = 0
     $canProgEdit = $in && (can('program', 'add') || can('program', 'edit'));
     // With an unread incident alert the bell goes to the incidents page, otherwise to reports (whichever the user may see)
     $bellHref = ($canInc && $in && unread_notifications((int)$_SESSION['uid'], ['incident_alert']) > 0) ? 'incidents.php' : ($canRep ? 'reports.php' : ($canInc ? 'incidents.php' : ''));
+    if ($in && unread_notifications((int)$_SESSION['uid'], ['owner_transfer']) > 0) $bellHref = 'profile.php';
     $openIncidents = ($in && $canInc) ? open_incidents_count() : 0;
     $osTheme = detect_os_theme();
 
@@ -258,7 +271,8 @@ function page_head(string $title, string $activeTab = '', int $conflictCount = 0
                         <div class="dropdown-divider"></div>
                         <?php if ($canProgEdit): ?><a class="dropdown-item" href="schedule_edit.php">📅 Class &amp; Event Management</a><?php endif ?>
                         <?php if (can_manage_rooms()): ?><a class="dropdown-item" href="rooms.php">🏛️ Hall Management (Add / Delete)</a><?php endif ?>
-                        <?php if (is_room_owner()): ?><a class="dropdown-item" href="permissions.php">🔑 Permissions</a><a class="dropdown-item" href="deleted.php">🗑️ Deleted</a><a class="dropdown-item" href="versions.php">🔄 Versions<?php $nv = versions_pending(); if ($nv): ?> <span class="chip chip-sm chip-blue"><?= $nv ?> new</span><?php endif ?></a><?php endif ?>
+                        <?php if (is_room_owner()): ?><a class="dropdown-item" href="permissions.php">🔑 Permissions</a><a class="dropdown-item" href="deleted.php">🗑️ Deleted</a><?php endif ?>
+                        <?php if (can('versions', 'view')): ?><a class="dropdown-item" href="versions.php">🔄 Versions<?php $nv = versions_pending(); if ($nv): ?> <span class="chip chip-sm chip-blue"><?= $nv ?> new</span><?php endif ?></a><?php endif ?>
                         <?php if (can('notes', 'view') || can('zimmet', 'view')): ?><a class="dropdown-item" href="inventory.php">🗝️ Notes and Handovers</a><?php endif ?>
                         <?php if ($canInc): ?><a class="dropdown-item" href="incidents.php">🛠️ Faults</a><?php endif ?>
                         <?php if ($canRep): ?><a class="dropdown-item" href="reports.php">📊 Reports &amp; Exports</a><?php endif ?>
@@ -285,13 +299,27 @@ function page_head(string $title, string $activeTab = '', int $conflictCount = 0
 
 <main class="main-content">
 <div class="container">
-<?php if (is_room_owner() && basename((string)($_SERVER['SCRIPT_NAME'] ?? '')) !== 'versions.php'):
+<?php if ($in && can('versions', 'apply') && basename((string)($_SERVER['SCRIPT_NAME'] ?? '')) !== 'versions.php'):
     $vb = versions_busy(); $nv = versions_pending(); if ($vb !== '' || $nv): ?>
 <div class="alert alert-info vr-banner">
     <span><?= $vb === 'running' ? 'A version is being applied. No other version can be approved until it finishes.' : ($vb === 'pending' ? 'The approved version is queued. The server will apply it within a few minutes.' : e(t('A new version is waiting (%s).', $nv))) ?></span>
     <a class="btn btn-primary btn-sm" href="versions.php"><?= $vb !== '' ? 'See status' : 'Apply now' ?></a>
 </div>
 <?php endif; endif ?>
+<?php if ($in && empty($_SESSION['must_change_pw'])):
+    $page = basename((string)($_SERVER['SCRIPT_NAME'] ?? ''));
+    if ($page !== 'profile.php' && (int)(owner_transfer()['to'] ?? 0) === (int)$_SESSION['uid']): ?>
+<div class="alert alert-info vr-banner">
+    <span>You were offered the ownership of this panel.</span>
+    <a class="btn btn-primary btn-sm" href="profile.php#owner">See the offer</a>
+</div>
+<?php endif; if (push_allowed()): if ($page !== 'profile.php'): ?>
+<div class="alert alert-info vr-banner" id="pushBar" hidden>
+    <span>Get a phone notification when someone requests a report?</span>
+    <span class="push-btns"><button type="button" class="btn btn-secondary btn-sm" id="pushBarLater">Not now</button>
+    <button type="button" class="btn btn-primary btn-sm" id="pushBarOn">Turn on notifications</button></span>
+</div>
+<?php endif; echo push_js_tag(); endif; endif ?>
 <?php
 }
 

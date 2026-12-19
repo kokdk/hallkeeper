@@ -3,9 +3,7 @@ declare(strict_types=1);
 
 require __DIR__ . '/_private/src/bootstrap.php';
 require __DIR__ . '/_private/src/ui.php';
-require __DIR__ . '/_private/src/xlsx.php';
-require __DIR__ . '/_private/src/sync_service.php';
-require __DIR__ . '/_private/src/conflicts.php';
+require __DIR__ . '/_private/src/report_build.php';
 
 secure_start();
 require_login();   // reports include downloads/exports: never open to visitors
@@ -71,15 +69,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
             }
 
-            // Notify the admins
             $uname = $_SESSION['username'] ?? 'A user';
-            notify_all_admins('report_request', $reportId, "New report request: {$uname} asked for «{$roomName}» ({$date_from} — {$date_to}).");
             audit('report_request', 'reports', ['report_id' => $reportId, 'room' => $roomName, 'from' => $date_from, 'to' => $date_to]);
 
             // Write to GeneralLog.txt
             append_general_log('REPORT_REQUEST', $uname, "Report requested: «{$roomName}» ({$date_from} — {$date_to})", ['report_id' => $reportId]);
 
-            $success = 'Your report request was sent to the administrator. Its status will stay «In Progress» until it is approved and encrypted.';
+            // Without an approval the file is made now. If that fails, the request stays and an administrator can finish it.
+            if (!report_needs_approval() && report_build($reportId, report_random_password(), true) === '') {
+                $success = 'Your report is ready. You can download it below; the file password is next to it.';
+            } else {
+                $message = "New report request: {$uname} asked for «{$roomName}» ({$date_from} — {$date_to}).";
+                $approvers = report_approvers();
+                foreach ($approvers as $a) add_notification($a, 'report_request', $reportId, $message);
+                push_send($approvers);
+                $success = 'Your report request was received. Preparing it may take a while; you will get a notification when it is ready.';
+            }
         }
     }
 
@@ -96,123 +101,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             // The encrypted form must fit the file_password VARCHAR(100) column
             $errors[] = 'The file password can be at most 40 characters.';
         } else {
-            // Fetch the report details
-            $repSt = db()->prepare("SELECT r.*, u.username, u.email FROM reports r JOIN users u ON u.id = r.requested_by WHERE r.id = ?");
-            $repSt->execute([$reportId]);
-            $rep = $repSt->fetch();
-
-            if (!$rep) {
-                $errors[] = 'Report not found.';
-            } elseif ($rep['status'] !== 'pending') {
-                $errors[] = 'This report request has already been processed.';
-            } else {
-                // 1. Collect the data: every class/event day in the requested date range (one-day changes included)
-                $roomSort = [];
-                foreach ($rooms as $rm) $roomSort[(int)$rm['id']] = (int)$rm['sort_no'];
-                $scheduleRows = [];
-                foreach (schedule_occurrences(db(), new DateTimeImmutable($rep['date_from']), new DateTimeImmutable($rep['date_to'])) as $o) {
-                    if (!empty($rep['room_id']) && (int)$o['room_id'] !== (int)$rep['room_id']) continue;
-                    $scheduleRows[] = $o;
-                }
-                usort($scheduleRows, fn($a, $b) => [$a['date'], $roomSort[(int)$a['room_id']] ?? 0, (string)$a['start_time']] <=> [$b['date'], $roomSort[(int)$b['room_id']] ?? 0, (string)$b['start_time']]);
-
-                // 2. Prepare the Excel sheet
-                $xlsx = new SimpleXlsx();
-                $headers = [
-                    'ID',
-                    'Hall / Classroom',
-                    'Program Type',
-                    'Date',
-                    'Start Time',
-                    'End Time',
-                    'Class / Event Title',
-                    'Instructor / Person in Charge',
-                    'Status',
-                    'Description / Note'
-                ];
-                $headers = array_map('t', $headers);
-
-                $excelRows = [];
-                foreach ($scheduleRows as $row) {
-                    $kindText = t(($row['kind'] === 'weekly') ? 'Regular Weekly' : 'Special Event');
-                    $dayOrDate = date('d.m.Y', strtotime($row['date'])) . ' ' . (LONG[(int)date('N', strtotime($row['date']))] ?? '');
-
-                    $statusText = t(($row['status'] === 'verified') ? 'Approved' : (($row['status'] === 'review') ? 'Awaiting Confirmation' : 'Cancelled'));
-                    if (!empty($row['is_cancelled_today'])) {
-                        $statusText = t('Cancelled this day (%s)', (string)$row['override_reason']);
-                    } elseif (!empty($row['is_relocated_today'])) {
-                        $statusText .= ' / ' . t('Temporary change') . (!empty($row['original_room_name']) ? ' ' . t('(main hall: %s)', $row['original_room_name']) : '');
-                    }
-
-                    $excelRows[] = [
-                        $row['id'],
-                        $row['room'],
-                        $kindText,
-                        $dayOrDate,
-                        $row['start_time'] ? substr($row['start_time'], 0, 5) : '',
-                        $row['end_time'] ? substr($row['end_time'], 0, 5) : '',
-                        $row['title'],
-                        $row['instructor'] ?? '',
-                        $statusText,
-                        $row['note'] ?? ''
-                    ];
-                }
-
-                $sheetTitle = t('Hall Event Report') . ' #' . $reportId; // the number lets report_verify.php find the original
-                $xlsx->addSheet($sheetTitle, $headers, $excelRows);
-                $xlsxBinary = $xlsx->generate();
-
-                // 3. Save the password-protected Excel file
-                $token = bin2hex(random_bytes(24));
-                $safeRoom = !empty($rep['room_id']) ? 'hall_' . $rep['room_id'] : 'all_halls';
-                $reportName = "event_report_{$safeRoom}_{$rep['date_from']}_{$rep['date_to']}.xlsx";
-                $storedName = "report_{$token}.xlsx";
-
-                $storageDir = __DIR__ . '/_private/storage/reports/';
-                $destPath = $storageDir . $storedName;
-
-                if (create_protected_report_file($xlsxBinary, $password, $destPath, $fileError)) {
-                    // Update the report table
-                    // If two approvals arrive at once, only the first one counts
-                    $upSt = db()->prepare("UPDATE reports SET status='ready', file_password=?, file_token=?, file_name=?, processed_by=?, processed_at=NOW() WHERE id=? AND status='pending'");
-                    $upSt->execute([encrypt_secret($password), $token, $storedName, $uid, $reportId]);
-                    if ($upSt->rowCount() === 0) {
-                        @unlink($destPath);
-                        $errors[] = 'This report request has already been processed.';
-                    } else {
-
-                    // 4. Filing & WebDAV sync
-                    $roomLabel = t('All Halls');
-                    if (!empty($rep['room_id'])) {
-                        foreach ($rooms as $rm) {
-                            if ((int)$rm['id'] === (int)$rep['room_id']) { $roomLabel = $rm['name']; break; }
-                        }
-                    }
-                    $adminUname = $_SESSION['username'] ?? 'admin';
-                    bundle_and_sync_report(
-                        $reportId,
-                        $rep['username'] ?? 'user',
-                        $rep['date_from'],
-                        $rep['date_to'],
-                        $roomLabel,
-                        $xlsxBinary,
-                        $destPath,
-                        $password,
-                        $adminUname
-                    );
-
-                    // Notify the user who requested it
-                    add_notification((int)$rep['requested_by'], 'report_ready', $reportId, "«{$reportName}» was approved and is ready. The file password is on the Reports page.");
-                    audit('report_approved', 'reports', ['report_id' => $reportId, 'file' => $storedName]);
-
-                    $success = "The report was created, encrypted, filed and sent to the WebDAV service successfully.";
-                    }
-                } else {
-                    error_log('report #' . $reportId . ' file not saved: ' . $fileError);
-                    append_general_log('REPORT_ERROR', $_SESSION['username'] ?? 'admin', "The report file could not be saved (#{$reportId})", ['reason' => (string)$fileError]);
-                    $errors[] = 'An error occurred while saving the report file.';
-                }
-            }
+            $err = report_build($reportId, $password);
+            if ($err !== '') $errors[] = $err;
+            else $success = 'The report was created, encrypted, filed and sent to the WebDAV service successfully.';
         }
     }
 
@@ -234,7 +125,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $errors[] = 'This report request has already been processed or was not found.';
             } else {
                 if ($rep) {
-                    add_notification((int)$rep['requested_by'], 'report_rejected', $reportId, "Your report request was rejected." . ($reason ? " Description: {$reason}" : ''));
+                    add_notification((int)$rep['requested_by'], 'report_rejected', $reportId, 'This report request could not be completed. You can ask the person in charge for details.');
                 }
                 audit('report_rejected', 'reports', ['report_id' => $reportId, 'reason' => $reason]);
                 append_general_log('REPORT_REJECTED', $_SESSION['username'] ?? 'admin', "Report request rejected (#{$reportId})", ['reason' => $reason]);
@@ -337,11 +228,11 @@ page_head('Reports', 'reports');
                             <td><?= date('d.m.Y', strtotime($rp['date_from'])) ?> — <?= date('d.m.Y', strtotime($rp['date_to'])) ?></td>
                             <td>
                                 <?php if ($rp['status'] === 'pending'): ?>
-                                    <span class="chip chip-yellow">⏳ In Progress</span>
+                                    <span class="chip chip-yellow">⏳ Processing</span>
                                 <?php elseif ($rp['status'] === 'ready'): ?>
                                     <span class="chip chip-green">✓ Downloadable &amp; Archived</span>
                                 <?php elseif ($rp['status'] === 'rejected'): ?>
-                                    <span class="chip chip-red">✕ Rejected</span>
+                                    <span class="chip chip-red"><?= ($isAdmin || $canApprove) ? '✕ Rejected' : 'Could not be prepared' ?></span>
                                 <?php else: ?>
                                     <span class="chip chip-grey"><?= e($rp['status']) ?></span>
                                 <?php endif ?>
@@ -384,8 +275,10 @@ page_head('Reports', 'reports');
                                     </button>
                                 <?php elseif ($rp['status'] === 'pending'): ?>
                                     <span style="font-size: 12px; color: var(--text-secondary); font-style: italic;">
-                                        Awaiting Administrator Approval
+                                        You will be notified when it is ready
                                     </span>
+                                <?php elseif ($rp['status'] === 'rejected' && !$isAdmin && !$canApprove): ?>
+                                    <span style="font-size: 12px; color: var(--text-secondary);">Ask the person in charge for details</span>
                                 <?php elseif ($rp['status'] === 'rejected' && !empty($rp['admin_note'])): ?>
                                     <span style="font-size: 12px; color: var(--danger);" title="<?= e($rp['admin_note']) ?>">
                                         Reason: <?= e(mb_strimwidth($rp['admin_note'], 0, 20, '...')) ?>
@@ -508,8 +401,8 @@ page_head('Reports', 'reports');
 
             <div class="modal-body">
                 <div class="form-group">
-                    <label class="form-label" for="reject_note">Rejection Reason / Description</label>
-                    <textarea class="form-control" id="reject_note" name="admin_note" rows="3" placeholder="E.g. The requested date range is not available." required></textarea>
+                    <label class="form-label" for="reject_note">Rejection Reason (Optional; only administrators see it)</label>
+                    <textarea class="form-control" id="reject_note" name="admin_note" rows="3" placeholder="E.g. The requested date range is not available."></textarea>
                 </div>
             </div>
 
