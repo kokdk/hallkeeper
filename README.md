@@ -31,11 +31,9 @@
 
 HallKeeper is a private web app for the people who keep a venue running: the staff who need to know which hall is free at 14:00, who reported the flickering stage light, and what this week's plan looks like. It runs on plain PHP and MySQL, fits on ordinary shared hosting, and needs no framework, no build step and no Composer packages.
 
-<!-- SCREENSHOT HERO: enable once docs/screenshots/ is generated
 <p align="center">
-  <img src="docs/screenshots/desktop-home.png" alt="Calendar home page" width="900">
+  <img src="docs/screenshots/desktop-home.png" alt="Home page on a desktop: an incident warning, a search box, summary cards for today, upcoming events, and the Saturday schedule by hall" width="900">
 </p>
--->
 
 ## ✨ Features
 
@@ -96,25 +94,24 @@ HallKeeper is a private web app for the people who keep a venue running: the sta
 
 All screenshots come from a demo database filled with invented rooms, people and events.
 
-<!-- SCREENSHOT GALLERY: enable once docs/screenshots/ is generated
 <table>
   <tr>
     <th>Desktop</th>
     <th>Desktop</th>
   </tr>
   <tr>
-    <td><img src="docs/screenshots/desktop-incidents.png" alt="Incidents"><br><sub>Incidents with severity and status</sub></td>
-    <td><img src="docs/screenshots/desktop-weekly-reports.png" alt="Weekly reports"><br><sub>Weekly plans and summaries</sub></td>
+    <td><img src="docs/screenshots/desktop-incidents.png" alt="Incident list: each card shows priority, status, hall, title and who reported it, with a Mark as Resolved button"><br><sub>Incidents with severity and status</sub></td>
+    <td><img src="docs/screenshots/desktop-weekly-reports.png" alt="Weekly reports: the Monday plan and the Friday summary of one week side by side, with Word, Excel and PDF downloads"><br><sub>Weekly plans and summaries</sub></td>
   </tr>
   <tr>
-    <td><img src="docs/screenshots/desktop-users.png" alt="Users"><br><sub>User list</sub></td>
-    <td><img src="docs/screenshots/desktop-user-permissions.png" alt="User permissions"><br><sub>Permissions as checkmarks</sub></td>
+    <td><img src="docs/screenshots/desktop-halls.png" alt="Timeline of one hall: day and hall buttons, room notes, and the busy and free hours of the day"><br><sub>Busy and free hours of a hall</sub></td>
+    <td><img src="docs/screenshots/desktop-user-permissions.png" alt="Permissions of one user as a list of checkmarks for each section"><br><sub>Permissions as checkmarks</sub></td>
   </tr>
   <tr>
     <th colspan="2">Dark mode</th>
   </tr>
   <tr>
-    <td colspan="2" align="center"><img src="docs/screenshots/desktop-home-dark.png" alt="Calendar in dark mode" width="720"></td>
+    <td colspan="2" align="center"><img src="docs/screenshots/desktop-home-dark.png" alt="The same home page in dark mode" width="720"></td>
   </tr>
 </table>
 
@@ -125,12 +122,11 @@ All screenshots come from a demo database filled with invented rooms, people and
     <th>Mobile: user settings</th>
   </tr>
   <tr>
-    <td><img src="docs/screenshots/mobile-home.png" alt="Mobile calendar" width="260"></td>
-    <td><img src="docs/screenshots/mobile-incidents.png" alt="Mobile incident list" width="260"></td>
-    <td><img src="docs/screenshots/mobile-user-permissions.png" alt="Mobile user settings" width="260"></td>
+    <td><img src="docs/screenshots/mobile-home.png" alt="Home page on a phone, with a floating menu at the bottom" width="260"></td>
+    <td><img src="docs/screenshots/mobile-incidents.png" alt="Incident list on a phone, with filters and the first incident card" width="260"></td>
+    <td><img src="docs/screenshots/mobile-user-permissions.png" alt="Settings of one user on a phone: name, e-mail, role and account status" width="260"></td>
   </tr>
 </table>
--->
 
 ## ⚙️ How it works
 

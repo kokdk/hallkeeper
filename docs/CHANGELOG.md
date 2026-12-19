@@ -2,6 +2,11 @@
 
 Newest version first. Database changes are listed with their migration file in `sql/`.
 
+## v29
+- README: screenshots from a demo install with invented data, each with a description for screen readers.
+- The top bar shows HallKeeper instead of the old name, and the search box no longer shows sample names.
+- No database changes.
+
 ## v28
 - The code, page texts, comments and file names are now English. Turkish stays as a language option (footer switch) and lives in `_private/src/lang_tr.php` and `lang_tr_reports.php`.
 - Pages renamed: `ariza` → `incident`, `kullanici` → `user`, `silinenler` → `deleted`, `surumler` → `versions`, `yedekler` → `backups`, `yetkiler` → `permissions`, `zimmet` → `inventory`. Old addresses are redirected (`.htaccess`).

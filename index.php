@@ -301,7 +301,7 @@ page_head('Cultural Center Schedule', $view === 'rooms' ? 'rooms' : ($tab ?: 'p'
             type="search" 
             name="q" 
             class="apple-search-input" 
-            placeholder="Search an instructor name (Ali, Fatma), class (Folk Dance) or hall..." 
+            placeholder="Search an instructor, class or hall..." 
             value="<?= e($searchQuery) ?>"
             id="mainSearchInput"
             autocomplete="off"

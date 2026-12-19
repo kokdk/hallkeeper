@@ -152,7 +152,7 @@ function page_head(string $title, string $activeTab = '', int $conflictCount = 0
     <div class="nav-inner">
         <a class="nav-brand" href="index.php">
             <span class="brand-icon" aria-hidden="true"><?= brand_icon_svg() ?></span>
-            <span class="brand-text">Hall Schedule</span>
+            <span class="brand-text">HallKeeper</span>
         </a>
 
         <nav class="nav-links<?= $in ? '' : ' nav-links--guest' ?>">

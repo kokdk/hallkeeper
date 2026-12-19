@@ -372,7 +372,7 @@ page_head('Program & Event Management', 'schedule_edit');
                 <div class="form-row-2 form-row">
                     <div class="form-group">
                         <label class="form-label" for="field_instructor">Instructor name (optional)</label>
-                        <input type="text" class="form-control" id="field_instructor" name="instructor" list="instructorList" placeholder="E.g. Ali, Fatma...">
+                        <input type="text" class="form-control" id="field_instructor" name="instructor" list="instructorList" placeholder="E.g. Anna, John...">
                         <datalist id="instructorList">
                             <?php foreach ($allInstructors as $inst): ?>
                                 <option value="<?= e($inst) ?>">
