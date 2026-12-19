@@ -2,6 +2,10 @@
 
 Newest version first. Database changes are listed with their migration file in `sql/`.
 
+## v31
+- Fixed: approved reports could not be saved when the `_private/storage/reports` folder had file permissions (644) instead of folder permissions. The panel now corrects the folder permission itself (755). The v30 workaround did not solve this and was removed.
+- No database changes.
+
 ## v30
 - Fixed: on some hosts an approved report could not be saved ("zip open failed (code 5)"). The zip is now built in the temp folder and then copied.
 - One leftover Turkish column title on the WebDAV page is now English.

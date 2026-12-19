@@ -201,17 +201,16 @@ function create_protected_report_file(string $xlsxData, string $innerFilename, s
         $error = 'cannot create folder ' . basename($dir);
         return false;
     }
-    if (!is_writable($dir)) {
+    // A folder uploaded with file permissions (644) looks writable, but nothing can be created in it
+    if (!is_executable($dir)) { @chmod($dir, 0755); clearstatcache(); }
+    if (!is_writable($dir) || !is_executable($dir)) {
         $error = 'folder not writable: ' . basename($dir);
         return false;
     }
 
-    // Some hosts cannot create a new zip directly in the storage folder (code 5), so it is built in the temp folder and copied.
-    $tmp = tempnam(sys_get_temp_dir(), 'report_');
     $zip = new ZipArchive();
-    if (($rc = $zip->open($tmp, ZipArchive::CREATE | ZipArchive::OVERWRITE)) !== true) {
+    if (($rc = $zip->open($destPath, ZipArchive::CREATE | ZipArchive::OVERWRITE)) !== true) {
         $error = 'zip open failed (code ' . $rc . ')';
-        @unlink($tmp);
         return false;
     }
 
@@ -231,23 +230,17 @@ function create_protected_report_file(string $xlsxData, string $innerFilename, s
             $error = 'zip encryption not supported on this server (libzip ' . (defined('ZipArchive::LIBZIP_VERSION') ? ZipArchive::LIBZIP_VERSION : '?') . ')';
             $zip->unchangeAll();
             $zip->close();
-            @unlink($tmp);
+            @unlink($destPath);
             return false;
         }
     }
 
     if (!$zip->close()) {
         $error = 'zip save failed: ' . $zip->getStatusString();
-        @unlink($tmp);
+        @unlink($destPath);
         return false;
     }
-    $saved = @copy($tmp, $destPath);
-    @unlink($tmp);
-    if (!$saved) {
-        $error = 'could not copy the zip to ' . basename($dir);
-        @unlink($destPath);
-    }
-    return $saved;
+    return true;
 }
 
 /**
