@@ -51,5 +51,5 @@ flowchart TD
 - **Nothing is applied automatically.** Fetching and applying are separate steps, and applying always needs the owner's confirmation.
 - **Database migrations only move forward.** A rollback restores **files only**. If the database also has to go back, restore it by hand from the backup taken before that version was applied. Migrations are written to be safe to run more than once and never delete data.
 - **Secrets are never touched.** `_private/config.php`, `_private/storage/` and the uploads are not in the repository, so an update or rollback never overwrites them.
-- **Audit (planned).** Each fetch, apply and rollback should be written to the audit log.
+- **Audit.** Every request to apply or roll back a version is written to the audit log. Fetches and the result of the job are not yet.
 - **Deploy key.** The server's key can only read the repository. It cannot push.

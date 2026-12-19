@@ -16,6 +16,10 @@
 3. **Upload it** with the File Manager of your hosting to the folder of your domain or subdomain (usually `public_html`). Upload only this file.
 4. **Open** `https://your-domain/install.php` and follow the steps.
 5. **Sign in** with user name `kokdk` and password `kokdk`, and choose your own password at once.
+6. **Make a recovery code.** Open **Permissions**, type your password under **Recovery code** and press **Create recovery code**. Write it down outside the panel; it is shown only once. Without it, getting back in after a lost password needs access to your hosting ([how](PERMISSIONS.md#if-the-owner-is-locked-out)).
+7. **Choose who sees what** on the same page: guests, each user, passkeys, report approval and phone notifications.
+
+To use the panel like an app, with notifications, see [On your phone](../README.md#-on-your-phone).
 
 ### What is the install code?
 
@@ -82,7 +86,7 @@ On other hosting, replace the first part with the path of PHP 8.2 for the comman
 
 **Check:** after 5 minutes open **Versions** in the menu of the owner account. It shows “Last check” with the time. The job does not know yet which version you installed, so apply the newest one once; from then on it knows.
 
-The list also shows betas, such as `26.2 Beta 3`. If you want only main releases, wait for an entry without “Beta”.
+The list also shows betas, such as `26.2 Beta 6`. If you want only main releases, wait for an entry without “Beta”.
 
 The same cron job makes the nightly backup when WebDAV is on; see [RESTORE.md](RESTORE.md).
 

@@ -5,43 +5,39 @@ Newest version first. Database changes are listed with their migration file in `
 How versions are named:
 
 - **26.1 Aurora**: a main release. 26 is the year, 1 is the release of that year, and the name changes once a year.
-- **26.1.1 Aurora**: a small release with fixes only.
-- **26.2 Beta 1 (date)**: work towards the next main release. Every update pushed to the repository is a beta.
+- **26.1.1 Aurora**: a small release on top of 26.1: fixes and additions.
+- **26.2 Beta 1 (date)**: work towards the next main release. Updates pushed to the repository between releases are betas. 26.2 Beta 1 to 5 came out as 26.1.1.
 
 Versions before this naming are numbered v1 to v33.
 
-## 26.2 Beta 5 (19 December 2026)
-- **Versions page:** the version to apply stands out in a coloured frame and opens with a tap. The list of changed files no longer shows the author and date as files, and the newest version is never called a rollback.
-- **Versions permissions:** the owner can let someone see the Versions page, see the backups, go back to an older version or apply updates, each with its own checkmark. All are off at first.
-- **Reports without approval:** a site-wide switch and a checkmark per person. The file gets a random password that the requester and the administrators see. Approval stays on unless the owner turns it off.
-- **Report messages:** requests are shown as being processed. The reason of a rejection is optional and only administrators and approvers see it.
+## 26.1.1 Aurora
+Collects everything tried out as 26.2 Beta 1 to 5, with finished documentation.
+
+**New**
+- **One-file installer**, `deploy/install.php`: checks the server, downloads the latest main release, creates the tables and writes the settings. Every problem is shown with how to fix it.
 - **Phone notifications** for new report requests, for people who can approve them. Off until each person turns them on.
-- **Ownership:** it can be handed over to another administrator, who accepts with their own password. Renaming the owner account no longer needs a change in `config.php`.
+- **Reports without approval:** a site-wide switch and a checkmark per person. The file gets a random password that the requester and the administrators see. Approval stays on unless the owner turns it off.
+- **Versions permissions:** the owner can let someone see the Versions page, see the backups, go back to an older version or apply updates, each with its own checkmark. All are off at first.
+- **Ownership** can be handed over to another administrator, who accepts with their own password. Renaming the owner account no longer needs a change in `config.php`.
 - **Recovery:** a one-time recovery code for the owner, and an `owner_recovery` line in `config.php` as the last resort. See [PERMISSIONS.md](PERMISSIONS.md#owner-account).
-- **Security:** after a password change, the other open sessions of that account are signed out.
 - **New User** button on the Permissions page.
-- Database: `sql/migrate_v26_2_push.sql` adds the table `push_subscriptions`.
 
-## 26.2 Beta 4 (19 December 2026)
-- README: credit line at the bottom.
-- No code or database changes.
+**Changed**
+- **Versions page:** the version to apply stands out in a coloured frame and opens with a tap. The list of changed files no longer shows the author and date as files, and the newest version is never called a rollback.
+- **Report messages:** requests are shown as being processed. The reason of a rejection is optional and only administrators and approvers see it.
+- **Security:** after a password change, the other open sessions of that account are signed out.
+- The update job also works when the panel is not in `public_html`: put the folder name in `~/salon-guncelleme/web.txt`.
 
-## 26.2 Beta 3 (19 December 2026)
-- New guide, [INSTALL.md](INSTALL.md): the installer and its install code, installing by hand or with Git, the update job that gets new versions from GitHub, and the webhook, with a table of common problems. Setting up the update job was not written down before.
-- The update job also works when the panel is not in `public_html`: put the folder name in `~/salon-guncelleme/web.txt`. Without that file nothing changes.
-- Fixed: on a fresh install the update job could not save the version list, because `_private/storage/` did not exist yet.
-- Fixed: the backup before an update failed if the database password had a quotation mark or a backslash.
-- Fixed: after a failed update the Versions page showed that version as the one on the site.
-- No database changes.
+**Fixed**
+- On a fresh install the update job could not save the version list, because `_private/storage/` did not exist yet.
+- The backup before an update failed if the database password had a quotation mark or a backslash.
+- After a failed update the Versions page showed that version as the one on the site.
 
-## 26.2 Beta 2 (19 December 2026)
-- New: `deploy/install.php`, a single file that installs the panel on ordinary hosting. It checks the server, downloads the latest main release, creates the tables and writes `_private/config.php`. Every problem is shown with what happened and how to fix it, and an interrupted installation goes on from where it stopped.
-- It asks for a code that only the owner of the hosting account can read, refuses a folder with another website, a database with tables and an installed panel, stops if the server leaves `_private/` open, and deletes itself at the end.
-- Nothing changes for installed panels. No database changes.
+**Documentation**
+- New [INSTALL.md](INSTALL.md), with the updates, the webhook, the recovery code and a table of common problems.
+- README: using the panel like an app, passkeys, and new screenshots.
 
-## 26.2 Beta 1 (19 December 2026)
-- Only the version names changed, as described above. The first release, v33, is now called 26.1 Aurora.
-- No code or database changes.
+Database: `sql/migrate_v26_2_push.sql` adds the table `push_subscriptions`.
 
 ## 26.1 Aurora (v33)
 - New: Verify Report, a button on the Reports page. Pick a report file and the panel says whether it is the original, was only saved again with the same contents, or was changed (with the addresses of the changed cells). The original is never shown and the uploaded file is not kept.

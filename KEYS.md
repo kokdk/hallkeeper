@@ -10,7 +10,7 @@
 | `setup_key` | `_private/config.php` on the server only | Encrypts stored secrets (e.g. WebDAV password). Works as the recovery code only while the `owner_recovery` line is in `config.php` | Do not change after first run |
 | Notification key (`push_vapid_secret`) | `settings` table in the database, encrypted with `setup_key`; made by the panel on first use | Signs phone notifications | Server only. Delete the row to make a new one; everyone then turns notifications on again |
 | Owner recovery code | With the owner, outside the panel. The database keeps only its hash | Lets a locked-out owner back in | Make a new one on the Permissions page; the old one stops working |
-| WebDAV password (optional) | `_private/config.php` on the server only | Backup copies to remote storage | Server only |
+| WebDAV password (optional) | `settings` table in the database, encrypted with `setup_key`, when entered on the panel's WebDAV page (recommended). Or `_private/config.php` on the server; the panel's value is used first | Backup copies to remote storage | Server only |
 
 `.gitignore` blocks `_private/config.php`, `_private/storage/`, uploads, logs and archives, so they cannot be committed by mistake.
 

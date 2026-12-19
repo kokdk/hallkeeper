@@ -30,6 +30,8 @@ This is a plain PHP application with one PHP file per page. Every page starts by
 | `webdav_status.php` | WebDAV settings and sync status | `webdav.view` |
 | `profile.php` | Own profile and password change | login |
 | `push.php` | Turns phone notifications on or off (JSON) | `reports.edit`, login |
+| `passkey.php` | Adds a passkey and signs in with one (JSON) | login to add, public to sign in; only over HTTPS while passkeys are on |
+| `webhook.php` | Starts the update job after a push to GitHub | signed by GitHub; a plain 404 without `deploy_webhook_secret` |
 | `recover.php` | Way back in for a locked-out owner | public, only while a recovery code or the `owner_recovery` line exists |
 | `login.php`, `logout.php` | Log in and log out | public |
 | `trap_bot.php` | Honeypot link for scrapers | public |
@@ -42,12 +44,23 @@ This is a plain PHP application with one PHP file per page. Every page starts by
 - `owner.php`: who the owner is, handing the ownership over, the recovery code and the `owner_recovery` line.
 - `report_build.php`: builds, encrypts and files a requested report, after an approval or without one.
 - `push.php`: phone notifications (Web Push) without a library or an outside account. `push.js` is the page side, `sw.js` the service worker that shows the notification.
+- `passkey.php`: checks passkeys (WebAuthn) without a library. `passkey.js` is the page side.
+- `i18n.php`, `lang_tr.php`, `lang_tr_reports.php`: the language switch and the Turkish texts.
+- `backup.php`: database and site backups, and the shareable copy without secrets.
 - `user_actions.php`: adding, editing and deleting users. Used by both `admin.php` and `user.php`.
 - `weekly_report.php`: reads Word `.docx` files into sections and builds weekly report exports.
 - `xlsx.php`: a small Excel writer with no extra libraries, plus password-protected report files.
 - `report_verify.php`: opens a report file sent back by a user and compares it with the original.
 - `webdav.php`, `sync_service.php`: the WebDAV client (settings stored encrypted) and the sync of files and logs.
 - `report_template.docx`: the Word template for report exports.
+
+## Server jobs (`deploy`)
+
+Never served to visitors; `install.php` runs only as a copy you upload to the web folder yourself.
+
+- `install.php`: the one-file installer (see INSTALL.md).
+- `updater.php`: fetches new versions and applies the approved one, from cron (see UPDATES.md).
+- `backup.php`: the nightly backup to WebDAV (see RESTORE.md).
 
 ## Database tables
 
@@ -67,6 +80,7 @@ This is a plain PHP application with one PHP file per page. Every page starts by
 | `guest_access` | modules that guests can see |
 | `trash` | JSON copies of deleted records and their linked rows |
 | `notifications` | notifications for each user |
+| `passkeys` | public keys of passkeys, with name and last use (made on first use) |
 | `push_subscriptions` | phones that get a notification for new report requests (made on first use) |
 | `settings` | key and value settings (WebDAV secrets are stored encrypted) |
 | `audit_log` | who did what, with the time, IP address and browser |

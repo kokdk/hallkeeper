@@ -19,6 +19,8 @@
 
 <p align="center">
   <a href="#-features">Features</a> ·
+  <a href="#-on-your-phone">On your phone</a> ·
+  <a href="#-passkeys">Passkeys</a> ·
   <a href="#-screenshots">Screenshots</a> ·
   <a href="#-getting-started">Getting started</a> ·
   <a href="#-security">Security</a> ·
@@ -90,6 +92,16 @@ HallKeeper is a private web app for the people who keep a venue running: the sta
   </tr>
   <tr>
     <td valign="top">
+      <h3>🔑 Passkey sign-in</h3>
+      Sign in with Face ID, a fingerprint or the device lock instead of a password. See <a href="#-passkeys">Passkeys</a>.
+    </td>
+    <td valign="top">
+      <h3>📱 Works like an app</h3>
+      Add it to the Home Screen and it opens full screen from its own icon. See <a href="#-on-your-phone">On your phone</a>.
+    </td>
+  </tr>
+  <tr>
+    <td valign="top">
       <h3>🌗 Light and dark themes</h3>
       Follows the system theme, with a one-tap toggle that is remembered on the device.
     </td>
@@ -100,9 +112,36 @@ HallKeeper is a private web app for the people who keep a venue running: the sta
   </tr>
 </table>
 
+## 📱 On your phone
+
+HallKeeper is a website, but on a phone it looks and feels like an app. There is nothing to download from a store.
+
+<p align="center">
+  <img src="docs/screenshots/mobile-app.png" alt="Three phone screens of the panel without an address bar: the home page, the hours of one hall, and phone notifications turned on. A menu with Calendar, Halls, Search, Today and You floats at the bottom." width="900">
+</p>
+
+- **Its own icon, full screen.** No address bar and no browser buttons, only the panel and its menu at the bottom.
+- **iPhone and iPad:** open the site in Safari, tap **Share**, then **Add to Home Screen**.
+- **Android:** open the site in Chrome, open the menu (⋮), then tap **Add to Home screen** or **Install app**.
+- **Notifications:** people who can approve reports open the panel from the new icon and tap **Turn on notifications**. **Send a test** on the Profile page shows whether it works. On an iPhone this needs iOS 16.4 or later.
+
+## 🔑 Passkeys
+
+Nothing to remember, nothing to type.
+
+<p align="center">
+  <img src="docs/screenshots/mobile-passkey.png" alt="Two phone screens: the sign-in page with the Sign in with a passkey button, and the passkey list on the Profile page" width="720">
+</p>
+
+1. Sign in once with your password and open **Profile**.
+2. Under **Passkey**, type a name for the device and tap **Add passkey**.
+3. Next time tap **Sign in with a passkey**.
+
+Your face or fingerprint never leaves the device. The server keeps only a public key, which cannot be used to sign in. Passwords keep working, a lost device can be removed from the list, and the owner can turn passkeys off for the whole site or for one person. Passkeys need HTTPS.
+
 ## 🖼️ Screenshots
 
-All screenshots come from a demo database filled with invented rooms, people and events.
+All screenshots show the real panel with a demo database of invented rooms, people and events. The phone frames are drawn.
 
 <table>
   <tr>
@@ -116,6 +155,9 @@ All screenshots come from a demo database filled with invented rooms, people and
   <tr>
     <td><img src="docs/screenshots/desktop-halls.png" alt="Timeline of one hall: day and hall buttons, room notes, and the busy and free hours of the day"><br><sub>Busy and free hours of a hall</sub></td>
     <td><img src="docs/screenshots/desktop-user-permissions.png" alt="Permissions of one user as a list of checkmarks for each section"><br><sub>Permissions as checkmarks</sub></td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center"><img src="docs/screenshots/desktop-site-settings.png" alt="Owner settings: switches for passkey sign-in, report approval and phone notifications, and the recovery code below them" width="720"><br><sub>Site settings and the recovery code, for the owner only</sub></td>
   </tr>
   <tr>
     <th colspan="2">Dark mode</th>
@@ -191,6 +233,7 @@ You need web hosting with PHP 8.2, HTTPS and an empty MySQL or MariaDB database.
 1. Open [`deploy/install.php`](https://github.com/kokdk/hallkeeper/blob/main/deploy/install.php), press “Download raw file” and upload only this file to the folder of your (sub)domain.
 2. Open `https://your-domain/install.php` and follow the four steps. It checks the server, downloads HallKeeper, creates the tables and writes the settings file. If something is wrong, it says what happened and how to fix it, and goes on from where it stopped.
 3. Sign in with the starter account (user name `kokdk`, password `kokdk`) and choose your own password. The installer deletes itself.
+4. Open **Permissions**, make a **recovery code** and keep it outside the panel. It lets you back in if you lose the password.
 
 📖 **[docs/INSTALL.md](docs/INSTALL.md)** explains every step: what the install code is for, installing by hand or with Git, getting updates from GitHub, and the webhook.
 
@@ -230,12 +273,15 @@ Read the full flow in [docs/UPDATES.md](docs/UPDATES.md).
 
 | Document | What it covers |
 |---|---|
+| [docs/INSTALL.md](docs/INSTALL.md) | Installing, updates from GitHub, the webhook and common problems |
+| [docs/RESTORE.md](docs/RESTORE.md) | Nightly backups, restoring, and moving to a new host |
 | [docs/CHANGELOG.md](docs/CHANGELOG.md) | What changed in each version |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Pages, shared code and database tables |
 | [docs/PERMISSIONS.md](docs/PERMISSIONS.md) | Permission modules, defaults, the owner and guests |
 | [docs/UPDATES.md](docs/UPDATES.md) | How updates and rollbacks work |
 | [docs/ROADMAP.md](docs/ROADMAP.md) | Ideas for what comes next |
 | [KEYS.md](KEYS.md) | Where secrets live and how to rotate them |
+| [SECURITY.md](SECURITY.md) | How to report a vulnerability privately |
 
 ## 🤝 Contributing
 
