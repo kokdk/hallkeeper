@@ -10,6 +10,14 @@ How versions are named:
 
 Versions before this naming are numbered v1 to v33.
 
+## 26.2 Beta 3 (19 December 2026)
+- New guide, [INSTALL.md](INSTALL.md): the installer and its install code, installing by hand or with Git, the update job that gets new versions from GitHub, and the webhook, with a table of common problems. Setting up the update job was not written down before.
+- The update job also works when the panel is not in `public_html`: put the folder name in `~/salon-guncelleme/web.txt`. Without that file nothing changes.
+- Fixed: on a fresh install the update job could not save the version list, because `_private/storage/` did not exist yet.
+- Fixed: the backup before an update failed if the database password had a quotation mark or a backslash.
+- Fixed: after a failed update the Versions page showed that version as the one on the site.
+- No database changes.
+
 ## 26.2 Beta 2 (19 December 2026)
 - New: `deploy/install.php`, a single file that installs the panel on ordinary hosting. It checks the server, downloads the latest main release, creates the tables and writes `_private/config.php`. Every problem is shown with what happened and how to fix it, and an interrupted installation goes on from where it stopped.
 - It asks for a code that only the owner of the hosting account can read, refuses a folder with another website, a database with tables and an installed panel, stops if the server leaves `_private/` open, and deletes itself at the end.

@@ -176,26 +176,13 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for what each page and table do
 
 ## 🚀 Getting started
 
-**The easy way: one file.** You need web hosting with PHP 8.2, HTTPS and an empty MySQL or MariaDB database.
+You need web hosting with PHP 8.2, HTTPS and an empty MySQL or MariaDB database.
 
 1. Open [`deploy/install.php`](https://github.com/kokdk/hallkeeper/blob/main/deploy/install.php), press “Download raw file” and upload only this file to the folder of your (sub)domain.
 2. Open `https://your-domain/install.php` and follow the four steps. It checks the server, downloads HallKeeper, creates the tables and writes the settings file. If something is wrong, it says what happened and how to fix it, and goes on from where it stopped.
-3. Sign in with the starter account and choose your own password. The installer deletes itself.
+3. Sign in with the starter account (user name `kokdk`, password `kokdk`) and choose your own password. The installer deletes itself.
 
-It never touches an existing website, a database that has tables or an installed panel.
-
-**By hand:**
-
-1. **Upload** the files to the web root. You need PHP 8.2 with the `pdo_mysql`, `zip`, `openssl`, `curl` and `mbstring` extensions.
-2. **Configure.** Copy `_private/config.sample.php` to `_private/config.php` and fill in:
-   - the database host, name, user and password
-   - `setup_key`: a random value of at least 32 characters, used to encrypt stored secrets. Do not change it after the first run.
-   - `room_manager`: the username of the owner account (`kokdk` on a fresh install)
-   - `webdav` (optional)
-3. **Create the database.** Import `sql/schema.sql` (structure only, no data) into an empty database. When upgrading an older install, run the new `sql/migrate_v*.sql` files in version order instead; each is safe to run more than once and never deletes data.
-   > Optional: put the name shown in the footer in `_private/site_owner.txt` (not committed).
-4. **Sign in with the starter account.** A fresh install has one account: user name `kokdk`, password `kokdk`. On the first sign-in the panel opens only the profile page until you set a new password. You can then rename it or create your own account.
-5. **Log in as the owner** and open **Permissions** to choose what guests and each user can see.
+📖 **[docs/INSTALL.md](docs/INSTALL.md)** explains every step: what the install code is for, installing by hand or with Git, getting updates from GitHub, and the webhook.
 
 > **PHP version:** HallKeeper is built for and runs on PHP 8.2. Other PHP versions have not been tested.
 

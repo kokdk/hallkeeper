@@ -13,7 +13,8 @@ if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 
 define('HOME', dirname(__DIR__)); // installed at ~/salon-guncelleme/updater.php
 const REPO    = HOME . '/salon-repo';
-const WEB     = HOME . '/public_html';
+// web.txt: name of the web folder next to this one, only if it is not public_html (for example panel.example.com)
+define('WEB', HOME . '/' . (basename(trim((string)@file_get_contents(HOME . '/salon-guncelleme/web.txt'))) ?: 'public_html'));
 const BACKUPS = HOME . '/yedek/surumler';
 const KEY     = HOME . '/.ssh/salon_deploy';
 const STORE   = WEB . '/_private/storage';
@@ -26,6 +27,8 @@ const KEEP    = 20;
 const HANDLER = '/# php -- BEGIN cPanel-generated handler.*?# php -- END cPanel-generated handler[^\n]*\n?/s';
 $remote = trim((string)@file_get_contents(HOME . '/salon-guncelleme/remote.txt')); // e.g. ssh://git@ssh.github.com:443/OWNER/REPO.git
 
+if (!is_dir(WEB . '/_private')) { fwrite(STDERR, 'No panel in ' . WEB . ". Write the name of its folder in salon-guncelleme/web.txt.\n"); exit(1); }
+if (!is_dir(STORE)) mkdir(STORE, 0755, true); // a fresh install does not have it yet
 $lock = fopen(HOME . '/salon-guncelleme/.lock', 'c');
 if (!$lock) exit(1);
 // cron skips a busy run; a "now" run waits for it (up to 15 min), so a push or approval made meanwhile is not missed
@@ -55,7 +58,7 @@ if ($error === '' && !is_dir(REPO . '/.git')) {
 if ($error === '') { [$rc, $o] = git('fetch --quiet --prune origin'); if ($rc) $error = 'fetch: ' . $o; }
 
 $history = is_file(LOG) ? (json_decode((string)file_get_contents(LOG), true) ?: []) : [];
-$current = $history[0]['sha'] ?? '';
+$current = array_values(array_filter($history, fn($h) => !empty($h['ok'])))[0]['sha'] ?? ''; // a failed attempt changed nothing
 
 // ── Approved request from versions.php ──
 $req = is_file(REQUEST) ? json_decode((string)file_get_contents(REQUEST), true) : null;
@@ -139,7 +142,8 @@ function backup(string $sha, array &$p): array {
     $cfg = require WEB . '/_private/config.php';
     $cnf = tempnam(sys_get_temp_dir(), 'my');
     chmod($cnf, 0600);
-    file_put_contents($cnf, "[client]\nuser=\"{$cfg['db']['user']}\"\npassword=\"{$cfg['db']['pass']}\"\nhost=\"{$cfg['db']['host']}\"\n");
+    $pass = addcslashes($cfg['db']['pass'], '"\\'); // quotes and backslashes are special in an option file
+    file_put_contents($cnf, "[client]\nuser=\"{$cfg['db']['user']}\"\npassword=\"$pass\"\nhost=\"{$cfg['db']['host']}\"\n");
     $db = BACKUPS . "/db_$stamp.sql.gz";
     [$rc, $o] = sh('bash -c ' . escapeshellarg('set -o pipefail; mysqldump --defaults-extra-file=' . escapeshellarg($cnf)
         . ' --single-transaction ' . escapeshellarg($cfg['db']['name']) . ' | gzip > ' . escapeshellarg($db)));

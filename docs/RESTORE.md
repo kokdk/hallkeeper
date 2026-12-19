@@ -77,7 +77,7 @@ Use `full-backup_*.zip` to move the site with its data, or `clean-install_*.zip`
    - `deploy_webhook_secret`: only if the GitHub webhook is used (step 8)
 5. **Database data:** import the `.sql` file from the zip's `database/` folder as in "Restore on the same site".
 6. Sign in. If `setup_key` differs from the old one, stored secrets cannot be decrypted: enter the WebDAV password again on the WebDAV page and set the Project folder.
-7. **Updates and nightly backup:** install the update job as in [UPDATES.md](UPDATES.md) and [KEYS.md](../KEYS.md) (deploy key, `~/salon-guncelleme/`), with this cron line (cPanel → Cron Jobs):
+7. **Updates and nightly backup:** install the update job as in [INSTALL.md](INSTALL.md#3-updates-from-github) (deploy key, `~/salon-guncelleme/`), with this cron line (cPanel → Cron Jobs):
    ```
    */5 * * * * /opt/cpanel/ea-php82/root/usr/bin/php $HOME/salon-guncelleme/updater.php > /dev/null 2>&1
    ```

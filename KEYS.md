@@ -14,6 +14,8 @@
 
 ## ➕ Add (or replace) the deploy key
 
+Only a **private** repository needs a deploy key. The public HallKeeper repository and public forks are fetched over HTTPS without a key.
+
 1. On the server, create a new key pair with no passphrase:
    ```bash
    ssh-keygen -t ed25519 -N "" -C "server-readonly" -f ~/.ssh/salon_deploy
@@ -22,18 +24,11 @@
 2. Show the **public** half and copy it: `cat ~/.ssh/salon_deploy.pub`
 3. On GitHub open the repository → **Settings → Deploy keys → Add deploy key**.
 4. Give it a title (for example `server-readonly`), paste the public key, and leave **Allow write access unchecked**. Save.
-5. The update job uses the key through the wrapper `~/salon-guncelleme/ssh.sh`, and the repository address from `~/salon-guncelleme/remote.txt`. Nothing else needs to change.
+5. The update job uses the key through the wrapper `~/salon-guncelleme/ssh.sh`, and the repository address from `~/salon-guncelleme/remote.txt`. How to make both files: [docs/INSTALL.md, part 3](docs/INSTALL.md#private-repository).
 
 ## ➕ Add (or replace) the webhook secret
 
-1. Make a random secret on the server: `openssl rand -hex 32`
-2. Add it to `_private/config.php`: `'deploy_webhook_secret' => '...',`
-3. On GitHub open the repository → **Settings → Webhooks → Add webhook**:
-   - Payload URL: `https://YOUR-DOMAIN/webhook.php`
-   - Content type: `application/json`
-   - Secret: the same value
-   - Events: **Just the push event**
-4. Save. GitHub sends a ping; **Recent Deliveries** should show `200 pong`.
+Follow [docs/INSTALL.md, part 4](docs/INSTALL.md#4-webhook-see-new-versions-at-once). To replace it, use a new value in both places: `_private/config.php` and GitHub → **Settings → Webhooks**.
 
 To turn it off, delete the webhook on GitHub and remove the line from `config.php` (the endpoint then returns 404). Cron keeps fetching.
 
