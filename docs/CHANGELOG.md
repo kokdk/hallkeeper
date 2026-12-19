@@ -10,6 +10,11 @@ How versions are named:
 
 Versions before this naming are numbered v1 to v33.
 
+## 26.2 Beta 2 (19 December 2026)
+- New: `deploy/install.php`, a single file that installs the panel on ordinary hosting. It checks the server, downloads the latest main release, creates the tables and writes `_private/config.php`. Every problem is shown with what happened and how to fix it, and an interrupted installation goes on from where it stopped.
+- It asks for a code that only the owner of the hosting account can read, refuses a folder with another website, a database with tables and an installed panel, stops if the server leaves `_private/` open, and deletes itself at the end.
+- Nothing changes for installed panels. No database changes.
+
 ## 26.2 Beta 1 (19 December 2026)
 - Only the version names changed, as described above. The first release, v33, is now called 26.1 Aurora.
 - No code or database changes.

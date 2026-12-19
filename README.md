@@ -176,6 +176,16 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for what each page and table do
 
 ## 🚀 Getting started
 
+**The easy way: one file.** You need web hosting with PHP 8.2, HTTPS and an empty MySQL or MariaDB database.
+
+1. Open [`deploy/install.php`](https://github.com/kokdk/hallkeeper/blob/main/deploy/install.php), press “Download raw file” and upload only this file to the folder of your (sub)domain.
+2. Open `https://your-domain/install.php` and follow the four steps. It checks the server, downloads HallKeeper, creates the tables and writes the settings file. If something is wrong, it says what happened and how to fix it, and goes on from where it stopped.
+3. Sign in with the starter account and choose your own password. The installer deletes itself.
+
+It never touches an existing website, a database that has tables or an installed panel.
+
+**By hand:**
+
 1. **Upload** the files to the web root. You need PHP 8.2 with the `pdo_mysql`, `zip`, `openssl`, `curl` and `mbstring` extensions.
 2. **Configure.** Copy `_private/config.sample.php` to `_private/config.php` and fill in:
    - the database host, name, user and password
