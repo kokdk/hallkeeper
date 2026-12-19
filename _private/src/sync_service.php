@@ -44,7 +44,7 @@ function append_general_log(string $type, string $username, string $desc, array 
  * Files the Excel report and the report log into a folder and sends them to WebDAV
  * Format:
  * /logs/raporlar/{user}_{date}_{reportId}/
- *   - report_encrypted.zip
+ *   - report_encrypted.xlsx
  *   - log.txt
  */
 function bundle_and_sync_report(
@@ -54,7 +54,7 @@ function bundle_and_sync_report(
     string $dateTo,
     string $roomName,
     string $xlsxContent,
-    string $zipPath,
+    string $reportPath,
     string $password,
     string $adminUsername
 ): string {
@@ -87,14 +87,12 @@ function bundle_and_sync_report(
     $logContent .= "=====================================================" . PHP_EOL;
     file_put_contents($reportsDir . 'log.txt', $logContent);
 
-    // 2. An unencrypted Excel copy is no longer kept (it defeated the zip password); only the encrypted zip is archived
-
-    // 3. Copy the encrypted ZIP
-    if (file_exists($zipPath)) {
-        copy($zipPath, $reportsDir . 'report_encrypted.zip');
+    // 2. Copy the password-protected Excel file; an unencrypted copy is never kept
+    if (file_exists($reportPath)) {
+        copy($reportPath, $reportsDir . 'report_encrypted.xlsx');
     }
 
-    // 4. Send the folder and files to the remote WebDAV server and verify them
+    // 3. Send the folder and files to the remote WebDAV server and verify them
     $dav = new WebDavClient();
     $davVerified = false;
     if ($dav->isEnabled()) {
@@ -104,14 +102,14 @@ function bundle_and_sync_report(
             $v1 = $dav->uploadAndVerify($reportsDir . 'log.txt', $remoteFolder . 'log.txt');
             $v2 = ['verified' => true];
             $v3 = ['verified' => true];
-            if (file_exists($reportsDir . 'report_encrypted.zip')) {
-                $v3 = $dav->uploadAndVerify($reportsDir . 'report_encrypted.zip', $remoteFolder . 'report_encrypted.zip');
+            if (file_exists($reportsDir . 'report_encrypted.xlsx')) {
+                $v3 = $dav->uploadAndVerify($reportsDir . 'report_encrypted.xlsx', $remoteFolder . 'report_encrypted.xlsx');
             }
             $davVerified = ($v1['verified'] && $v2['verified'] && $v3['verified']);
         } catch (\Throwable $t) {}
     }
 
-    // 5. Write to GeneralLog.txt
+    // 4. Write to GeneralLog.txt
     append_general_log(
         'REPORT',
         $reqUsername,

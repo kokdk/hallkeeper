@@ -2,6 +2,11 @@
 
 Newest version first. Database changes are listed with their migration file in `sql/`.
 
+## v32
+- Approved hall reports are now password-protected Excel files (`.xlsx`) instead of encrypted zips: Excel asks for the password each time the file is opened. AES-256 as before; if it is not available, the report is not created and there is no fallback to a weaker method.
+- Reports approved earlier stay as zips and can still be downloaded.
+- No database changes.
+
 ## v31
 - Fixed: approved reports could not be saved when the `_private/storage/reports` folder had file permissions (644) instead of folder permissions. The panel now corrects the folder permission itself (755). The v30 workaround did not solve this and was removed.
 - No database changes.

@@ -162,20 +162,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $xlsx->addSheet($sheetTitle, $headers, $excelRows);
                 $xlsxBinary = $xlsx->generate();
 
-                // 3. Create the encrypted ZIP archive
+                // 3. Save the password-protected Excel file
                 $token = bin2hex(random_bytes(24));
                 $safeRoom = !empty($rep['room_id']) ? 'hall_' . $rep['room_id'] : 'all_halls';
-                $innerExcelName = "event_report_{$safeRoom}_{$rep['date_from']}_{$rep['date_to']}.xlsx";
-                $zipFilename = "report_{$token}.zip";
-                
-                $storageDir = __DIR__ . '/_private/storage/reports/';
-                $destPath = $storageDir . $zipFilename;
+                $reportName = "event_report_{$safeRoom}_{$rep['date_from']}_{$rep['date_to']}.xlsx";
+                $storedName = "report_{$token}.xlsx";
 
-                if (create_protected_report_file($xlsxBinary, $innerExcelName, $password, $destPath, $zipError)) {
+                $storageDir = __DIR__ . '/_private/storage/reports/';
+                $destPath = $storageDir . $storedName;
+
+                if (create_protected_report_file($xlsxBinary, $password, $destPath, $fileError)) {
                     // Update the report table
                     // If two approvals arrive at once, only the first one counts
                     $upSt = db()->prepare("UPDATE reports SET status='ready', file_password=?, file_token=?, file_name=?, processed_by=?, processed_at=NOW() WHERE id=? AND status='pending'");
-                    $upSt->execute([encrypt_secret($password), $token, $zipFilename, $uid, $reportId]);
+                    $upSt->execute([encrypt_secret($password), $token, $storedName, $uid, $reportId]);
                     if ($upSt->rowCount() === 0) {
                         @unlink($destPath);
                         $errors[] = 'This report request has already been processed.';
@@ -202,14 +202,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     );
 
                     // Notify the user who requested it
-                    add_notification((int)$rep['requested_by'], 'report_ready', $reportId, "«{$innerExcelName}» was approved and is ready. The file password is on the Reports page.");
-                    audit('report_approved', 'reports', ['report_id' => $reportId, 'file' => $zipFilename]);
+                    add_notification((int)$rep['requested_by'], 'report_ready', $reportId, "«{$reportName}» was approved and is ready. The file password is on the Reports page.");
+                    audit('report_approved', 'reports', ['report_id' => $reportId, 'file' => $storedName]);
 
                     $success = "The report was created, encrypted, filed and sent to the WebDAV service successfully.";
                     }
                 } else {
-                    error_log('report #' . $reportId . ' file not saved: ' . $zipError);
-                    append_general_log('REPORT_ERROR', $_SESSION['username'] ?? 'admin', "The report file could not be saved (#{$reportId})", ['reason' => (string)$zipError]);
+                    error_log('report #' . $reportId . ' file not saved: ' . $fileError);
+                    append_general_log('REPORT_ERROR', $_SESSION['username'] ?? 'admin', "The report file could not be saved (#{$reportId})", ['reason' => (string)$fileError]);
                     $errors[] = 'An error occurred while saving the report file.';
                 }
             }
@@ -361,7 +361,7 @@ page_head('Reports', 'reports');
                             <td style="text-align: right; white-space: nowrap;">
                                 <?php if ($rp['status'] === 'ready' && !empty($rp['file_token']) && ($isAdmin || (int)$rp['requested_by'] === $uid)): ?>
                                     <a class="btn btn-success btn-sm" href="report_download.php?id=<?= (int)$rp['id'] ?>&amp;token=<?= e($rp['file_token']) ?>">
-                                        📥 Download Excel (.zip)
+                                        📥 Download Excel
                                     </a>
                                 <?php elseif ($rp['status'] === 'pending' && $canApprove): ?>
                                     <button 
@@ -465,7 +465,7 @@ page_head('Reports', 'reports');
                     Selected report: <strong id="approveReportInfo" style="color: var(--text-primary);">-</strong>
                 </p>
                 <div class="alert alert-info" style="font-size: 13px;">
-                    ℹ️ The password you set is applied directly to the Excel file archive. The report is also saved in the <code>/logs/raporlar/{user}_{date}_{id}/</code> folder together with a log file and sent to the WebDAV server.
+                    ℹ️ The password you set is applied directly to the Excel file. The report is also saved in the <code>/logs/raporlar/{user}_{date}_{id}/</code> folder together with a log file and sent to the WebDAV server.
                 </div>
 
                 <div class="form-group">

@@ -191,10 +191,10 @@ class SimpleXlsx
 }
 
 /**
- * Packs the Excel content into an encrypted ZIP archive.
- * The Excel file inside cannot be opened or extracted without the password.
+ * Saves the Excel content as a password-protected .xlsx: Excel asks for the password every time it is opened.
+ * If encryption is not possible it fails; an open file is never saved as "encrypted".
  */
-function create_protected_report_file(string $xlsxData, string $innerFilename, string $password, string $destPath, ?string &$error = null): bool
+function create_protected_report_file(string $xlsxData, string $password, string $destPath, ?string &$error = null): bool
 {
     $dir = dirname($destPath);
     if (!is_dir($dir) && !@mkdir($dir, 0755, true) && !is_dir($dir)) {
@@ -208,39 +208,147 @@ function create_protected_report_file(string $xlsxData, string $innerFilename, s
         return false;
     }
 
-    $zip = new ZipArchive();
-    if (($rc = $zip->open($destPath, ZipArchive::CREATE | ZipArchive::OVERWRITE)) !== true) {
-        $error = 'zip open failed (code ' . $rc . ')';
+    try {
+        $file = xlsx_encrypt($xlsxData, $password);
+    } catch (Throwable $e) {
+        $error = 'excel encryption failed: ' . $e->getMessage();
         return false;
     }
-
-    $zip->addFromString($innerFilename, $xlsxData);
-
-    // If encryption is not possible, fail instead of producing an open file and calling it "encrypted".
-    // The server's libzip may not support AES: fall back to the classic ZIP password.
-    if ($password !== '') {
-        $encrypted = false;
-        foreach (['EM_AES_256', 'EM_TRAD_PKWARE'] as $m) {
-            if (defined("ZipArchive::$m") && $zip->setEncryptionName($innerFilename, constant("ZipArchive::$m"), $password)) {
-                $encrypted = true;
-                break;
-            }
-        }
-        if (!$encrypted) {
-            $error = 'zip encryption not supported on this server (libzip ' . (defined('ZipArchive::LIBZIP_VERSION') ? ZipArchive::LIBZIP_VERSION : '?') . ')';
-            $zip->unchangeAll();
-            $zip->close();
-            @unlink($destPath);
-            return false;
-        }
-    }
-
-    if (!$zip->close()) {
-        $error = 'zip save failed: ' . $zip->getStatusString();
+    if (@file_put_contents($destPath, $file) !== strlen($file)) {
+        $error = 'could not write the report file';
         @unlink($destPath);
         return false;
     }
     return true;
+}
+
+/** Excel's own password protection (MS-OFFCRYPTO "agile" encryption, Excel 2010 and later): AES-256, SHA-512, 100,000 rounds. */
+function xlsx_encrypt(string $xlsx, string $password): string
+{
+    if ($password === '') throw new InvalidArgumentException('empty password');
+    $spin = 100000;
+    $aes = function (string $data, string $key, string $iv): string {
+        $data = str_pad($data, (int)ceil(strlen($data) / 16) * 16, "\0");
+        $out = openssl_encrypt($data, 'aes-256-cbc', $key, OPENSSL_RAW_DATA | OPENSSL_ZERO_PADDING, $iv);
+        if ($out === false) throw new RuntimeException('AES-256 is not available');
+        return $out;
+    };
+    $sha = fn(string $d): string => hash('sha512', $d, true);
+
+    // The file content, in 4096-byte blocks
+    $key = random_bytes(32);
+    $salt = random_bytes(16);
+    $package = pack('P', strlen($xlsx));
+    foreach (str_split($xlsx, 4096) as $i => $block) {
+        $package .= $aes($block, $key, substr($sha($salt . pack('V', $i)), 0, 16));
+    }
+
+    // Integrity check
+    $hmacKey = random_bytes(64);
+    $encHmacKey = $aes($hmacKey, $key, substr($sha($salt . "\x5f\xb2\xad\x01\x0c\xb9\xe1\xf6"), 0, 16));
+    $encHmac = $aes(hash_hmac('sha512', $package, $hmacKey, true), $key, substr($sha($salt . "\xa0\x67\x7f\x02\xb2\x2c\x84\x33"), 0, 16));
+
+    // The file key, locked with the password
+    $pwSalt = random_bytes(16);
+    $h = $sha($pwSalt . mb_convert_encoding($password, 'UTF-16LE', 'UTF-8'));
+    for ($i = 0; $i < $spin; $i++) $h = hash('sha512', pack('V', $i) . $h, true);
+    $lock = fn(string $data, string $blockKey): string => base64_encode($aes($data, substr($sha($h . $blockKey), 0, 32), $pwSalt));
+    $verifier = random_bytes(16);
+
+    $alg = 'blockSize="16" keyBits="256" hashSize="64" cipherAlgorithm="AES" cipherChaining="ChainingModeCBC" hashAlgorithm="SHA512"';
+    $info = pack('vvV', 4, 4, 0x40)
+        . '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' . "\r\n"
+        . '<encryption xmlns="http://schemas.microsoft.com/office/2006/encryption" xmlns:p="http://schemas.microsoft.com/office/2006/keyEncryptor/password" xmlns:c="http://schemas.microsoft.com/office/2006/keyEncryptor/certificate">'
+        . '<keyData saltSize="16" ' . $alg . ' saltValue="' . base64_encode($salt) . '"/>'
+        . '<dataIntegrity encryptedHmacKey="' . base64_encode($encHmacKey) . '" encryptedHmacValue="' . base64_encode($encHmac) . '"/>'
+        . '<keyEncryptors><keyEncryptor uri="http://schemas.microsoft.com/office/2006/keyEncryptor/password">'
+        . '<p:encryptedKey spinCount="' . $spin . '" saltSize="16" ' . $alg . ' saltValue="' . base64_encode($pwSalt) . '"'
+        . ' encryptedVerifierHashInput="' . $lock($verifier, "\xfe\xa7\xd2\x76\x3b\x4b\x9e\x79") . '"'
+        . ' encryptedVerifierHashValue="' . $lock($sha($verifier), "\xd7\xaa\x0f\x6d\x30\x61\x34\x4e") . '"'
+        . ' encryptedKeyValue="' . $lock($key, "\x14\x6e\x0b\xe7\xab\xac\xd0\xd6") . '"/>'
+        . '</keyEncryptor></keyEncryptors></encryption>';
+    return ole_container($info, $package);
+}
+
+/**
+ * The outer file of a password-protected Office document (MS-CFB, 512-byte sectors) with its fixed set of streams.
+ * shortcut: files up to about 6.8 MB (109 FAT sectors); add DIFAT sectors if reports ever get bigger.
+ */
+function ole_container(string $info, string $package): string
+{
+    $u = fn(string $s): string => mb_convert_encoding($s, 'UTF-16LE', 'UTF-8');
+    $lp = fn(string $s): string => pack('V', strlen($s) * 2) . $u($s) . (strlen($s) % 2 ? "\0\0" : ''); // length, text, padded to 4 bytes
+    $ver = str_repeat(pack('vv', 1, 0), 3);
+    $mapEntry = pack('VV', 1, 0) . $lp('EncryptedPackage') . $lp('StrongEncryptionDataSpace');
+    $transform = pack('V', 1) . $lp('{FF9A3F03-56EF-4613-BDD5-5A41C1D07246}');
+
+    // name, type (5 root, 1 folder, 2 stream), left, right, child, content. Siblings are ordered by name length, then name.
+    $no = 0xFFFFFFFF;
+    $entries = [
+        ['Root Entry', 5, $no, $no, 2, ''],
+        ["\x06DataSpaces", 1, $no, $no, 5, ''],
+        ['EncryptionInfo', 2, 1, 3, $no, $info],
+        ['EncryptedPackage', 2, $no, $no, $no, $package],
+        ['Version', 2, $no, $no, $no, $lp('Microsoft.Container.DataSpaces') . $ver],
+        ['DataSpaceMap', 2, 4, 6, $no, pack('VVV', 8, 1, strlen($mapEntry) + 4) . $mapEntry],
+        ['DataSpaceInfo', 1, $no, 7, 8, ''],
+        ['TransformInfo', 1, $no, $no, 9, ''],
+        ['StrongEncryptionDataSpace', 2, $no, $no, $no, pack('VV', 8, 1) . $lp('StrongEncryptionTransform')],
+        ['StrongEncryptionTransform', 1, $no, $no, 10, ''],
+        ["\x06Primary", 2, $no, $no, $no, pack('V', strlen($transform) + 4) . $transform . $lp('Microsoft.Container.EncryptionTransform') . $ver . pack('VVVV', 0, 0, 0, 4)],
+    ];
+
+    $end = 0xFFFFFFFE;
+    $chain = function (array &$table, int $count) use ($end): int { // appends a chain of $count sectors, returns its first sector
+        if ($count === 0) return $end;
+        $start = count($table);
+        for ($i = 1; $i < $count; $i++) $table[] = $start + $i;
+        $table[] = $end;
+        return $start;
+    };
+    $pad = fn(string $s, int $size): string => str_pad($s, (int)ceil(strlen($s) / $size) * $size, "\0");
+
+    // Streams under 4096 bytes go to the mini stream (64-byte sectors), larger ones to normal sectors
+    $fat = $miniFat = $starts = [];
+    $sectors = $mini = '';
+    foreach ($entries as $i => $en) {
+        if ($en[1] !== 2) { $starts[$i] = 0; continue; }
+        if (strlen($en[5]) < 4096) {
+            $starts[$i] = $chain($miniFat, (int)ceil(strlen($en[5]) / 64));
+            $mini .= $pad($en[5], 64);
+        } else {
+            $starts[$i] = $chain($fat, (int)ceil(strlen($en[5]) / 512));
+            $sectors .= $pad($en[5], 512);
+        }
+    }
+    $starts[0] = $chain($fat, (int)ceil(strlen($mini) / 512));
+    $sectors .= $pad($mini, 512);
+    $miniFatCount = (int)ceil(count($miniFat) / 128);
+    $miniFatStart = $chain($fat, $miniFatCount);
+    $sectors .= str_pad(pack('V*', ...$miniFat), $miniFatCount * 512, "\xFF");
+
+    $dir = '';
+    foreach ($entries as $i => [$name, $type, $left, $right, $child, $data]) {
+        $size = $i === 0 ? strlen($mini) : strlen($data);
+        $red = $i === 7; // the one entry on the deepest level of its folder
+        $dir .= str_pad($u($name), 64, "\0") . pack('vCC', strlen($name) * 2 + 2, $type, $red ? 0 : 1)
+            . pack('VVV', $left, $right, $child) . str_repeat("\0", 36) . pack('VP', $starts[$i], $size);
+    }
+    $dir .= str_repeat("\0", 68) . pack('VVV', $no, $no, $no) . str_repeat("\0", 48); // unused entry, fills the sector
+    $dirStart = $chain($fat, strlen($dir) / 512);
+    $sectors .= $dir;
+
+    $used = count($fat);
+    $fatCount = 1;
+    while ($fatCount * 128 < $used + $fatCount) $fatCount++;
+    if ($fatCount > 109) throw new RuntimeException('the report is too large');
+    for ($i = 0; $i < $fatCount; $i++) $fat[] = 0xFFFFFFFD;
+    $sectors .= str_pad(pack('V*', ...$fat), $fatCount * 512, "\xFF");
+
+    $header = "\xD0\xCF\x11\xE0\xA1\xB1\x1A\xE1" . str_repeat("\0", 16) . pack('v5', 0x3E, 3, 0xFFFE, 9, 6) . str_repeat("\0", 6)
+        . pack('V9', 0, $fatCount, $dirStart, 0, 4096, $miniFatStart, $miniFatCount, $end, 0)
+        . str_pad(pack('V*', ...range($used, $used + $fatCount - 1)), 436, "\xFF");
+    return $header . $sectors;
 }
 
 /**

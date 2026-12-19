@@ -89,7 +89,7 @@ page_head('System Log & WebDAV', 'activity');
             <?= count($reportFolders) ?> <span style="font-size: 13px; font-weight: normal; color: var(--text-secondary);">Folders (/logs/raporlar/)</span>
         </div>
         <div style="font-size: 12px; color: var(--text-tertiary); margin-top: 4px;">
-            packages with excel + zip + log.txt
+            packages with the encrypted Excel file + log.txt
         </div>
     </div>
 </div>
@@ -128,7 +128,7 @@ page_head('System Log & WebDAV', 'activity');
         <?php else: ?>
             <ul style="font-size: 13px; padding-left: 18px; line-height: 1.8;">
                 <?php foreach ($reportFolders as $rf): ?>
-                    <li><code><?= e($rf) ?></code> (report_encrypted.zip, log.txt)</li>
+                    <li><code><?= e($rf) ?></code> (report_encrypted, log.txt)</li>
                 <?php endforeach ?>
             </ul>
         <?php endif ?>

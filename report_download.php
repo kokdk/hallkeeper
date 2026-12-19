@@ -40,10 +40,12 @@ if (!file_exists($filePath)) {
 audit('report_download', 'reports', ['report_id' => $id, 'file' => $rep['file_name']]);
 
 $roomClean = !empty($rep['room_name']) ? preg_replace('/[^a-zA-Z0-9_\-]/', '_', $rep['room_name']) : 'all_halls';
-$downloadName = "Hall_Report_{$roomClean}_{$rep['date_from']}_{$rep['date_to']}.zip";
+// Reports approved before v32 are encrypted zips
+$isZip = str_ends_with($rep['file_name'], '.zip');
+$downloadName = "Hall_Report_{$roomClean}_{$rep['date_from']}_{$rep['date_to']}." . ($isZip ? 'zip' : 'xlsx');
 
 header('Content-Description: File Transfer');
-header('Content-Type: application/zip');
+header('Content-Type: ' . ($isZip ? 'application/zip' : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'));
 header('Content-Disposition: attachment; filename="' . $downloadName . '"');
 header('Expires: 0');
 header('Cache-Control: must-revalidate, post-check=0, pre-check=0');
