@@ -70,7 +70,7 @@
     --shadow-lg: 0 8px 24px 0 rgba(0,0,0,0.6);
 }
 
-/* ── Akıcı Tema Değişim Efekti (Yalnızca buton tıklandığında aktif olur) ── */
+/* ── Smooth theme change (active only when the button is tapped) ── */
 html.theme-transitioning,
 html.theme-transitioning *,
 html.theme-transitioning *::before,
@@ -79,8 +79,8 @@ html.theme-transitioning *::after {
 }
 
 /* =====================================================
-   APPLE LIQUID GLASS (iOS / macOS) ÖZEL STİLLERİ
-   Buzlu Cam, Akıcı Bulanıklık, Yumuşak Yansıma
+   APPLE LIQUID GLASS (iOS / macOS) STYLES
+   Frosted glass, smooth blur, soft reflection
    ===================================================== */
 [data-os="ios"], [data-os="macos"] {
     --font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", system-ui, sans-serif;
@@ -119,7 +119,7 @@ html.theme-transitioning *::after {
 }
 
 /* =====================================================
-   WINDOWS FLUENT / MICA ÖZEL STİLLERİ
+   WINDOWS FLUENT / MICA STYLES
    ===================================================== */
 [data-os="windows"] {
     --font-family: "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
@@ -139,7 +139,7 @@ html.theme-transitioning *::after {
 }
 
 /* =====================================================
-   Genel Düzen & Tipografi
+   General layout & typography
    ===================================================== */
 * {
     box-sizing: border-box;
@@ -179,7 +179,7 @@ a:hover {
 }
 
 /* =====================================================
-   Üst Navigasyon Çubuğu (Navbar)
+   Top navigation bar (navbar)
    ===================================================== */
 .app-navbar {
     background-color: var(--surface);
@@ -315,7 +315,7 @@ a:hover {
     border: 2px solid var(--surface);
 }
 
-/* Kullanıcı Dropdown */
+/* User dropdown */
 .user-dropdown-wrapper {
     position: relative;
 }
@@ -416,7 +416,7 @@ a:hover {
 }
 
 /* =====================================================
-   Ana İçerik ve Başlıklar
+   Main content and headings
    ===================================================== */
 .main-content {
     flex: 1;
@@ -447,7 +447,7 @@ a:hover {
 }
 
 /* =====================================================
-   Yaklaşan Etkinlikler — Minimal Glassmorphism Banner
+   Upcoming events: minimal glass banner
    ===================================================== */
 .announcement-card {
     background: linear-gradient(135deg, rgba(26,115,232,0.07) 0%, var(--surface) 60%);
@@ -503,7 +503,7 @@ a:hover {
 }
 
 /* =====================================================
-   Sekmeler (Pzt, Sal, Çar... & Bugün)
+   Tabs (Mon, Tue, Wed... & Today)
    ===================================================== */
 .filter-tabs-wrapper {
     display: flex;
@@ -587,7 +587,7 @@ a:hover {
 }
 
 /* =====================================================
-   Program Kartları Izgarası (Schedule Grid)
+   Schedule grid
    ===================================================== */
 .schedule-grid {
     display: grid;
@@ -602,7 +602,7 @@ a:hover {
 }
 
 /* =====================================================
-   Event Card (Ferah, Geniş, Modern Tasarım)
+   Event card (airy, wide, modern)
    ===================================================== */
 .event-card {
     background-color: var(--surface);
@@ -846,7 +846,7 @@ a:hover {
 }
 
 /* =====================================================
-   Formlar & Giriş Alanları
+   Forms & input fields
    ===================================================== */
 .form-group {
     display: flex;
@@ -899,7 +899,7 @@ a:hover {
 }
 
 /* =====================================================
-   Google Tarzı Giriş Sayfası (Login Card)
+   Sign-in page (login card)
    ===================================================== */
 .login-wrapper {
     min-height: 80vh;
@@ -950,7 +950,7 @@ a:hover {
 }
 .card-header-flex {
     display: flex;
-    flex-wrap: wrap; /* dar ekranda başlık ve yan bilgi alt alta iner, taşmaz */
+    flex-wrap: wrap; /* on a narrow screen the title and side info stack and do not overflow */
     align-items: center;
     justify-content: space-between;
     gap: 8px 12px;
@@ -993,7 +993,7 @@ tr:hover td {
 }
 
 /* =====================================================
-   Uyarı Kutuları (Alerts)
+   Alerts
    ===================================================== */
 .alert {
     padding: 12px 16px;
@@ -1021,7 +1021,7 @@ tr:hover td {
 }
 
 /* =====================================================
-   Modallar (Açılır Pencereler)
+   Dialogs (modals)
    ===================================================== */
 .modal-backdrop {
     position: fixed;
@@ -1139,14 +1139,14 @@ tr:hover td {
     padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
 }
 
-/* Dil seçici (alt bilgi ve giriş sayfası) */
+/* Language switch (footer and sign-in page) */
 .lang-switch { white-space: nowrap; margin-left: 6px; }
 .lang-switch a { color: inherit; }
 .lang-switch .lang-active { color: var(--text-primary, inherit); font-weight: 600; }
 .login-lang { text-align: center; margin: 18px 0 0; font-size: 13px; color: var(--text-secondary); }
 
 /* =====================================================
-   Apple Liquid Glass Yüzen Alt Menü (Floating Glass Dock)
+   Floating glass dock (bottom menu)
    ===================================================== */
 .apple-dock-wrapper {
     position: fixed;
@@ -1202,7 +1202,7 @@ tr:hover td {
     transform: scale(0.93);
 }
 
-/* İkon Kutusu: Her ikon için sabit boyutlu yuvarlak alan */
+/* Icon box: a fixed-size round area for each icon */
 .dock-icon-box {
     position: relative;
     width: 44px;
@@ -1218,7 +1218,7 @@ tr:hover td {
     transition: background 0.22s ease, box-shadow 0.22s ease;
 }
 
-/* Aktif sekme: içi koyu kapsül */
+/* Active tab: dark filled capsule */
 .dock-btn.active .dock-icon-box {
     background: rgba(10, 11, 15, 0.85);
     box-shadow:
@@ -1251,7 +1251,7 @@ tr:hover td {
     stroke-width: 2.2;
 }
 
-/* Yeşil bildirim rozeti */
+/* Green notification badge */
 .dock-badge {
     position: absolute;
     top: -3px;
@@ -1321,7 +1321,7 @@ tr:hover td {
 }
 
 /* =====================================================
-   Apple Liquid Glass Arama Çubuğu & Hızlı Etiketler
+   Glass search bar & quick tags
    ===================================================== */
 .apple-search-card {
     background: var(--surface);
@@ -1474,7 +1474,7 @@ tr:hover td {
 }
 
 /* =====================================================
-   Salon Doluluk & Müsaitlik Çizelgesi (Room Timeline)
+   Hall timeline: busy & free
    ===================================================== */
 .room-selector-scroll {
     display: flex;
@@ -1672,7 +1672,7 @@ tr:hover td {
 }
 
 /* =====================================================
-   Görsel Sadeleştirme: Kart Rozetleri & Bağlantılar
+   Visual simplification: card badges & links
    ===================================================== */
 .room-pill {
     display: inline-flex;
@@ -1828,7 +1828,7 @@ tr:hover td {
 }
 
 /* =====================================================
-   Geçici Değişiklik, Çoklu Saat Tahsisi & Tüm Salonlar
+   One-day changes, multiple time booking & all halls
    ===================================================== */
 .card-temp-btn {
     display: inline-flex;
@@ -1943,7 +1943,7 @@ tr:hover td {
 
 
 /* =====================================================
-   Haftalık Raporlar
+   Weekly reports
    ===================================================== */
 .wr-upload, .wr-filter { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
 .wr-field { display: flex; flex-direction: column; min-width: 150px; }
@@ -1976,8 +1976,8 @@ tr:hover td {
 }
 
 /* =====================================================
-   v6 Yeni Tasarım — sade, modern, tek görünüm
-   Bu blok yukarıdaki renk/köşe/gölge ayarlarının üzerine yazar.
+   v6 new design: plain, modern, one look
+   This block overrides the colour/corner/shadow settings above.
    ===================================================== */
 :root, [data-os] {
     --font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
@@ -2042,7 +2042,7 @@ tr:hover td {
 
 body, [data-os] body { background: var(--bg); font-size: 15px; letter-spacing: -0.006em; }
 
-/* İşletim sistemine göre değişen cam efektlerini tek görünüme çek */
+/* Bring the glass effects that differ by operating system to one look */
 [data-os] .card, [data-os] .event-card, [data-os] .modal-box,
 [data-os] .announcement-box, [data-os] .login-card {
     background: var(--surface);
@@ -2053,7 +2053,7 @@ body, [data-os] body { background: var(--bg); font-size: 15px; letter-spacing: -
     box-shadow: var(--shadow-sm);
 }
 
-/* ── Üst çubuk ── */
+/* ── Top bar ── */
 .app-navbar, [data-os] .app-navbar {
     background: var(--surface-glass);
     backdrop-filter: saturate(180%) blur(16px);
@@ -2078,7 +2078,7 @@ body, [data-os] body { background: var(--bg); font-size: 15px; letter-spacing: -
 .nav-link:hover { background: var(--surface-variant); color: var(--text-primary); text-decoration: none; }
 .nav-link.active { background: var(--primary-container); color: var(--on-primary-container); font-weight: 600; }
 
-/* Tema düğmesi: güneş / ay simgesi */
+/* Theme button: sun / moon icon */
 .theme-toggle-btn {
     width: 40px; height: 40px; padding: 0; border-radius: 12px;
     display: inline-grid; place-items: center;
@@ -2092,7 +2092,7 @@ body, [data-os] body { background: var(--bg); font-size: 15px; letter-spacing: -
 [data-theme="dark"] .theme-toggle-btn .icon-moon { display: block; }
 .notif-bell-btn { border-radius: 12px; }
 
-/* ── Düğmeler ── */
+/* ── Buttons ── */
 .btn { border-radius: 10px; font-weight: 600; box-shadow: none; }
 .btn-primary, .btn-google {
     background: var(--primary); border-color: var(--primary); color: #fff !important;
@@ -2104,7 +2104,7 @@ body, [data-os] body { background: var(--bg); font-size: 15px; letter-spacing: -
 }
 [data-theme="dark"] .btn-today { color: #0c0e14 !important; }
 
-/* ── Sayfa başlıkları ── */
+/* ── Page headings ── */
 .page-title { font-size: 28px; font-weight: 700; letter-spacing: -0.03em; }
 .page-subtitle { font-size: 14.5px; }
 
@@ -2115,14 +2115,14 @@ body, [data-os] body { background: var(--bg); font-size: 15px; letter-spacing: -
 .room-tag { border-radius: 8px; font-weight: 600; }
 .card-title { letter-spacing: -0.015em; }
 
-/* Duyuru şeridi */
+/* Announcement strip */
 .announcement-card, [data-theme="dark"] .announcement-card {
     background: var(--surface); border: 1px solid var(--border);
     border-left: 4px solid var(--primary); border-radius: var(--radius-lg);
 }
 .announcement-cell { background: var(--surface-variant); border: none; border-radius: 12px; }
 
-/* Gün sekmeleri: tek parça, kayan seçici */
+/* Day tabs: one piece, sliding selector */
 .weekday-tabs {
     gap: 4px; padding: 4px; background: var(--surface-variant);
     border: 1px solid var(--border); border-radius: 14px;
@@ -2137,7 +2137,7 @@ body, [data-os] body { background: var(--bg); font-size: 15px; letter-spacing: -
     box-shadow: var(--shadow-sm), 0 0 0 1px var(--border);
 }
 
-/* Arama kutusu */
+/* Search box */
 .apple-search-card { border-radius: var(--radius-lg); box-shadow: var(--shadow-sm); }
 
 /* Formlar */
@@ -2155,15 +2155,15 @@ body, [data-os] body { background: var(--bg); font-size: 15px; letter-spacing: -
 th { background: transparent; font-size: 11.5px; letter-spacing: 0.06em; color: var(--text-tertiary); }
 td { border-bottom-color: var(--border-light); }
 
-/* Giriş sayfası */
+/* Sign-in page */
 .login-card { box-shadow: var(--shadow-md); }
 
-/* Alt menü (telefon): yapı aynı, renkler yeni temaya uyumlu */
+/* Bottom menu (phone): same structure, colours match the new theme */
 .dock-btn.active .dock-icon-box { background: var(--primary); }
 [data-theme="dark"] .dock-btn.active .dock-icon-box { background: #6366f1; }
 .dock-btn.active .dock-svg { color: #fff; }
 
-/* Yalnız masaüstünde görünen menü bağlantıları */
+/* Menu links shown on desktop only */
 .nav-desktop { display: none !important; }
 
 /* ── Telefon / tablet ── */
@@ -2174,7 +2174,7 @@ td { border-bottom-color: var(--border-light); }
     .page-title { font-size: 24px; }
 }
 
-/* ── Masaüstü: geniş ekranı kullan, alt menü yerine üst menü ── */
+/* ── Desktop: use the wide screen, top menu instead of bottom menu ── */
 @media (min-width: 1024px) {
     .container, .nav-inner { max-width: 1280px; padding-left: 32px; padding-right: 32px; }
     .nav-desktop { display: inline-flex !important; }
@@ -2190,7 +2190,7 @@ td { border-bottom-color: var(--border-light); }
     .container, .nav-inner { max-width: 1360px; }
 }
 
-/* ── Program & Etkinlik Yönetimi (schedule_edit.php) ── */
+/* ── Schedule & event management (schedule_edit.php) ── */
 .se-filter { margin-bottom: 16px; }
 .se-filter-form { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 .se-filter-room { flex: 1; min-width: 200px; }
@@ -2213,7 +2213,7 @@ td { border-bottom-color: var(--border-light); }
 }
 .se-table td[data-label="Program"] strong { font-size: 14.5px; }
 
-/* Telefonda tablo yerine kart görünümü */
+/* Cards instead of a table on phones */
 @media (max-width: 767px) {
     .se-filter-kind { width: 100%; }
     .se-table thead { display: none; }
@@ -2229,11 +2229,11 @@ td { border-bottom-color: var(--border-light); }
     .se-table td.se-actions .btn { min-height: 40px; padding: 8px 16px; }
 }
 
-/* Yetkiler sayfası anahtarı */
+/* Switch on the Permissions page */
 .perm-switch { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font-size: 13.5px; color: var(--text-secondary); }
 .perm-switch input { width: 18px; height: 18px; accent-color: var(--primary); }
 
-/* ── v6: Derslik notları ve zimmet ── */
+/* ── v6: Room notes and inventory ── */
 .z-note-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 16px;border-bottom:1px solid var(--border-light)}
 .z-note-row .form-control{flex:1 1 220px;min-width:0}
 .z-note-row select.form-control{flex:0 1 160px}
@@ -2247,7 +2247,7 @@ td { border-bottom-color: var(--border-light); }
 .room-info-panel{display:grid;gap:8px;margin:0 0 16px;padding:14px 16px}
 .room-info-panel ul{margin:0;padding-left:18px}
 .room-info-panel .z-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
-/* Hoca adı: başlığın altında soluk */
+/* Teacher's name: muted, under the title */
 .card-instructor-sub{display:block;margin:-2px 0 6px;font-size:13px;color:var(--text-tertiary,var(--text-secondary));text-decoration:none}
 .card-instructor-sub:hover{text-decoration:underline}
 /* Yetki tablosu */
@@ -2259,7 +2259,7 @@ td { border-bottom-color: var(--border-light); }
 .perm-table .perm-user .z-meta{display:block;font-weight:400}
 .perm-table input[type=checkbox]{width:20px;height:20px;accent-color:var(--primary,#4f46e5);cursor:pointer}
 
-/* ── v6: Alt bar açık gri, yarı saydam ve bulanık ── */
+/* ── v6: Bottom bar light grey, half transparent and blurred ── */
 .apple-dock {
     background: rgba(236, 238, 243, 0.5);
     -webkit-backdrop-filter: blur(18px) saturate(180%);
@@ -2283,21 +2283,21 @@ td { border-bottom-color: var(--border-light); }
 [data-theme="dark"] .dock-btn:hover .dock-svg { stroke: #fff; }
 [data-theme="dark"] .dock-btn:hover .dock-text, [data-theme="dark"] .dock-btn.active .dock-text { color: #fff; }
 [data-theme="dark"] .dock-badge, [data-theme="dark"] .dock-dot-online { border-color: rgba(92, 96, 110, 0.9); }
-/* Seçili sekme renkli kapsülde beyaz kalsın */
+/* The chosen tab stays white in its coloured capsule */
 .dock-btn.active .dock-svg, .dock-btn.active:hover .dock-svg { stroke: #fff; }
-/* Blur desteklemeyen tarayıcıda okunabilirlik için daha dolu zemin */
+/* A more solid background for readability in browsers without blur */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
     .apple-dock { background: rgba(236, 238, 243, 0.92); }
     [data-theme="dark"] .apple-dock { background: rgba(70, 73, 84, 0.92); }
 }
 
-/* ── v6: Yakınlaştırma. Telefonda iki parmakla yakınlaştırma açık; iOS'un alana dokununca
-   kendiliğinden büyütmemesi için giriş alanları 16px ── */
+/* ── v6: Zoom. Pinch zoom is on for phones; input fields are 16px so that iOS
+   does not zoom in by itself when a field is tapped ── */
 @media (max-width: 767px) {
     input, select, textarea, .form-control, .form-input { font-size: 16px !important; }
 }
 
-/* ── v6: Kısa özet şeridi ── */
+/* ── v6: Short summary strip ── */
 .sum-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:12px;margin:0 0 18px}
 .sum-card{display:flex;flex-direction:column;gap:2px;padding:12px 14px;background:var(--bg-card,var(--surface,#fff));border:1px solid var(--border-light);border-radius:12px;color:var(--text-primary);text-decoration:none;min-width:0}
 a.sum-card:hover{border-color:var(--primary,#4f46e5);text-decoration:none}
@@ -2312,7 +2312,7 @@ a.sum-card:hover{border-color:var(--primary,#4f46e5);text-decoration:none}
   .sum-num{font-size:18px}
 }
 
-/* ── Arızalar: Excel ile toplu ekleme ve toplu silme ── */
+/* ── Incidents: bulk add from Excel and bulk delete ── */
 .bulk-box summary { cursor: pointer; font-weight: 600; }
 .bulk-table tr.bulk-bad td { opacity: .65; }
 .bulk-del-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 10px; font-size: 14px; }
@@ -2325,11 +2325,11 @@ a.sum-card:hover{border-color:var(--primary,#4f46e5);text-decoration:none}
 .trash-chips a.active { background: var(--primary); border-color: transparent; color: #fff; }
 .trash-actions { display: flex; gap: 6px; flex-wrap: wrap; }
 
-/* ── Son aramalar ── */
+/* ── Recent searches ── */
 .recent-clear { margin-left: auto; background: none; border: 0; color: var(--text-secondary); font-size: 13px; cursor: pointer; padding: 4px 6px; }
 .quick-tags-container[hidden] { display: none; }
 
-/* Sayfalar arası yumuşak geçiş (destekleyen tarayıcılarda; diğerlerinde normal açılır) */
+/* Soft transition between pages (in browsers that support it; others open normally) */
 @view-transition { navigation: auto; }
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .18s; animation-timing-function: ease-out; }
 .app-navbar { view-transition-name: app-navbar; }
@@ -2341,7 +2341,7 @@ a.sum-card:hover{border-color:var(--primary,#4f46e5);text-decoration:none}
     background: linear-gradient(90deg, var(--success), var(--primary), var(--primary-hover), var(--primary), var(--success)); }
 .is-leaving .page-progress { animation: page-progress 4s cubic-bezier(.1,.8,.2,1) forwards; }
 @keyframes page-progress { 10% { transform: scaleX(.4); } to { transform: scaleX(.92); } }
-/* Yeni sayfa açılınca çizgi kaldığı yerden sonuna kadar gider, sonra söner */
+/* When the new page opens, the line runs to the end from where it stopped, then fades */
 .page-progress.is-arriving { animation: page-progress-end .45s ease-out forwards, page-progress-fade .35s ease-out .5s forwards; }
 @keyframes page-progress-end { from { transform: scaleX(.85); } to { transform: scaleX(1); } }
 @keyframes page-progress-fade { to { opacity: 0; } }
@@ -2357,9 +2357,9 @@ a.sum-card:hover{border-color:var(--primary,#4f46e5);text-decoration:none}
 .wr-export { display: inline-flex; gap: 10px; margin-left: auto; font-size: 13px; }
 @media (max-width: 720px) { .wr-picker { grid-template-columns: 1fr 1fr; } }
 
-/* ── v10: Arızalar — tek satırlık liste (telefonda ekran görüntüsüne 8+ satır sığsın) ve detay sayfası ── */
+/* ── v10: Incidents: one-line list (8+ rows on a phone screen) and detail page ── */
 .inc-list { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; margin-bottom: 8px; }
-.inc-row { display: flex; align-items: stretch; min-height: 44px; } /* kenarlık dahil 44px */
+.inc-row { display: flex; align-items: stretch; min-height: 44px; } /* 44px including the border */
 .inc-row + .inc-row { border-top: 1px solid var(--border-light); }
 .inc-pick { display: flex; align-items: center; justify-content: center; width: 40px; flex: none; cursor: pointer; }
 .inc-link { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; padding: 0 12px; color: var(--text-primary); text-decoration: none; font-size: 15px; }
@@ -2407,7 +2407,7 @@ a.sum-card:hover{border-color:var(--primary,#4f46e5);text-decoration:none}
     .inc-detail-title { font-size: 22px; }
 }
 
-/* Site simgesi 20-G (üst bar + giriş ekranı): yavaş renk kayması, notalar yüzer, parıltılar söner-yanar */
+/* Site icon 20-G (top bar + sign-in page): slow colour shift, the notes float, the sparkles fade in and out */
 .brand-icon { color: #fff; background: linear-gradient(120deg,#3730a3,#4338ca,#4f46e5,#6366f1,#4f46e5,#4338ca); background-size: 400% 400%; animation: bi-tone 9s ease-in-out infinite alternate; }
 [data-theme="dark"] .brand-icon { background-image: linear-gradient(120deg,#6d70f2,#7c80f5,#8b8ff8,#a5a8fb,#8b8ff8,#7c80f5); }
 .brand-icon svg { width: 20px; height: 20px; }
@@ -2426,7 +2426,7 @@ a.sum-card:hover{border-color:var(--primary,#4f46e5);text-decoration:none}
 @keyframes bi-tw { from { opacity: .3; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .brand-icon, .brand-icon * { animation: none !important; } }
 
-/* ── v10b: Arızalar görünüm seçici (Kartlar | Liste) ── */
+/* ── v10b: Incidents view switch (Cards | List) ── */
 .inc-viewbar { display: inline-flex; gap: 2px; padding: 3px; margin: 0 0 12px; background: var(--surface-variant); border: 1px solid var(--border); border-radius: 10px; }
 .inc-viewbar a { display: inline-flex; align-items: center; min-height: 34px; padding: 0 14px; border-radius: 8px; font-size: 13px; font-weight: 600; color: var(--text-secondary); text-decoration: none; }
 .inc-viewbar a:hover { color: var(--text-primary); text-decoration: none; }
@@ -2434,7 +2434,7 @@ a.sum-card:hover{border-color:var(--primary,#4f46e5);text-decoration:none}
 .inc-card-link { color: inherit; text-decoration: none; }
 .inc-card-link:hover { color: var(--primary); text-decoration: underline; }
 
-/* ── v11: Kullanıcılar — sade liste + kullanıcı ayar sayfası (dikey, tikli yetkiler) ── */
+/* ── v11: Users: plain list + user settings page (vertical, ticked permissions) ── */
 .ul-list { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; margin-bottom: 8px; }
 .ul-row { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 14px; color: var(--text-primary); text-decoration: none; }
 .ul-row + .ul-row { border-top: 1px solid var(--border-light); }
@@ -2467,7 +2467,7 @@ a.sum-card:hover{border-color:var(--primary,#4f46e5);text-decoration:none}
 .up-row-sub { display: block; font-size: 12px; color: var(--text-tertiary); }
 .up-val { color: var(--text-secondary); font-size: 14px; overflow-wrap: anywhere; text-align: right; }
 .up-mod.is-hidden-mod .up-row:not(:first-of-type) { opacity: .45; }
-/* Yuvarlak tik: işaretliyken dolu, beyaz ✓ */
+/* Round tick: filled with a white ✓ when checked */
 .up-tick { appearance: none; -webkit-appearance: none; flex: none; width: 26px; height: 26px; margin: 0; border-radius: 50%; border: 2px solid var(--border); background: var(--surface); cursor: pointer; transition: background .15s, border-color .15s; }
 .up-tick:checked { border-color: var(--primary); background: var(--primary) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / 16px no-repeat; }
 .up-tick:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
@@ -2478,7 +2478,7 @@ a.sum-card:hover{border-color:var(--primary,#4f46e5);text-decoration:none}
 @media (min-width: 1024px) { .up-sticky { bottom: 16px; } }
 .up-danger { display: flex; align-items: center; gap: 12px; padding: 12px 16px; margin: 0; }
 @media (max-width: 600px) { .ul-row { min-height: 56px; } }
-/* ── v12: Sürümler ── */
+/* ── v12: Versions ── */
 .vr-item > summary { list-style: none; cursor: pointer; }
 .vr-item > summary::-webkit-details-marker { display: none; }
 .vr-item[open] .ul-chev { transform: rotate(90deg); }
@@ -2489,11 +2489,11 @@ a.sum-card:hover{border-color:var(--primary,#4f46e5);text-decoration:none}
 .vr-files { list-style: none; padding: 0; margin: 0 0 12px; font-size: 13px; color: var(--text-secondary); overflow-wrap: anywhere; }
 .vr-files li { padding: 2px 0; }
 
-/* ── v13b: Kullanıcı menüsü telefonda ekrandan taşmasın; uzunsa kendi içinde kaysın, alt barın üstünde bitsin ── */
+/* ── v13b: The user menu must not run off the phone screen; if long it scrolls inside and ends above the bottom bar ── */
 .user-dropdown-menu { max-height: calc(100vh - 110px); max-height: calc(100dvh - 110px); overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
 @media (max-width: 768px) { .user-dropdown-menu { max-height: calc(100dvh - 230px); } }
 
-/* ── v13: Ana sayfa liste görünümü (Kartlar | Liste) — kart tek satır olur, tıklayınca aynı ayrıntı penceresi açılır ── */
+/* ── v13: Home page list view (Cards | List): a card becomes one line, a tap opens the same detail dialog ── */
 .schedule-grid.sched-list { display: block; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; }
 .sched-list .event-card { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 6px 12px; margin: 0; border: 0; border-radius: 0; box-shadow: none; transform: none; }
 .sched-list .event-card + .event-card { border-top: 1px solid var(--border-light); }
@@ -2506,7 +2506,7 @@ a.sum-card:hover{border-color:var(--primary,#4f46e5);text-decoration:none}
 .sched-list .card-footer-mini, .sched-list .event-card > div[style] { display: none; }
 @media (max-width: 600px) { .sched-list .card-instructor-sub { display: none; } .sched-list .card-top { max-width: 45%; } }
 
-/* Passkey (giriş + profil) */
+/* Passkey (sign-in + profile) */
 [data-passkey][hidden], #pkMsg[hidden] { display: none !important; }
 .pk-login { margin-top: 16px; }
 .pk-login .btn { width: 100%; }
@@ -2524,7 +2524,7 @@ a.sum-card:hover{border-color:var(--primary,#4f46e5);text-decoration:none}
 .pk-add .form-control { flex: 1 1 180px; }
 .pk-card .alert { margin: 12px 0 0; }
 
-/* Sürümler: bekleyen sürüm uyarısı ve yükleme adımları */
+/* Versions: pending version notice and install steps */
 .vr-banner { justify-content: space-between; }
 .vr-step { cursor: default; justify-content: flex-start; }
 .vr-step-icon { width: 1.6em; flex: none; text-align: center; }
@@ -2562,10 +2562,10 @@ a.sum-card:hover{border-color:var(--primary,#4f46e5);text-decoration:none}
 .up-row--tall { padding-top: 10px; padding-bottom: 10px; }
 .up-row--tall .up-row-sub { margin-top: 2px; line-height: 1.4; }
 
-/* "Bugün" sekmesi: .tab-btn'in şeffaf zemini beyaz yazıyı görünmez yapıyordu */
+/* "Today" tab: the transparent background of .tab-btn made the white text invisible */
 .tab-btn.btn-today, .tab-btn.btn-today:hover, .tab-btn.btn-today.active { background: var(--primary); color: #fff !important; }
 [data-theme="dark"] .tab-btn.btn-today { color: #0c0e14 !important; }
 
-/* Menü başlığı (ad + rol) profil sayfasını açar */
+/* The menu header (name + role) opens the profile page */
 .dropdown-header-link { color: inherit; text-decoration: none; border-radius: 8px; align-items: flex-start; }
 .dropdown-header-link:hover, .dropdown-header-link:focus-visible { background-color: var(--surface-variant); }

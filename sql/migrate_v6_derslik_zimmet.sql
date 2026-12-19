@@ -1,5 +1,5 @@
--- v6: Derslik notları ve zimmet (anahtar vb. teslim) kayıtları.
--- Yalnız yeni tablo ekler; mevcut verilere dokunmaz, tekrar çalıştırılabilir.
+-- v6: Room notes and inventory (keys and other hand-over) records.
+-- Only adds new tables; existing data is not touched, safe to run again.
 CREATE TABLE IF NOT EXISTS room_notes (
   id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   room_id TINYINT UNSIGNED NOT NULL,

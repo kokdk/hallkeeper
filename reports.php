@@ -8,7 +8,7 @@ require __DIR__ . '/_private/src/sync_service.php';
 require __DIR__ . '/_private/src/conflicts.php';
 
 secure_start();
-require_login();   // raporlar indirme/dışa aktarma içerir: ziyaretçiye hiç açılmaz
+require_login();   // reports include downloads/exports: never open to visitors
 require_view('reports');
 
 $uid = (int)$_SESSION['uid'];
@@ -16,7 +16,7 @@ $role = $_SESSION['role'] ?? 'editor';
 $isAdmin = ($role === 'admin');
 $canApprove = can('reports', 'edit');
 
-// Bildirimleri okundu yap
+// Mark the notifications as read
 mark_notifications_read($uid, ['report_request', 'report_ready', 'report_rejected']);
 
 $rooms = db()->query("SELECT * FROM rooms ORDER BY sort_no ASC")->fetchAll();
@@ -24,11 +24,11 @@ $success = '';
 $errors = [];
 $action = $_POST['action'] ?? '';
 
-// ── POST İŞLEMLERİ ──
+// ── POST ACTIONS ──
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check();
 
-    // 1. Yeni Rapor Talep Et (Kullanıcı / Editör)
+    // 1. Request a new report (user / editor)
     if ($action === 'request_report') {
         require_can('reports', 'add');
         $room_id   = !empty($_POST['room_id']) ? (int)$_POST['room_id'] : null;
@@ -37,19 +37,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $note      = trim((string)($_POST['note'] ?? ''));
 
         if ($date_from === '' || $date_to === '') {
-            $errors[] = 'Lütfen başlangıç ve bitiş tarihlerini eksiksiz giriniz.';
+            $errors[] = 'Please enter both the start and end dates.';
         } elseif (!valid_date($date_from) || !valid_date($date_to)) {
-            $errors[] = 'Tarihleri geçerli biçimde giriniz.';
+            $errors[] = 'Enter the dates in a valid format.';
         } elseif ($date_from > $date_to) {
-            $errors[] = 'Başlangıç tarihi bitiş tarihinden sonra olamaz.';
+            $errors[] = 'The start date cannot be after the end date.';
         } elseif ((new DateTimeImmutable($date_from))->diff(new DateTimeImmutable($date_to))->days > 366) {
-            $errors[] = 'Rapor aralığı en fazla 1 yıl olabilir.';
+            $errors[] = 'The report range can be at most 1 years.';
         } elseif ($room_id !== null && !room_exists($room_id)) {
-            $errors[] = 'Seçilen salon bulunamadı.';
+            $errors[] = 'The selected hall was not found.';
         } elseif (mb_strlen($note) > 500) {
-            $errors[] = 'Not en fazla 500 karakter olabilir.';
+            $errors[] = 'The note can be at most 500 characters.';
         } else {
-            // Çift tıklamada iki istek aynı anda gelir: kullanıcı başına kilitle, aynı bekleyen talebi ikinci kez açma
+            // A double tap sends two requests at once: lock per user and never open the same pending request twice
             db()->query("SELECT GET_LOCK(CONCAT('report_request_', " . $uid . "), 5)");
             $dupSt = db()->prepare("SELECT id FROM reports WHERE requested_by = ? AND status = 'pending' AND room_id <=> ? AND date_from = ? AND date_to = ? LIMIT 1");
             $dupSt->execute([$uid, $room_id, $date_from, $date_to]);
@@ -57,56 +57,56 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
         if (!$errors && $dupId !== false) {
             db()->query("SELECT RELEASE_LOCK(CONCAT('report_request_', " . $uid . "))");
-            $errors[] = 'Bu salon ve tarih aralığı için bekleyen bir talebiniz zaten var.';
+            $errors[] = 'You already have a pending request for this hall and date range.';
         } elseif (!$errors) {
             $st = db()->prepare("INSERT INTO reports (requested_by, room_id, date_from, date_to, status, note) VALUES (?, ?, ?, ?, 'pending', ?)");
             $st->execute([$uid, $room_id, $date_from, $date_to, $note ?: null]);
             $reportId = (int)db()->lastInsertId();
             db()->query("SELECT RELEASE_LOCK(CONCAT('report_request_', " . $uid . "))");
 
-            $roomName = t('Tüm Salonlar');
+            $roomName = t('All Halls');
             if ($room_id) {
                 foreach ($rooms as $rm) {
                     if ((int)$rm['id'] === $room_id) { $roomName = $rm['name']; break; }
                 }
             }
 
-            // Yöneticilere bildirim gönder
-            $uname = $_SESSION['username'] ?? 'Bir kullanıcı';
-            notify_all_admins('report_request', $reportId, "Yeni rapor talebi: {$uname} tarafından «{$roomName}» ({$date_from} — {$date_to}) için talep edildi.");
+            // Notify the admins
+            $uname = $_SESSION['username'] ?? 'A user';
+            notify_all_admins('report_request', $reportId, "New report request: {$uname} asked for «{$roomName}» ({$date_from} — {$date_to}).");
             audit('report_request', 'reports', ['report_id' => $reportId, 'room' => $roomName, 'from' => $date_from, 'to' => $date_to]);
 
-            // GeneralLog.txt'ye yaz
-            append_general_log('RAPOR_TALEP', $uname, "Rapor Talep Edildi: «{$roomName}» ({$date_from} — {$date_to})", ['rapor_id' => $reportId]);
+            // Write to GeneralLog.txt
+            append_general_log('REPORT_REQUEST', $uname, "Report requested: «{$roomName}» ({$date_from} — {$date_to})", ['report_id' => $reportId]);
 
-            $success = 'Rapor talebiniz yöneticiye iletildi. Onaylanıp şifrelenene kadar durumu «Üzerinde Çalışılıyor» olarak kalacaktır.';
+            $success = 'Your report request was sent to the administrator. Its status will stay «In Progress» until it is approved and encrypted.';
         }
     }
 
-    // 2. Raporu Onayla, Excel Şifresi Belirle ve WebDAV'a Senkronize Et (Sadece Admin)
+    // 2. Approve the report, set the Excel password and sync to WebDAV (admin only)
     if ($action === 'approve_report' && $canApprove) {
         $reportId = (int)($_POST['report_id'] ?? 0);
         $password = trim((string)($_POST['file_password'] ?? ''));
 
         if ($reportId <= 0) {
-            $errors[] = 'Geçersiz rapor ID.';
+            $errors[] = 'Invalid report ID.';
         } elseif (strlen($password) < 4) {
-            $errors[] = 'Excel dosyasını korumak için en az 4 karakterli bir şifre belirlemelisiniz.';
+            $errors[] = 'You must set a password of at least 4 characters to protect the Excel file.';
         } elseif (strlen($password) > 40) {
-            // Şifrelenmiş hali file_password VARCHAR(100) sütununa sığmalı
-            $errors[] = 'Dosya şifresi en fazla 40 karakter olabilir.';
+            // The encrypted form must fit the file_password VARCHAR(100) column
+            $errors[] = 'The file password can be at most 40 characters.';
         } else {
-            // Rapor detayını çek
+            // Fetch the report details
             $repSt = db()->prepare("SELECT r.*, u.username, u.email FROM reports r JOIN users u ON u.id = r.requested_by WHERE r.id = ?");
             $repSt->execute([$reportId]);
             $rep = $repSt->fetch();
 
             if (!$rep) {
-                $errors[] = 'Rapor bulunamadı.';
+                $errors[] = 'Report not found.';
             } elseif ($rep['status'] !== 'pending') {
-                $errors[] = 'Bu rapor talebi zaten işlenmiş.';
+                $errors[] = 'This report request has already been processed.';
             } else {
-                // 1. Verileri topla: talep edilen tarih aralığındaki her ders/etkinlik günü (geçici değişiklikler dahil)
+                // 1. Collect the data: every class/event day in the requested date range (one-day changes included)
                 $roomSort = [];
                 foreach ($rooms as $rm) $roomSort[(int)$rm['id']] = (int)$rm['sort_no'];
                 $scheduleRows = [];
@@ -116,32 +116,32 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
                 usort($scheduleRows, fn($a, $b) => [$a['date'], $roomSort[(int)$a['room_id']] ?? 0, (string)$a['start_time']] <=> [$b['date'], $roomSort[(int)$b['room_id']] ?? 0, (string)$b['start_time']]);
 
-                // 2. Excel tablosunu hazırla
+                // 2. Prepare the Excel sheet
                 $xlsx = new SimpleXlsx();
                 $headers = [
                     'ID',
-                    'Salon / Derslik',
-                    'Program Türü',
-                    'Tarih',
-                    'Başlangıç Saati',
-                    'Bitiş Saati',
-                    'Ders / Etkinlik Başlığı',
-                    'Eğitmen / Sorumlu',
-                    'Durum',
-                    'Açıklama / Not'
+                    'Hall / Classroom',
+                    'Program Type',
+                    'Date',
+                    'Start Time',
+                    'End Time',
+                    'Class / Event Title',
+                    'Instructor / Person in Charge',
+                    'Status',
+                    'Description / Note'
                 ];
                 $headers = array_map('t', $headers);
 
                 $excelRows = [];
                 foreach ($scheduleRows as $row) {
-                    $kindText = t(($row['kind'] === 'weekly') ? 'Haftalık Düzenli' : 'Özel Etkinlik');
+                    $kindText = t(($row['kind'] === 'weekly') ? 'Regular Weekly' : 'Special Event');
                     $dayOrDate = date('d.m.Y', strtotime($row['date'])) . ' ' . (LONG[(int)date('N', strtotime($row['date']))] ?? '');
 
-                    $statusText = t(($row['status'] === 'verified') ? 'Onaylandı' : (($row['status'] === 'review') ? 'Teyit Bekliyor' : 'İptal'));
+                    $statusText = t(($row['status'] === 'verified') ? 'Approved' : (($row['status'] === 'review') ? 'Awaiting Confirmation' : 'Cancelled'));
                     if (!empty($row['is_cancelled_today'])) {
-                        $statusText = t('Bu gün iptal (%s)', (string)$row['override_reason']);
+                        $statusText = t('Cancelled this day (%s)', (string)$row['override_reason']);
                     } elseif (!empty($row['is_relocated_today'])) {
-                        $statusText .= ' / ' . t('Geçici değişiklik') . (!empty($row['original_room_name']) ? ' ' . t('(asıl salon: %s)', $row['original_room_name']) : '');
+                        $statusText .= ' / ' . t('Temporary change') . (!empty($row['original_room_name']) ? ' ' . t('(main hall: %s)', $row['original_room_name']) : '');
                     }
 
                     $excelRows[] = [
@@ -158,31 +158,31 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     ];
                 }
 
-                $sheetTitle = t('Salon Etkinlik Raporu');
+                $sheetTitle = t('Hall Event Report');
                 $xlsx->addSheet($sheetTitle, $headers, $excelRows);
                 $xlsxBinary = $xlsx->generate();
 
-                // 3. Şifreli ZIP Arşivi Oluştur
+                // 3. Create the encrypted ZIP archive
                 $token = bin2hex(random_bytes(24));
-                $safeRoom = !empty($rep['room_id']) ? 'salon_' . $rep['room_id'] : 'tum_salonlar';
-                $innerExcelName = "etkinlik_raporu_{$safeRoom}_{$rep['date_from']}_{$rep['date_to']}.xlsx";
-                $zipFilename = "rapor_{$token}.zip";
+                $safeRoom = !empty($rep['room_id']) ? 'hall_' . $rep['room_id'] : 'all_halls';
+                $innerExcelName = "event_report_{$safeRoom}_{$rep['date_from']}_{$rep['date_to']}.xlsx";
+                $zipFilename = "report_{$token}.zip";
                 
                 $storageDir = __DIR__ . '/_private/storage/reports/';
                 $destPath = $storageDir . $zipFilename;
 
                 if (create_protected_report_file($xlsxBinary, $innerExcelName, $password, $destPath, $zipError)) {
-                    // Rapor tablosunu güncelle
-                    // Aynı anda iki onay gelirse yalnızca ilki geçerli olur
+                    // Update the report table
+                    // If two approvals arrive at once, only the first one counts
                     $upSt = db()->prepare("UPDATE reports SET status='ready', file_password=?, file_token=?, file_name=?, processed_by=?, processed_at=NOW() WHERE id=? AND status='pending'");
                     $upSt->execute([encrypt_secret($password), $token, $zipFilename, $uid, $reportId]);
                     if ($upSt->rowCount() === 0) {
                         @unlink($destPath);
-                        $errors[] = 'Bu rapor talebi zaten işlenmiş.';
+                        $errors[] = 'This report request has already been processed.';
                     } else {
 
-                    // 4. Klasörleme & WebDAV Senkronizasyonu
-                    $roomLabel = t('Tüm Salonlar');
+                    // 4. Filing & WebDAV sync
+                    $roomLabel = t('All Halls');
                     if (!empty($rep['room_id'])) {
                         foreach ($rooms as $rm) {
                             if ((int)$rm['id'] === (int)$rep['room_id']) { $roomLabel = $rm['name']; break; }
@@ -191,7 +191,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $adminUname = $_SESSION['username'] ?? 'admin';
                     bundle_and_sync_report(
                         $reportId,
-                        $rep['username'] ?? 'Kullanici',
+                        $rep['username'] ?? 'user',
                         $rep['date_from'],
                         $rep['date_to'],
                         $roomLabel,
@@ -201,22 +201,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         $adminUname
                     );
 
-                    // Talep eden kullanıcıya bildirim gönder
-                    add_notification((int)$rep['requested_by'], 'report_ready', $reportId, "«{$innerExcelName}» raporunuz onaylandı ve hazırlandı. Dosya şifresini Raporlar sayfasında görebilirsiniz.");
+                    // Notify the user who requested it
+                    add_notification((int)$rep['requested_by'], 'report_ready', $reportId, "«{$innerExcelName}» was approved and is ready. The file password is on the Reports page.");
                     audit('report_approved', 'reports', ['report_id' => $reportId, 'file' => $zipFilename]);
 
-                    $success = "Rapor başarıyla oluşturuldu, şifrelendi, klasörlendi ve WebDAV servisine aktarıldı.";
+                    $success = "The report was created, encrypted, filed and sent to the WebDAV service successfully.";
                     }
                 } else {
                     error_log('report #' . $reportId . ' file not saved: ' . $zipError);
-                    append_general_log('RAPOR_HATA', $_SESSION['username'] ?? 'admin', "Rapor dosyası kaydedilemedi (#{$reportId})", ['neden' => (string)$zipError]);
-                    $errors[] = 'Rapor dosyası kaydedilirken bir hata oluştu.';
+                    append_general_log('REPORT_ERROR', $_SESSION['username'] ?? 'admin', "The report file could not be saved (#{$reportId})", ['reason' => (string)$zipError]);
+                    $errors[] = 'An error occurred while saving the report file.';
                 }
             }
         }
     }
 
-    // 3. Raporu Reddet (Sadece Admin)
+    // 3. Reject the report (admin only)
     if ($action === 'reject_report' && $canApprove) {
         $reportId = (int)($_POST['report_id'] ?? 0);
         $reason = trim((string)($_POST['admin_note'] ?? ''));
@@ -226,25 +226,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $repSt->execute([$reportId]);
             $rep = $repSt->fetch();
 
-            // Yalnızca bekleyen talep reddedilebilir (hazır raporun durumu bozulmasın)
+            // Only a pending request can be rejected (so a ready report keeps its state)
             $rejSt = db()->prepare("UPDATE reports SET status='rejected', admin_note=?, processed_by=?, processed_at=NOW() WHERE id=? AND status='pending'");
             $rejSt->execute([$reason !== '' ? mb_substr($reason, 0, 500) : null, $uid, $reportId]);
 
             if ($rejSt->rowCount() === 0) {
-                $errors[] = 'Bu rapor talebi zaten işlenmiş veya bulunamadı.';
+                $errors[] = 'This report request has already been processed or was not found.';
             } else {
                 if ($rep) {
-                    add_notification((int)$rep['requested_by'], 'report_rejected', $reportId, "Rapor talebiniz reddedildi." . ($reason ? " Açıklama: {$reason}" : ''));
+                    add_notification((int)$rep['requested_by'], 'report_rejected', $reportId, "Your report request was rejected." . ($reason ? " Description: {$reason}" : ''));
                 }
                 audit('report_rejected', 'reports', ['report_id' => $reportId, 'reason' => $reason]);
-                append_general_log('RAPOR_RED', $_SESSION['username'] ?? 'admin', "Rapor Talebi Reddedildi (#{$reportId})", ['neden' => $reason]);
-                $success = 'Rapor talebi reddedildi.';
+                append_general_log('REPORT_REJECTED', $_SESSION['username'] ?? 'admin', "Report request rejected (#{$reportId})", ['reason' => $reason]);
+                $success = 'Report request rejected.';
             }
         }
     }
 }
 
-// ── Raporları Listele ──
+// ── List the reports ──
 if ($isAdmin || $canApprove) {
     $reports = db()->query("SELECT r.*, u.username AS req_user, rm.name AS room_name, p.username AS proc_user FROM reports r JOIN users u ON u.id = r.requested_by LEFT JOIN rooms rm ON rm.id = r.room_id LEFT JOIN users p ON p.id = r.processed_by ORDER BY r.id DESC")->fetchAll();
 } else {
@@ -256,23 +256,23 @@ if ($isAdmin || $canApprove) {
 $dav = new WebDavClient();
 $davStatus = $dav->isEnabled();
 
-page_head('Raporlar', 'reports');
+page_head('Reports', 'reports');
 ?>
 
 <div class="page-heading">
     <div>
-        <h1 class="page-title">Raporlar &amp; Çıktılar</h1>
-        <div class="page-subtitle">Aylık program dökümleri ve Excel arşivi</div>
+        <h1 class="page-title">Reports &amp; Exports</h1>
+        <div class="page-subtitle">Monthly schedule exports and Excel archive</div>
     </div>
     <div style="display: flex; gap: 8px; flex-wrap: wrap;">
         <?php if (can('logs', 'view')): ?>
             <a class="btn btn-secondary" href="view_logs.php">
-                📜 Günlüğü İncele
+                📜 View Log
             </a>
         <?php endif ?>
         <?php if (can('reports', 'add')): ?>
         <button class="btn btn-primary" type="button" id="openReqModalBtn">
-            + Yeni Rapor Talebi
+            + New Report Request
         </button>
         <?php endif ?>
     </div>
@@ -281,15 +281,15 @@ page_head('Raporlar', 'reports');
 <?php if (can('webdav', 'view')): ?>
     <div class="card" style="padding: 12px 16px; margin-bottom: 20px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; background: var(--surface-variant);">
         <div style="display: flex; align-items: center; gap: 8px; font-size: 13px;">
-            <span>🌐 <strong>WebDAV Senkronizasyon Durumu:</strong></span>
+            <span>🌐 <strong>WebDAV Sync Status:</strong></span>
             <?php if ($davStatus): ?>
-                <span class="chip chip-green chip-sm">Aktif (Otomatik Senkronizasyon Açık)</span>
+                <span class="chip chip-green chip-sm">Active (Automatic Sync On)</span>
             <?php else: ?>
-                <span class="chip chip-yellow chip-sm">Pasif (Dosyalar yerel /logs/ dizininde saklanıyor)</span>
+                <span class="chip chip-yellow chip-sm">Inactive (Files are kept in the local /logs/ folder)</span>
             <?php endif ?>
         </div>
         <span style="font-size: 12px; color: var(--text-tertiary);">
-            Yapılandırma: <code>_private/config.php</code>
+            Configuration: <code>_private/config.php</code>
         </span>
     </div>
 <?php endif ?>
@@ -302,27 +302,27 @@ page_head('Raporlar', 'reports');
     <div class="alert alert-error"><?= e(t($err)) ?></div>
 <?php endforeach ?>
 
-<!-- ── Rapor Listesi ── -->
+<!-- ── Report list ── -->
 <div class="card" style="padding: 0; overflow: hidden;">
     <div class="table-responsive">
         <table>
             <thead>
                 <tr>
                     <th>ID</th>
-                    <th>Talep Eden</th>
-                    <th>Salon</th>
-                    <th>Tarih Aralığı</th>
-                    <th>Durum</th>
-                    <th>Dosya Şifresi</th>
-                    <th>Talep Zamanı</th>
-                    <th style="text-align: right;">İşlemler</th>
+                    <th>Requested by</th>
+                    <th>Hall</th>
+                    <th>Date Range</th>
+                    <th>Status</th>
+                    <th>File Password</th>
+                    <th>Request Time</th>
+                    <th style="text-align: right;">Actions</th>
                 </tr>
             </thead>
             <tbody>
                 <?php if (empty($reports)): ?>
                     <tr>
                         <td colspan="8" style="text-align: center; padding: 36px; color: var(--text-secondary);">
-                            Henüz herhangi bir rapor talebi bulunmamaktadır.
+                            There are no report requests yet.
                         </td>
                     </tr>
                 <?php else: ?>
@@ -330,15 +330,15 @@ page_head('Raporlar', 'reports');
                         <tr>
                             <td>#<?= (int)$rp['id'] ?></td>
                             <td><strong><?= e($rp['req_user']) ?></strong></td>
-                            <td><?= !empty($rp['room_name']) ? e($rp['room_name']) : '<em>Tüm Salonlar</em>' ?></td>
+                            <td><?= !empty($rp['room_name']) ? e($rp['room_name']) : '<em>All Halls</em>' ?></td>
                             <td><?= date('d.m.Y', strtotime($rp['date_from'])) ?> — <?= date('d.m.Y', strtotime($rp['date_to'])) ?></td>
                             <td>
                                 <?php if ($rp['status'] === 'pending'): ?>
-                                    <span class="chip chip-yellow">⏳ Üzerinde Çalışılıyor</span>
+                                    <span class="chip chip-yellow">⏳ In Progress</span>
                                 <?php elseif ($rp['status'] === 'ready'): ?>
-                                    <span class="chip chip-green">✓ İndirilebilir &amp; Arşivlendi</span>
+                                    <span class="chip chip-green">✓ Downloadable &amp; Archived</span>
                                 <?php elseif ($rp['status'] === 'rejected'): ?>
-                                    <span class="chip chip-red">✕ Reddedildi</span>
+                                    <span class="chip chip-red">✕ Rejected</span>
                                 <?php else: ?>
                                     <span class="chip chip-grey"><?= e($rp['status']) ?></span>
                                 <?php endif ?>
@@ -361,31 +361,31 @@ page_head('Raporlar', 'reports');
                             <td style="text-align: right; white-space: nowrap;">
                                 <?php if ($rp['status'] === 'ready' && !empty($rp['file_token']) && ($isAdmin || (int)$rp['requested_by'] === $uid)): ?>
                                     <a class="btn btn-success btn-sm" href="report_download.php?id=<?= (int)$rp['id'] ?>&amp;token=<?= e($rp['file_token']) ?>">
-                                        📥 Excel İndir (.zip)
+                                        📥 Download Excel (.zip)
                                     </a>
                                 <?php elseif ($rp['status'] === 'pending' && $canApprove): ?>
                                     <button 
                                         type="button" 
                                         class="btn btn-primary btn-sm approve-btn"
                                         data-id="<?= (int)$rp['id'] ?>"
-                                        data-title="<?= e((!empty($rp['room_name']) ? $rp['room_name'] : t('Tüm Salonlar')) . ' (' . $rp['date_from'] . ' - ' . $rp['date_to'] . ')') ?>"
+                                        data-title="<?= e((!empty($rp['room_name']) ? $rp['room_name'] : t('All Halls')) . ' (' . $rp['date_from'] . ' - ' . $rp['date_to'] . ')') ?>"
                                     >
-                                        ✓ Onayla &amp; Şifre Belirle
+                                        ✓ Approve &amp; Set Password
                                     </button>
                                     <button 
                                         type="button" 
                                         class="btn btn-danger btn-sm reject-btn"
                                         data-id="<?= (int)$rp['id'] ?>"
                                     >
-                                        Reddet
+                                        Reject
                                     </button>
                                 <?php elseif ($rp['status'] === 'pending'): ?>
                                     <span style="font-size: 12px; color: var(--text-secondary); font-style: italic;">
-                                        Yönetici Onayı Bekleniyor
+                                        Awaiting Administrator Approval
                                     </span>
                                 <?php elseif ($rp['status'] === 'rejected' && !empty($rp['admin_note'])): ?>
                                     <span style="font-size: 12px; color: var(--danger);" title="<?= e($rp['admin_note']) ?>">
-                                        Neden: <?= e(mb_strimwidth($rp['admin_note'], 0, 20, '...')) ?>
+                                        Reason: <?= e(mb_strimwidth($rp['admin_note'], 0, 20, '...')) ?>
                                     </span>
                                 <?php endif ?>
                             </td>
@@ -398,11 +398,11 @@ page_head('Raporlar', 'reports');
 </div>
 
 <?php if (can('reports', 'add')): ?>
-<!-- ── Modal 1: Rapor Talep Formu (Kullanıcı) ── -->
+<!-- ── Dialog 1: Report request form (user) ── -->
 <div class="modal-backdrop" id="reqModal">
     <div class="modal-box">
         <div class="modal-header">
-            <h3 class="modal-title">Yeni Excel Raporu Talep Et</h3>
+            <h3 class="modal-title">Request a New Excel Report</h3>
             <button class="modal-close-btn" type="button" id="closeReqModal">&times;</button>
         </div>
         <form method="post" data-once>
@@ -411,9 +411,9 @@ page_head('Raporlar', 'reports');
 
             <div class="modal-body">
                 <div class="form-group">
-                    <label class="form-label" for="req_room">Salon / Derslik Seçimi *</label>
+                    <label class="form-label" for="req_room">Hall / Classroom Selection *</label>
                     <select class="form-select" id="req_room" name="room_id">
-                        <option value="">Tüm Salonlar ve Derslikler</option>
+                        <option value="">All Halls and Classrooms</option>
                         <?php foreach ($rooms as $rm): ?>
                             <option value="<?= (int)$rm['id'] ?>"><?= e($rm['name']) ?></option>
                         <?php endforeach ?>
@@ -422,24 +422,24 @@ page_head('Raporlar', 'reports');
 
                 <div class="form-row-2 form-row">
                     <div class="form-group">
-                        <label class="form-label" for="req_date_from">Başlangıç Tarihi *</label>
+                        <label class="form-label" for="req_date_from">Start Date *</label>
                         <input type="date" class="form-control" id="req_date_from" name="date_from" value="<?= date('Y-m-01') ?>" required>
                     </div>
                     <div class="form-group">
-                        <label class="form-label" for="req_date_to">Bitiş Tarihi *</label>
+                        <label class="form-label" for="req_date_to">End Date *</label>
                         <input type="date" class="form-control" id="req_date_to" name="date_to" value="<?= date('Y-m-t') ?>" required>
                     </div>
                 </div>
 
                 <div class="form-group">
-                    <label class="form-label" for="req_note">Talep Notu / Gerekçe (İsteğe Bağlı)</label>
-                    <textarea class="form-control" id="req_note" name="note" rows="2" placeholder="Örn: Ay sonu kültür sanat komisyonu toplantısı için döküm."></textarea>
+                    <label class="form-label" for="req_note">Request Note / Reason (Optional)</label>
+                    <textarea class="form-control" id="req_note" name="note" rows="2" placeholder="E.g. Export for the end-of-month arts committee meeting."></textarea>
                 </div>
             </div>
 
             <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" id="btnCancelReq">İptal</button>
-                <button type="submit" class="btn btn-primary">Talebi Gönder</button>
+                <button type="button" class="btn btn-secondary" id="btnCancelReq">Cancel</button>
+                <button type="submit" class="btn btn-primary">Send Request</button>
             </div>
         </form>
     </div>
@@ -448,11 +448,11 @@ page_head('Raporlar', 'reports');
 <?php endif ?>
 
 <?php if ($canApprove): ?>
-<!-- ── Modal 2: Admin Şifre Belirleme & Onay Modalı ── -->
+<!-- ── Dialog 2: Admin sets the password and approves ── -->
 <div class="modal-backdrop" id="approveModal">
     <div class="modal-box">
         <div class="modal-header">
-            <h3 class="modal-title">Raporu Onayla, Şifrele &amp; WebDAV'a Aktar</h3>
+            <h3 class="modal-title">Approve, Encrypt &amp; Send Report to WebDAV</h3>
             <button class="modal-close-btn" type="button" id="closeApproveModal">&times;</button>
         </div>
         <form method="post" data-once>
@@ -462,20 +462,20 @@ page_head('Raporlar', 'reports');
 
             <div class="modal-body">
                 <p style="margin-bottom: 16px; color: var(--text-secondary); font-size: 14px;">
-                    Seçilen rapor: <strong id="approveReportInfo" style="color: var(--text-primary);">-</strong>
+                    Selected report: <strong id="approveReportInfo" style="color: var(--text-primary);">-</strong>
                 </p>
                 <div class="alert alert-info" style="font-size: 13px;">
-                    ℹ️ Belirleyeceğiniz bu şifre doğrudan Excel dosyasının arşivine uygulanır. Rapor ayrıca <code>/logs/raporlar/{kullanici}_{tarih}_{id}/</code> klasörüne log dosyasıyla birlikte kaydedilir ve WebDAV sunucusuna aktarılır.
+                    ℹ️ The password you set is applied directly to the Excel file archive. The report is also saved in the <code>/logs/raporlar/{user}_{date}_{id}/</code> folder together with a log file and sent to the WebDAV server.
                 </div>
 
                 <div class="form-group">
-                    <label class="form-label" for="file_password">Excel Dosyası İçin Şifre * (En az 4 karakter)</label>
+                    <label class="form-label" for="file_password">Password for the Excel File * (At least 4 characters)</label>
                     <input 
                         type="text" 
                         class="form-control" 
                         id="file_password" 
                         name="file_password" 
-                        placeholder="Örn: Salon2026! veya 1234" 
+                        placeholder="E.g. Hall2026! or 1234" 
                         minlength="4" 
                         maxlength="40" 
                         required
@@ -484,18 +484,18 @@ page_head('Raporlar', 'reports');
             </div>
 
             <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" id="btnCancelApprove">İptal</button>
-                <button type="submit" class="btn btn-primary">Şifreyi Kaydet, Raporu Üret &amp; Arşivle</button>
+                <button type="button" class="btn btn-secondary" id="btnCancelApprove">Cancel</button>
+                <button type="submit" class="btn btn-primary">Save Password, Generate &amp; Archive Report</button>
             </div>
         </form>
     </div>
 </div>
 
-<!-- ── Modal 3: Admin Reddetme Modalı ── -->
+<!-- ── Dialog 3: Admin rejects ── -->
 <div class="modal-backdrop" id="rejectModal">
     <div class="modal-box">
         <div class="modal-header">
-            <h3 class="modal-title">Rapor Talebini Reddet</h3>
+            <h3 class="modal-title">Reject Report Request</h3>
             <button class="modal-close-btn" type="button" id="closeRejectModal">&times;</button>
         </div>
         <form method="post" data-once>
@@ -505,14 +505,14 @@ page_head('Raporlar', 'reports');
 
             <div class="modal-body">
                 <div class="form-group">
-                    <label class="form-label" for="reject_note">Reddedilme Nedeni / Açıklama</label>
-                    <textarea class="form-control" id="reject_note" name="admin_note" rows="3" placeholder="Örn: İstenen tarih aralığı uygun değil." required></textarea>
+                    <label class="form-label" for="reject_note">Rejection Reason / Description</label>
+                    <textarea class="form-control" id="reject_note" name="admin_note" rows="3" placeholder="E.g. The requested date range is not available." required></textarea>
                 </div>
             </div>
 
             <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" id="btnCancelReject">İptal</button>
-                <button type="submit" class="btn btn-danger">Talebi Reddet</button>
+                <button type="button" class="btn btn-secondary" id="btnCancelReject">Cancel</button>
+                <button type="submit" class="btn btn-danger">Reject Request</button>
             </div>
         </form>
     </div>
@@ -522,7 +522,7 @@ page_head('Raporlar', 'reports');
 
 <script>
 document.addEventListener('DOMContentLoaded', function () {
-    // 1. Talep Modalı
+    // 1. Request dialog
     const reqModal = document.getElementById('reqModal');
     const openReqBtn = document.getElementById('openReqModalBtn');
     const closeReqBtn = document.getElementById('closeReqModal');
@@ -532,7 +532,7 @@ document.addEventListener('DOMContentLoaded', function () {
     if (closeReqBtn) closeReqBtn.addEventListener('click', function () { reqModal.classList.remove('show'); });
     if (cancelReqBtn) cancelReqBtn.addEventListener('click', function () { reqModal.classList.remove('show'); });
 
-    // 2. Onay Modalı
+    // 2. Approve dialog
     const approveModal = document.getElementById('approveModal');
     const closeApproveBtn = document.getElementById('closeApproveModal');
     const cancelApproveBtn = document.getElementById('btnCancelApprove');
@@ -549,7 +549,7 @@ document.addEventListener('DOMContentLoaded', function () {
     if (closeApproveBtn) closeApproveBtn.addEventListener('click', function () { approveModal.classList.remove('show'); });
     if (cancelApproveBtn) cancelApproveBtn.addEventListener('click', function () { approveModal.classList.remove('show'); });
 
-    // 3. Reddet Modalı
+    // 3. Reject dialog
     const rejectModal = document.getElementById('rejectModal');
     const closeRejectBtn = document.getElementById('closeRejectModal');
     const cancelRejectBtn = document.getElementById('btnCancelReject');

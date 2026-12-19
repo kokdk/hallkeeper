@@ -1,4 +1,4 @@
-// Passkey (WebAuthn) istemcisi: profil sayfasında kayıt, giriş sayfasında giriş (buton + klavye üstü öneri).
+// Passkey (WebAuthn) client: registration on the profile page, sign-in on the sign-in page (button + suggestion above the keyboard).
 (function () {
     if (!window.PublicKeyCredential) return;
     var T = window.T || function (s) { return s; };
@@ -13,11 +13,11 @@
     function show(el, msg) { if (el) { el.textContent = msg; el.hidden = !msg; } }
     function fail(el, e) {
         if (e && (e.name === 'NotAllowedError' || e.name === 'AbortError')) return show(el, '');
-        show(el, e && e.message && !/^\d+$/.test(e.message) ? e.message : T('Passkey işlemi tamamlanamadı.'));
+        show(el, e && e.message && !/^\d+$/.test(e.message) ? e.message : T('The passkey step could not be completed.'));
     }
     document.querySelectorAll('[data-passkey]').forEach(function (el) { el.hidden = false; });
 
-    // ── Kayıt (profil) ──
+    // ── Registration (profile) ──
     var add = document.getElementById('pkAddForm');
     if (add) add.addEventListener('submit', function (ev) {
         ev.preventDefault();
@@ -34,7 +34,7 @@
           .catch(function (e) { fail(msg, e); btn.disabled = false; });
     });
 
-    // ── Giriş ──
+    // ── Sign-in ──
     var btn = document.getElementById('pkLogin');
     if (!btn) return;
     var msg = document.getElementById('pkMsg'), ctl = null;
@@ -55,7 +55,7 @@
           .catch(function (e) { if (my === ctl) fail(msg, e); });
     }
     btn.addEventListener('click', function () { show(msg, ''); signIn(false); });
-    // iPhone/Android: kullanıcı adı kutusuna dokununca klavye üstünde passkey önerisi
+    // iPhone/Android: tapping the username box suggests a passkey above the keyboard
     if (PublicKeyCredential.isConditionalMediationAvailable) {
         PublicKeyCredential.isConditionalMediationAvailable().then(function (ok) { if (ok) signIn(true); });
     }

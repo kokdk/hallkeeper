@@ -1,6 +1,6 @@
--- v8: Silinenler (çöp kutusu)
--- Silinen etkinlik, arıza, derslik notu ve zimmet kayıtları burada saklanır.
--- data: silinen satırın ve bağlı satırlarının (erteleme, fotoğraf kaydı) JSON kopyası.
+-- v8: Deleted items (trash)
+-- Deleted events, incidents, room notes and inventory records are kept here.
+-- data: JSON copy of the deleted row and its linked rows (one-day change, photo record).
 CREATE TABLE IF NOT EXISTS trash (
   id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
   kind ENUM('schedule','incident','room_note','handover') NOT NULL,

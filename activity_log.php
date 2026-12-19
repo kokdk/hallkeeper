@@ -5,29 +5,29 @@ require __DIR__ . '/_private/src/bootstrap.php';
 require __DIR__ . '/_private/src/ui.php';
 
 secure_start();
-// Ziyaretçi dahil yetkisi olmayana sade 404 (giriş sayfasına yönlendirmek sayfanın varlığını belli ederdi)
+// Plain 404 for anyone without permission, visitors included (a redirect to the sign-in page would reveal that the page exists)
 require_can('audit', 'view');
 
-// Aksiyon Türkçe karşılıkları
+// Turkish labels of the actions
 const ACTION_NAMES = [
-    'login_ok'         => '✅ Başarılı Giriş',
-    'login_fail'       => '❌ Başarısız Giriş Denemesi',
-    'login_blocked'    => '⛔ Giriş Engellendi (Hız Sınırı)',
-    'logout'           => '🚪 Çıkış Yapıldı',
-    'schedule_add'     => '➕ Program / Ders Eklendi',
-    'schedule_edit'    => '✏️ Program Güncellendi',
-    'schedule_delete'  => '🗑️ Program Silindi',
-    'user_add'         => '👤 Yeni Kullanıcı Eklendi',
-    'user_edit'        => '🛠️ Kullanıcı Düzenlendi',
-    'user_delete'      => '🚫 Kullanıcı Silindi',
-    'password_changed' => '🔑 Şifre Değiştirildi',
-    'report_request'   => '📑 Rapor Talep Edildi',
-    'report_approved'  => '✓ Rapor Onaylandı & Şifrelendi',
-    'report_rejected'  => '✕ Rapor Reddedildi',
-    'report_download'  => '📥 Rapor İndirildi',
-    'weekly_report_upload'  => '🗓️ Haftalık Rapor Yüklendi',
-    'weekly_report_replace' => '🗓️ Haftalık Rapor Güncellendi',
-    'weekly_report_delete'  => '🗑️ Haftalık Rapor Silindi',
+    'login_ok'         => '✅ Successful Sign-in',
+    'login_fail'       => '❌ Failed Sign-in Attempt',
+    'login_blocked'    => '⛔ Sign-in Blocked (Rate Limit)',
+    'logout'           => '🚪 Signed Out',
+    'schedule_add'     => '➕ Program / Class Added',
+    'schedule_edit'    => '✏️ Program Updated',
+    'schedule_delete'  => '🗑️ Program Deleted',
+    'user_add'         => '👤 New User Added',
+    'user_edit'        => '🛠️ User Edited',
+    'user_delete'      => '🚫 User Deleted',
+    'password_changed' => '🔑 Password Changed',
+    'report_request'   => '📑 Report Requested',
+    'report_approved'  => '✓ Report Approved & Encrypted',
+    'report_rejected'  => '✕ Report Rejected',
+    'report_download'  => '📥 Report Downloaded',
+    'weekly_report_upload'  => '🗓️ Weekly Report Uploaded',
+    'weekly_report_replace' => '🗓️ Weekly Report Updated',
+    'weekly_report_delete'  => '🗑️ Weekly Report Deleted',
 ];
 
 // Filtreler
@@ -37,7 +37,7 @@ $page         = max(1, (int)($_GET['p'] ?? 1));
 $limit        = 50;
 $offset       = ($page - 1) * $limit;
 
-// Kullanıcı listesi (Filtre için)
+// User list (for the filter)
 $allUsers = db()->query("SELECT id, username, email FROM users ORDER BY username ASC")->fetchAll();
 
 $where = "WHERE 1=1";
@@ -51,13 +51,13 @@ if ($filterAction !== '') {
     $params[] = $filterAction;
 }
 
-// Toplam kayıt
+// Total records
 $countSt = db()->prepare("SELECT COUNT(*) FROM audit_log a $where");
 $countSt->execute($params);
 $totalRecords = (int)$countSt->fetchColumn();
 $totalPages = max(1, (int)ceil($totalRecords / $limit));
 
-// Kayıtları çek
+// Fetch the records
 $sql = "SELECT a.*, u.username, u.email FROM audit_log a LEFT JOIN users u ON u.id = a.user_id $where ORDER BY a.id DESC LIMIT ? OFFSET ?";
 $st = db()->prepare($sql);
 foreach ($params as $idx => $val) {
@@ -68,13 +68,13 @@ $st->bindValue(count($params) + 2, $offset, PDO::PARAM_INT);
 $st->execute();
 $logs = $st->fetchAll();
 
-page_head('Denetim Günlüğü', 'activity');
+page_head('Audit Log', 'activity');
 ?>
 
 <div class="page-heading">
     <div>
-        <h1 class="page-title">Denetim Günlüğü</h1>
-        <div class="page-subtitle">Sistem erişim ve güvenlik kayıtları</div>
+        <h1 class="page-title">Audit Log</h1>
+        <div class="page-subtitle">System access and security records</div>
     </div>
 </div>
 
@@ -83,7 +83,7 @@ page_head('Denetim Günlüğü', 'activity');
     <form method="get" style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
         <div style="flex: 1; min-width: 200px;">
             <select class="form-select" name="user_id" onchange="this.form.submit()">
-                <option value="0">Tüm Kullanıcılar</option>
+                <option value="0">All Users</option>
                 <?php foreach ($allUsers as $u): ?>
                     <option value="<?= (int)$u['id'] ?>" <?= ($filterUser === (int)$u['id']) ? 'selected' : '' ?>>
                         <?= e($u['username']) ?> (<?= e($u['email']) ?>)
@@ -94,7 +94,7 @@ page_head('Denetim Günlüğü', 'activity');
 
         <div style="width: 240px;">
             <select class="form-select" name="action_type" onchange="this.form.submit()">
-                <option value="">Tüm İşlem Türleri</option>
+                <option value="">All Action Types</option>
                 <?php foreach (ACTION_NAMES as $actKey => $actName): ?>
                     <option value="<?= e($actKey) ?>" <?= ($filterAction === $actKey) ? 'selected' : '' ?>>
                         <?= e(t($actName)) ?>
@@ -104,41 +104,41 @@ page_head('Denetim Günlüğü', 'activity');
         </div>
 
         <?php if ($filterUser > 0 || $filterAction !== ''): ?>
-            <a class="btn btn-secondary" href="activity_log.php">Filtreyi Sıfırla</a>
+            <a class="btn btn-secondary" href="activity_log.php">Reset Filter</a>
         <?php endif ?>
 
         <div style="margin-left: auto; font-size: 13px; color: var(--text-secondary);">
-            Toplam <strong><?= $totalRecords ?></strong> kayıt bulundu
+            Total <strong><?= $totalRecords ?></strong> records found
         </div>
     </form>
 </div>
 
-<!-- Günlük Tablosu -->
+<!-- Log table -->
 <div class="card" style="padding: 0; overflow: hidden;">
     <div class="table-responsive">
         <table>
             <thead>
                 <tr>
-                    <th>Zaman</th>
-                    <th>Kullanıcı</th>
-                    <th>İşlem</th>
-                    <th>IP Adresi</th>
-                    <th>Cihaz &amp; Model</th>
-                    <th>İşletim Sistemi</th>
-                    <th>Tarayıcı</th>
-                    <th>Detaylar</th>
+                    <th>Date and time</th>
+                    <th>User</th>
+                    <th>Action</th>
+                    <th>IP Address</th>
+                    <th>Device &amp; Model</th>
+                    <th>Operating System</th>
+                    <th>Browser</th>
+                    <th>Details</th>
                 </tr>
             </thead>
             <tbody>
                 <?php if (empty($logs)): ?>
                     <tr>
                         <td colspan="8" style="text-align: center; padding: 36px; color: var(--text-secondary);">
-                            Kayıt bulunamadı.
+                            Record not found.
                         </td>
                     </tr>
                 <?php else: ?>
                     <?php foreach ($logs as $row): 
-                        $ipStr = $row['ip'] ? inet_ntop($row['ip']) : 'Bilinmiyor';
+                        $ipStr = $row['ip'] ? inet_ntop($row['ip']) : 'Unknown';
                         $parsedUa = parse_user_agent($row['user_agent']);
                         $actName = ACTION_NAMES[$row['action']] ?? $row['action'];
                         $detailArr = !empty($row['detail']) ? json_decode($row['detail'], true) : [];
@@ -164,12 +164,12 @@ page_head('Denetim Günlüğü', 'activity');
                                 </code>
                             </td>
                             <td>
-                                <?php if ($parsedUa['device_type'] === 'Telefon'): ?>
-                                    <span class="chip chip-blue chip-sm">📱 Telefon</span>
+                                <?php if ($parsedUa['device_type'] === 'Phone'): ?>
+                                    <span class="chip chip-blue chip-sm">📱 Phone</span>
                                 <?php elseif ($parsedUa['device_type'] === 'Tablet'): ?>
                                     <span class="chip chip-yellow chip-sm">📟 Tablet</span>
                                 <?php else: ?>
-                                    <span class="chip chip-grey chip-sm">💻 Masaüstü</span>
+                                    <span class="chip chip-grey chip-sm">💻 Desktop</span>
                                 <?php endif ?>
                                 <?php if (!empty($parsedUa['model'])): ?>
                                     <div style="font-size: 11px; font-weight: 600; color: var(--text-primary); margin-top: 2px;">

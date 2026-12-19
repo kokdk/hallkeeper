@@ -3,21 +3,37 @@ Options -Indexes
     Require all denied
 </FilesMatch>
 
-# HTTP'den HTTPS'e otomatik yönlendirme & Korumalı dizinler
+# Redirect HTTP to HTTPS & protected folders
 <IfModule mod_rewrite.c>
     RewriteEngine On
     
-    # SSL / HTTPS Yönlendirmesi
+    # SSL / HTTPS redirect
     RewriteCond %{HTTPS} off
     RewriteCond %{HTTP:X-Forwarded-Proto} !https
     RewriteRule ^(.*)$ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
 
-    # Korumalı dizinleri doğrudan web erişimine kapat
+    # Block direct web access to the protected folders
     RewriteRule ^_private(/.*)?$ - [F,L]
     RewriteRule ^sql(/.*)?$ - [F,L]
+
+    # Page names used before v28 (also covers old files left on the server by an update)
+    RewriteCond %{REQUEST_URI} ^(.*/)ariza\.php$
+    RewriteRule ^ %1incident.php [R=302,L]
+    RewriteCond %{REQUEST_URI} ^(.*/)kullanici\.php$
+    RewriteRule ^ %1user.php [R=302,L]
+    RewriteCond %{REQUEST_URI} ^(.*/)silinenler\.php$
+    RewriteRule ^ %1deleted.php [R=302,L]
+    RewriteCond %{REQUEST_URI} ^(.*/)surumler\.php$
+    RewriteRule ^ %1versions.php [R=302,L]
+    RewriteCond %{REQUEST_URI} ^(.*/)yedekler\.php$
+    RewriteRule ^ %1backups.php [R=302,L]
+    RewriteCond %{REQUEST_URI} ^(.*/)yetkiler\.php$
+    RewriteRule ^ %1permissions.php [R=302,L]
+    RewriteCond %{REQUEST_URI} ^(.*/)zimmet\.php$
+    RewriteRule ^ %1inventory.php [R=302,L]
 </IfModule>
 
-# Hız: metin dosyalarını sıkıştır, sürüm numaralı css/js/görselleri tarayıcı önbelleğinde tut
+# Speed: compress text files, let the browser cache versioned css/js/images
 # Install as a phone app (PWA)
 AddType application/manifest+json .webmanifest
 

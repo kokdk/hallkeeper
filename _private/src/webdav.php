@@ -2,9 +2,9 @@
 declare(strict_types=1);
 
 /**
- * Sıfır bağımlılıklı, hafif ve standart uyumlu WebDAV İstemcisi.
- * PHP 8.1 ve cURL tabanlıdır.
- * Ayarları veritabanından (settings tablosu, AES-256 şifreli) çeker.
+ * Lightweight, standards-compliant WebDAV client with no dependencies.
+ * Built on PHP 8.1 and cURL.
+ * Reads its settings from the database (settings table, AES-256 encrypted).
  */
 class WebDavClient
 {
@@ -25,7 +25,7 @@ class WebDavClient
             return;
         }
 
-        // 1. Önce Veritabanından (settings) ayarları çek
+        // 1. First read the settings from the database
         $dbEnabled  = get_setting('webdav_enabled');
         $dbUrl      = get_setting('webdav_url');
         $dbUser     = get_setting('webdav_username');
@@ -39,7 +39,7 @@ class WebDavClient
             $this->password = decrypt_secret($dbEncPass);
             $this->rootDir  = trim($dbRootDir ?? 'logs', '/');
         } else {
-            // 2. Yedek olarak config.php'den çek
+            // 2. Fall back to config.php
             $c = cfg()['webdav'] ?? [];
             $this->enabled  = !empty($c['enabled']);
             $this->baseUrl  = rtrim((string)($c['base_url'] ?? ''), '/') . '/';
@@ -67,7 +67,7 @@ class WebDavClient
     }
 
     /**
-     * Project folder every remote path is placed under, e.g. "Proje Yedekleri/site": logs go to its logs/,
+     * Project folder every remote path is placed under, e.g. "Project Backups/site": logs go to its logs/,
      * backups to its yedekler/. The old default "logs" (or empty) keeps the old layout at the WebDAV root.
      */
     public function projectDir(): string {
@@ -82,7 +82,7 @@ class WebDavClient
     }
 
     /**
-     * Bağlantı ve yetkilendirmeyi test eder ve durumu veritabanına kaydeder
+     * Tests the connection and authorisation and saves the status to the database
      */
     public function testConnection(): array
     {
@@ -90,7 +90,7 @@ class WebDavClient
             $res = [
                 'success' => false,
                 'status'  => 'not_configured',
-                'message' => 'WebDAV bağlantı adresi (URL) henüz tanımlanmamış.',
+                'message' => 'The WebDAV address (URL) is not set yet.',
                 'code'    => 0
             ];
             $this->saveTestStatus($res);
@@ -108,47 +108,47 @@ class WebDavClient
         $error = curl_error($ch);
         curl_close($ch);
 
-        // Başarılı (207 Multi-Status veya 200 OK)
+        // Success (207 Multi-Status or 200 OK)
         if ($code === 207 || ($code >= 200 && $code < 300)) {
             $res = [
                 'success' => true,
                 'status'  => 'connected',
-                'message' => 'Bağlantı Başarılı! WebDAV sunucusuna erişildi ve depolama alanı aktif (HTTP ' . $code . ').',
+                'message' => 'Connection Successful! The WebDAV server was reached and the storage is active (HTTP ' . $code . ').',
                 'code'    => $code
             ];
             $this->saveTestStatus($res);
             return $res;
         }
 
-        // Yetkilendirme hatası (Kullanıcı adı veya şifre yanlış)
+        // Authorisation error (wrong username or password)
         if ($code === 401 || $code === 403) {
             $res = [
                 'success' => false,
                 'status'  => 'auth_failed',
-                'message' => 'Yetkilendirme Hatası: WebDAV şifresi veya kullanıcı adı yanlış (HTTP ' . $code . ').',
+                'message' => 'Authorization Error: wrong WebDAV password or username (HTTP ' . $code . ').',
                 'code'    => $code
             ];
             $this->saveTestStatus($res);
             return $res;
         }
 
-        // Bulunamadı hatası
+        // Not found
         if ($code === 404) {
             $res = [
                 'success' => false,
                 'status'  => 'not_found',
-                'message' => 'WebDAV URL adresi bulunamadı (HTTP 404). Lütfen sunucu yolunu kontrol edin.',
+                'message' => 'The WebDAV URL was not found (HTTP 404). Please check the server path.',
                 'code'    => $code
             ];
             $this->saveTestStatus($res);
             return $res;
         }
 
-        // Genel bağlantı hatası
+        // General connection error
         $res = [
             'success' => false,
             'status'  => 'connection_failed',
-            'message' => 'Bağlantı Hatası: WebDAV sunucusuna ulaşılamadı. ' . ($error ?: 'HTTP ' . $code),
+            'message' => 'Connection Error: Could not reach the WebDAV server. ' . ($error ?: 'HTTP ' . $code),
             'code'    => $code
         ];
         $this->saveTestStatus($res);
@@ -162,7 +162,7 @@ class WebDavClient
     }
 
     /**
-     * Uzak dizin hiyerarşisini oluşturur (MKCOL)
+     * Creates the remote folder hierarchy (MKCOL)
      */
     public function ensureDirectory(string $path): bool
     {
@@ -187,7 +187,7 @@ class WebDavClient
     }
 
     /**
-     * Yerel bir dosyayı WebDAV sunucusuna yükler (PUT)
+     * Uploads a local file to the WebDAV server (PUT)
      */
     public function uploadFile(string $localFilePath, string $remoteRelativePath): bool
     {
@@ -217,7 +217,7 @@ class WebDavClient
     }
 
     /**
-     * Metin veya ikili veriyi doğrudan WebDAV sunucusuna yükler (PUT)
+     * Uploads text or binary data straight to the WebDAV server (PUT)
      */
     public function uploadString(string $content, string $remoteRelativePath): bool
     {
@@ -245,18 +245,18 @@ class WebDavClient
     }
 
     /**
-     * Uzak dosyanın WebDAV sunucusunda mevcut olup olmadığını ve boyutunu kontrol eder (HEAD / PROPFIND)
+     * Checks whether a remote file exists on the WebDAV server and its size (HEAD / PROPFIND)
      * @return array{exists: bool, http_code: int, remote_size: ?int, error: ?string}
      */
     public function checkRemoteFile(string $remoteRelativePath): array
     {
         if (!$this->isEnabled()) {
-            return ['exists' => false, 'http_code' => 0, 'remote_size' => null, 'error' => 'WebDAV aktif değil'];
+            return ['exists' => false, 'http_code' => 0, 'remote_size' => null, 'error' => 'WebDAV is not active'];
         }
 
         $url = $this->url($remoteRelativePath);
 
-        // 1. Önce HEAD isteği dene (hızlı ve hafif)
+        // 1. Try a HEAD request first (fast and light)
         $ch = $this->createCurl($url, 'HEAD');
         curl_setopt($ch, CURLOPT_NOBODY, true);
         curl_setopt($ch, CURLOPT_HEADER, true);
@@ -275,7 +275,7 @@ class WebDavClient
             ];
         }
 
-        // 2. HEAD desteklenmiyorsa veya 405 (Method Not Allowed) dönerse WebDAV PROPFIND sorgula
+        // 2. If HEAD is not supported or returns 405 (Method Not Allowed), ask with WebDAV PROPFIND
         if ($httpCode === 405 || $httpCode === 0 || $httpCode === 400) {
             $ch = $this->createCurl($url, 'PROPFIND');
             curl_setopt($ch, CURLOPT_HTTPHEADER, [
@@ -305,12 +305,12 @@ class WebDavClient
             'exists'      => false,
             'http_code'   => $httpCode,
             'remote_size' => null,
-            'error'       => $error ?: ($httpCode > 0 ? "HTTP {$httpCode}" : 'Bağlantı kurulamadı')
+            'error'       => $error ?: ($httpCode > 0 ? "HTTP {$httpCode}" : 'Could not connect')
         ];
     }
 
     /**
-     * Yerel dosya ile uzak WebDAV sunucusundaki dosyayı bayt boyutuna kadar karşılaştırarak doğrular
+     * Verifies a local file against the one on the remote WebDAV server, down to the size in bytes
      * @return array{verified: bool, status: string, message: string, local_size: int, remote_size: ?int, http_code: int}
      */
     public function verifyFile(string $localFilePath, string $remoteRelativePath): array
@@ -319,7 +319,7 @@ class WebDavClient
             return [
                 'verified'    => false,
                 'status'      => 'local_missing',
-                'message'     => 'Yerel dosya disk üzerinde bulunamadı.',
+                'message'     => 'The local file was not found on disk.',
                 'local_size'  => 0,
                 'remote_size' => null,
                 'http_code'   => 0
@@ -333,19 +333,19 @@ class WebDavClient
             return [
                 'verified'    => false,
                 'status'      => 'not_found',
-                'message'     => 'Dosya uzak WebDAV sunucusunda bulunamadı (HTTP ' . $check['http_code'] . ').',
+                'message'     => 'The file was not found on the remote WebDAV server (HTTP ' . $check['http_code'] . ').',
                 'local_size'  => $localSize,
                 'remote_size' => null,
                 'http_code'   => $check['http_code']
             ];
         }
 
-        // Uzak dosya boyutu tespit edildiyse karşılaştır
+        // Compare if the remote file size is known
         if ($check['remote_size'] !== null && $check['remote_size'] !== $localSize) {
             return [
                 'verified'    => false,
                 'status'      => 'size_mismatch',
-                'message'     => "Boyut uyuşmazlığı tespit edildi (Yerel: {$localSize} B, Uzak: {$check['remote_size']} B).",
+                'message'     => "Size mismatch detected (Local: {$localSize} B, Remote: {$check['remote_size']} B).",
                 'local_size'  => $localSize,
                 'remote_size' => $check['remote_size'],
                 'http_code'   => $check['http_code']
@@ -355,7 +355,7 @@ class WebDavClient
         return [
             'verified'    => true,
             'status'      => 'verified',
-            'message'     => 'Dosya uzak sunucuda mevcut ve boyutu tam eşleşiyor (' . number_format($localSize) . ' Bayt).',
+            'message'     => 'The file exists on the remote server and its size matches exactly (' . number_format($localSize) . ' bytes).',
             'local_size'  => $localSize,
             'remote_size' => $check['remote_size'] ?? $localSize,
             'http_code'   => $check['http_code']
@@ -363,7 +363,7 @@ class WebDavClient
     }
 
     /**
-     * Dosyayı yükler ve hemen ardından sunucuda doğrulamasını (Check & Verify) yapar
+     * Uploads the file and verifies it on the server right away
      * @return array{success: bool, verified: bool, status: string, message: string, local_size: int, remote_size: ?int, http_code: int}
      */
     public function uploadAndVerify(string $localFilePath, string $remoteRelativePath): array
@@ -375,7 +375,7 @@ class WebDavClient
                 'success'     => false,
                 'verified'    => false,
                 'status'      => 'upload_failed',
-                'message'     => 'WebDAV sunucusuna yükleme (PUT) başarısız oldu.',
+                'message'     => 'Upload (PUT) to the WebDAV server failed.',
                 'local_size'  => $localSize,
                 'remote_size' => null,
                 'http_code'   => 0
@@ -461,7 +461,7 @@ class WebDavClient
         curl_setopt($ch, CURLOPT_TIMEOUT, 30);
 
         if (!empty($this->username) || !empty($this->password)) {
-            // BASIC: ANY önce kimliksiz dener, 401 sonrası PUT gövdesini tekrar gönderemez; yükleme sessizce düşer
+            // BASIC: ANY first tries without credentials and cannot resend the PUT body after a 401; the upload fails silently
             curl_setopt($ch, CURLOPT_HTTPAUTH, CURLAUTH_BASIC);
             curl_setopt($ch, CURLOPT_USERPWD, $this->username . ':' . $this->password);
         }

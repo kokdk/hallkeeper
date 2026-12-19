@@ -1,65 +1,70 @@
 <?php
 declare(strict_types=1);
 
-// İki dil: İngilizce (varsayılan) ve Türkçe. Seçim 'lang' çerezinde (1 yıl) tutulur.
-// Kod Türkçe yazılmaya devam eder; İngilizcede çıktı, lang_en.php sözlüğüyle (Türkçe => İngilizce) çevrilir.
-// Kullanıcı verisi (e() ile basılan her şey) işaretlenir ve asla çevrilmez.
+// Two languages: English (default) and Turkish. The choice is kept in the 'lang' cookie (1 year).
+// The code is written in English; for the Turkish option the output is translated with the lang_tr.php dictionary (English => Turkish).
+// User data (everything printed with e()) is marked and never translated.
 
-const I18N_A = "\u{E000}";   // e() çıktısının başı/sonu: kullanıcı verisi işareti (çıktıdan silinir)
+const I18N_A = "\u{E000}";   // start/end of e() output: marks user data (removed from the output)
 const I18N_B = "\u{E001}";
 
 function lang(): string {
     return ($_COOKIE['lang'] ?? '') === 'tr' ? 'tr' : 'en';
 }
 
-/** ?lang=tr|en: çerezi yazar, aynı adrese parametresiz döner (yalnız site içi göreli yol). */
+/** ?lang=tr|en: writes the cookie and returns to the same address without the parameter (relative path on this site only). */
 function i18n_switch(bool $secure): void {
     $v = $_GET['lang'] ?? null;
     if (!in_array($v, ['tr', 'en'], true) || !in_array($_SERVER['REQUEST_METHOD'] ?? 'GET', ['GET', 'HEAD'], true)) return;
     setcookie('lang', $v, ['expires' => time() + 31536000, 'path' => '/', 'secure' => $secure, 'httponly' => true, 'samesite' => 'Lax']);
     $q = $_GET;
     unset($q['lang']);
-    // '//host' veya '\' ile başka siteye gitmesin: yol her zaman tek '/' ile başlar
+    // Never leave for another site through '//host' or '\': the path always starts with a single '/'
     $path = '/' . ltrim((string)parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH), '/\\');
     header('Location: ' . $path . ($q ? '?' . http_build_query($q) : ''), true, 302);
     exit;
 }
 
-/** İngilizcede çıktı çevirmenini başlatır. */
+/** Starts the output translator for Turkish. */
 function i18n_start(): void {
-    if (lang() !== 'en' || !empty($GLOBALS['i18n_on'])) return;
+    if (lang() !== 'tr' || !empty($GLOBALS['i18n_on'])) return;
     $GLOBALS['i18n_on'] = true;
     ob_start('i18n_ob');
 }
 
-/** e() çıktısını kullanıcı verisi olarak işaretler (yalnız çevirmen açıkken). */
+/** Marks e() output as user data (only while the translator is on). */
 function i18n_mark(string $s): string {
     return empty($GLOBALS['i18n_on']) ? $s : I18N_A . str_replace([I18N_A, I18N_B], '', $s) . I18N_B;
 }
 
 function i18n_dict(): array {
     static $d;
-    return $d ??= require __DIR__ . '/lang_en.php';
+    return $d ??= require __DIR__ . '/lang_tr.php';
 }
 
 /**
- * Kod içindeki metni çevirir. $args verilirse $tr sprintf kalıbıdır (%s), yoksa rakamlar kendiliğinden yer tutucudur.
- * Türkçede kalıp aynen (sprintf ile) döner.
+ * Translates a text in the code. With $args, $en is a sprintf pattern (%s); otherwise digits become placeholders by themselves.
+ * In English the pattern is returned as it is (through sprintf). Texts that versions before v28 saved in Turkish are shown in English.
  */
-function t(string $tr, ...$args): string {
-    if ($args) {
-        $f = lang() === 'en' ? (i18n_dict()[$tr] ?? $tr) : $tr;
-        return vsprintf($f, $args);
-    }
-    if (lang() !== 'en') return $tr;
-    return i18n_lookup($tr, false) ?? $tr;
+function t(string $en, ...$args): string {
+    $tr = lang() === 'tr';
+    if ($args) return vsprintf($tr ? (i18n_dict()[$en] ?? $en) : $en, $args);
+    if ($tr) return i18n_lookup($en, false) ?? $en;
+    static $old;
+    if (!preg_match('/[^\x00-\x7F]/', $en)) return $en;   // plain English text: nothing to look up
+    return i18n_lookup($en, false, $old ??= array_flip(i18n_dict())) ?? $en;
+}
+
+/** The Turkish form of an English word, whatever the chosen language (to read files filled in in Turkish). */
+function i18n_tr(string $en): string {
+    return i18n_dict()[$en] ?? $en;
 }
 
 /**
- * Bir metin parçasını (HTML metin düğümü / öznitelik değeri ya da düz metin) sözlükte arar.
- * İşaretli kullanıcı verisi ve rakamlar %s olur, çeviriye aynen geri konur. Bulunamazsa null.
+ * Looks up a piece of text (HTML text node / attribute value or plain text) in the dictionary.
+ * Marked user data and digits become %s and are put back unchanged. Returns null if not found.
  */
-function i18n_lookup(string $s, bool $html): ?string {
+function i18n_lookup(string $s, bool $html, ?array $dict = null): ?string {
     if (!preg_match('/^(\s*)(.*?)(\s*)$/su', $s, $m) || $m[2] === '') return null;
     $key = '';
     $args = [];
@@ -70,21 +75,21 @@ function i18n_lookup(string $s, bool $html): ?string {
             if ($j % 2) { $key .= '%s'; $args[] = $p; } else { $key .= str_replace('%', '%%', $p); }
         }
     }
-    $en = i18n_dict()[$key] ?? null;
-    if ($en === null) {
+    $out = ($dict ?? i18n_dict())[$key] ?? null;
+    if ($out === null) {
         if (($log = getenv('I18N_MISSING_LOG')) && preg_match('/\p{L}{2}/u', $key)) @file_put_contents($log, $key . "\n", FILE_APPEND);
         return null;
     }
-    if ($html) $en = htmlspecialchars($en, ENT_QUOTES, 'UTF-8');
-    try { return $m[1] . vsprintf($en, $args) . $m[3]; } catch (\ValueError $x) { return null; }
+    if ($html) $out = htmlspecialchars($out, ENT_QUOTES, 'UTF-8');
+    try { return $m[1] . vsprintf($out, $args) . $m[3]; } catch (\ValueError $x) { return null; }
 }
 
-/** Çıktı tamponu: HTML'de metin düğümlerini ve okunur öznitelikleri tam eşleşmeyle çevirir, işaretleri siler. */
+/** Output buffer: translates HTML text nodes and readable attributes by exact match and removes the marks. */
 function i18n_ob(string $buf): string {
     $type = '';
     foreach (headers_list() as $h) if (stripos($h, 'content-type:') === 0) $type = strtolower($h);
     if ($type !== '' && !preg_match('#text/(html|plain)#', $type)) {
-        return str_contains($type, 'json') ? i18n_unmark($buf) : $buf;   // ikili dosyalara dokunma
+        return str_contains($type, 'json') ? i18n_unmark($buf) : $buf;   // leave binary files alone
     }
     $out = '';
     $skip = '';
@@ -108,11 +113,11 @@ function i18n_unmark(string $s): string {
     return getenv('I18N_KEEP_MARKS') ? $s : str_replace([I18N_A, I18N_B], '', $s);
 }
 
-/** Etiketteki okunur öznitelikler ve on* içindeki confirm('...') metinleri. Form değerlerine dokunmaz. */
+/** Readable attributes of a tag and the confirm('...') texts in on* handlers. Form values are left alone. */
 function i18n_tag(string $tag): string {
     $tag = preg_replace_callback('/(\s(?:title|placeholder|aria-label|alt|label|data-label|data-msg|data-status|data-kind|data-dates|data-instructor|data-issue)\s*=\s*")([^"]*)"/i',
         fn($m) => $m[1] . (i18n_lookup($m[2], true) ?? $m[2]) . '"', $tag);
-    // adı olmayan gönder düğmesinin değeri sunucuya gitmez, yalnız görünür yazıdır
+    // the value of a submit button without a name is never sent to the server, it is only the visible text
     if (preg_match('/^<input\b/i', $tag) && preg_match('/\stype\s*=\s*"(submit|button)"/i', $tag) && !preg_match('/\sname\s*=/i', $tag)) {
         $tag = preg_replace_callback('/(\svalue\s*=\s*")([^"]*)"/i', fn($m) => $m[1] . (i18n_lookup($m[2], true) ?? $m[2]) . '"', $tag);
     }
@@ -122,7 +127,7 @@ function i18n_tag(string $tag): string {
         $m[2]) . '"', $tag);
 }
 
-/** Alt bilgi ve giriş sayfasındaki dil seçici: "English · Türkçe", etkin olan vurgulu. */
+/** Language switch in the footer and on the sign-in page: "English · Türkçe", the active one highlighted. */
 function lang_switcher(): string {
     $q = $_GET;
     $a = [];
@@ -135,19 +140,24 @@ function lang_switcher(): string {
     return '<span class="lang-switch" aria-label="Language">' . implode(' · ', $a) . '</span>';
 }
 
-// app.js ve sayfa içi betiklerin kullandığı metinler (yalnız bunlar sayfaya gömülür)
+// texts used by app.js and inline scripts (only these are embedded in the page)
 const I18N_JS = [
-    'Etkinlik Detayı', 'Belirtilmedi', 'Belirtilmemiş',
-    'Bu gün için yapılmış geçici değişikliği iptal edip orijinal haftalık programa dönmek istiyor musunuz?',
-    'Seçilen %s arıza Silinenler bölümüne taşınsın mı?', 'Seçilenleri sil',
-    'Yeni Salon Ekle', 'Salonu Düzenle:', '(Zorunlu)', '(İsteğe bağlı)',
-    'Yeni Haftalık Ders / Kurs Ekle', 'Yeni Özel Etkinlik / Salon Tahsisi Ekle', 'Programı Düzenle:',
-    'Passkey işlemi tamamlanamadı.',
+    'Event Details', 'Not specified',
+    'Cancel the temporary change for this day and return to the original weekly schedule?',
+    'Move the %s selected faults to Deleted?', 'Delete selected',
+    'Add New Hall',
+    'Edit Hall:',
+    '(Required)',
+    '(Optional)',
+    'Add New Weekly Class / Course',
+    'Add New Special Event / Hall Booking',
+    'Edit Program:',
+    'The passkey step could not be completed.',
 ];
 
-/** window.I18N ve T(): İngilizcede I18N_JS'in çevirileri, Türkçede boş. */
+/** window.I18N and T(): the I18N_JS translations in Turkish, empty in English. */
 function i18n_js_tag(): string {
     $m = [];
-    if (lang() === 'en') foreach (I18N_JS as $k) $m[$k] = i18n_dict()[$k] ?? $k;
+    if (lang() === 'tr') foreach (I18N_JS as $k) $m[$k] = i18n_dict()[$k] ?? $k;
     return '<script>window.I18N=' . json_encode((object)$m, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) . ';window.T=function(s){return window.I18N[s]||s;};</script>';
 }

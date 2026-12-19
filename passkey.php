@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-// Passkey uç noktası (JSON). Kayıt yalnız girişli kullanıcıya; giriş herkese, hız sınırlı.
+// Passkey endpoint (JSON). Registration only for a signed-in user; sign-in for everyone, rate limited.
 
 require __DIR__ . '/_private/src/bootstrap.php';
 require __DIR__ . '/_private/src/passkey.php';
@@ -15,7 +15,7 @@ function out(array $d, int $code = 200): never {
     exit;
 }
 
-if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST' || !csrf_check(false)) out(['error' => t('Oturum süresi doldu. Sayfayı yenileyip tekrar deneyin.')], 403);
+if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST' || !csrf_check(false)) out(['error' => t('Your session expired. Refresh the page and try again.')], 403);
 $in = json_decode((string)file_get_contents('php://input'), true) ?: [];
 $step = (string)($_GET['step'] ?? '');
 $uid = (int)($_SESSION['uid'] ?? 0);
@@ -59,7 +59,7 @@ try {
             $n->execute([$ip]);
             if ((int)$n->fetchColumn() >= 5) {
                 audit('login_blocked', null, ['method' => 'passkey']);
-                out(['error' => t('Çok fazla deneme yapıldı. 15 dakika sonra tekrar deneyin.')], 429);
+                out(['error' => t('Too many attempts. Please try again in 15 minutes.')], 429);
             }
             try {
                 $chal = pk_take_challenge('get');
@@ -77,7 +77,7 @@ try {
             } catch (PasskeyError $e) {
                 db()->prepare('INSERT INTO login_attempts (ip, email_hash) VALUES (?, ?)')->execute([$ip, $eh]);
                 audit('login_fail', null, ['method' => 'passkey', 'reason' => $e->getMessage()]);
-                out(['error' => t('Passkey doğrulanamadı. Bu passkey bu sitede kayıtlı olmayabilir.')], 400);
+                out(['error' => t('The passkey could not be verified. It may not be registered on this site.')], 400);
             }
             db()->prepare('UPDATE passkeys SET sign_count=?, last_used_at=NOW() WHERE id=?')->execute([$count, $row['pid']]);
             login_session($row, 'passkey');
@@ -86,8 +86,8 @@ try {
     out(['error' => 'step'], 404);
 } catch (PasskeyError $e) {
     audit('passkey_error', null, ['step' => $step, 'reason' => $e->getMessage()]);
-    out(['error' => t('Passkey doğrulanamadı. Lütfen tekrar deneyin.')], 400);
+    out(['error' => t('The passkey could not be verified. Please try again.')], 400);
 } catch (Throwable $e) {
     error_log('passkey: ' . $e->getMessage());
-    out(['error' => t('Bir hata oluştu. Lütfen tekrar deneyin.')], 500);
+    out(['error' => t('Something went wrong. Please try again.')], 500);
 }

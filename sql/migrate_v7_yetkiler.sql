@@ -1,5 +1,5 @@
--- v7: Modül bazlı gizli yetkiler. Yalnız varsayılandan farklı kayıtlar tutulur;
--- satır yoksa bugünkü davranış geçerlidir. Mevcut verilere dokunmaz, tekrar çalıştırılabilir.
+-- v7: Hidden permissions per module. Only records that differ from the default are kept;
+-- without a row the current behaviour applies. Existing data is not touched, safe to run again.
 CREATE TABLE IF NOT EXISTS user_permissions (
   user_id INT UNSIGNED NOT NULL,
   perm VARCHAR(40) NOT NULL,

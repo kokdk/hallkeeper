@@ -4,8 +4,8 @@ declare(strict_types=1);
 require_once __DIR__ . '/webdav.php';
 
 /**
- * Dosya, Rapor ve Görsel Senkronizasyon Servisi
- * Yerel depolama ve WebDAV uzak sunucu entegrasyonunu yönetir.
+ * File, report and photo sync service
+ * Manages local storage and the remote WebDAV server.
  */
 
 function get_logs_dir(): string {
@@ -17,7 +17,7 @@ function get_logs_dir(): string {
 }
 
 /**
- * Ana GeneralLog.txt kütüğüne kayıt ekler ve WebDAV'a senkronize eder
+ * Adds an entry to the main GeneralLog.txt and syncs it to WebDAV
  */
 function append_general_log(string $type, string $username, string $desc, array $details = []): void {
     $logsDir = get_logs_dir();
@@ -26,12 +26,12 @@ function append_general_log(string $type, string $username, string $desc, array 
     $now = date('Y-m-d H:i:s');
     $ip = client_ip();
     $detStr = !empty($details) ? ' | ' . json_encode($details, JSON_UNESCAPED_UNICODE) : '';
-    $line = "[{$now}] [{$type}] | Kullanıcı: {$username} | {$desc} | IP: {$ip}{$detStr}" . PHP_EOL;
+    $line = "[{$now}] [{$type}] | User: {$username} | {$desc} | IP: {$ip}{$detStr}" . PHP_EOL;
 
-    // 1. Yerel kütüğe ekle
+    // 1. Add to the local log
     file_put_contents($logFile, $line, FILE_APPEND | LOCK_EX);
 
-    // 2. WebDAV uzak sunucuya aktar
+    // 2. Send to the remote WebDAV server
     $dav = new WebDavClient();
     if ($dav->isEnabled()) {
         try {
@@ -41,10 +41,10 @@ function append_general_log(string $type, string $username, string $desc, array 
 }
 
 /**
- * Excel Raporunu ve Rapor Günlüğünü Klasörleyip WebDAV'a Aktarır
+ * Files the Excel report and the report log into a folder and sends them to WebDAV
  * Format:
- * /logs/raporlar/{kullanici}_{tarih}_{raporId}/
- *   - rapor_sifreli.zip
+ * /logs/raporlar/{user}_{date}_{reportId}/
+ *   - report_encrypted.zip
  *   - log.txt
  */
 function bundle_and_sync_report(
@@ -67,34 +67,34 @@ function bundle_and_sync_report(
         mkdir($reportsDir, 0755, true);
     }
 
-    // 1. log.txt oluştur
+    // 1. create log.txt
     $now = date('Y-m-d H:i:s');
     $ip = client_ip();
     $ua = parse_user_agent($_SERVER['HTTP_USER_AGENT'] ?? '');
     
     $logContent = "=====================================================" . PHP_EOL;
-    $logContent .= "SALON ETKİNLİK RAPORU DÖKÜM GÜNLÜĞÜ" . PHP_EOL;
+    $logContent .= "HALL EVENT REPORT EXPORT LOG" . PHP_EOL;
     $logContent .= "=====================================================" . PHP_EOL;
-    $logContent .= "Rapor Kayıt No    : #{$reportId}" . PHP_EOL;
-    $logContent .= "Talep Eden        : {$reqUsername}" . PHP_EOL;
-    $logContent .= "Onaylayan Yönetici: {$adminUsername}" . PHP_EOL;
-    $logContent .= "Oluşturulma Tarihi: {$now}" . PHP_EOL;
-    $logContent .= "Seçilen Kapsam    : {$roomName}" . PHP_EOL;
-    $logContent .= "Tarih Aralığı     : {$dateFrom} — {$dateTo}" . PHP_EOL;
-    $logContent .= "IP Adresi         : {$ip}" . PHP_EOL;
-    $logContent .= "İşletim Sistemi   : {$ua['os']} ({$ua['device_type']})" . PHP_EOL;
-    $logContent .= "Tarayıcı          : {$ua['browser']}" . PHP_EOL;
+    $logContent .= "Report No         : #{$reportId}" . PHP_EOL;
+    $logContent .= "Requested by      : {$reqUsername}" . PHP_EOL;
+    $logContent .= "Approved by       : {$adminUsername}" . PHP_EOL;
+    $logContent .= "Created at        : {$now}" . PHP_EOL;
+    $logContent .= "Scope             : {$roomName}" . PHP_EOL;
+    $logContent .= "Date range        : {$dateFrom} — {$dateTo}" . PHP_EOL;
+    $logContent .= "IP address        : {$ip}" . PHP_EOL;
+    $logContent .= "Operating system  : {$ua['os']} ({$ua['device_type']})" . PHP_EOL;
+    $logContent .= "Browser           : {$ua['browser']}" . PHP_EOL;
     $logContent .= "=====================================================" . PHP_EOL;
     file_put_contents($reportsDir . 'log.txt', $logContent);
 
-    // 2. Şifresiz Excel kopyası artık saklanmaz (zip şifresini anlamsız kılıyordu); yalnızca şifreli zip arşivlenir
+    // 2. An unencrypted Excel copy is no longer kept (it defeated the zip password); only the encrypted zip is archived
 
-    // 3. Şifreli ZIP'i kopyala
+    // 3. Copy the encrypted ZIP
     if (file_exists($zipPath)) {
-        copy($zipPath, $reportsDir . 'rapor_sifreli.zip');
+        copy($zipPath, $reportsDir . 'report_encrypted.zip');
     }
 
-    // 4. WebDAV Uzak Sunucusuna Klasör ve Dosyaları Gönder ve Doğrula
+    // 4. Send the folder and files to the remote WebDAV server and verify them
     $dav = new WebDavClient();
     $davVerified = false;
     if ($dav->isEnabled()) {
@@ -104,23 +104,23 @@ function bundle_and_sync_report(
             $v1 = $dav->uploadAndVerify($reportsDir . 'log.txt', $remoteFolder . 'log.txt');
             $v2 = ['verified' => true];
             $v3 = ['verified' => true];
-            if (file_exists($reportsDir . 'rapor_sifreli.zip')) {
-                $v3 = $dav->uploadAndVerify($reportsDir . 'rapor_sifreli.zip', $remoteFolder . 'rapor_sifreli.zip');
+            if (file_exists($reportsDir . 'report_encrypted.zip')) {
+                $v3 = $dav->uploadAndVerify($reportsDir . 'report_encrypted.zip', $remoteFolder . 'report_encrypted.zip');
             }
             $davVerified = ($v1['verified'] && $v2['verified'] && $v3['verified']);
         } catch (\Throwable $t) {}
     }
 
-    // 5. GeneralLog.txt'ye işle
+    // 5. Write to GeneralLog.txt
     append_general_log(
-        'RAPOR',
+        'REPORT',
         $reqUsername,
-        "Excel Raporu Üretildi: «{$roomName}» ({$dateFrom} - {$dateTo})",
+        "Excel report created: «{$roomName}» ({$dateFrom} - {$dateTo})",
         [
-            'rapor_id'  => $reportId,
-            'klasor'    => "logs/raporlar/{$folderName}/",
-            'onaylayan' => $adminUsername,
-            'webdav'    => $dav->isEnabled() ? ($davVerified ? 'Yüklendi & Doğrulandı (Tam Eşleşme)' : 'Yüklendi fakat doğrulama uyarısı') : 'Yerel saklandı'
+            'report_id' => $reportId,
+            'folder'    => "logs/raporlar/{$folderName}/",
+            'approved_by' => $adminUsername,
+            'webdav'    => $dav->isEnabled() ? ($davVerified ? 'Uploaded & Verified (Exact Match)' : 'Uploaded but with a verification warning') : 'Stored locally'
         ]
     );
 
@@ -128,15 +128,15 @@ function bundle_and_sync_report(
 }
 
 /**
- * Yüklenen görseller doğrudan WebDAV'a (Proje klasörü/yuklemeler/) gider, sitede tutulmaz.
- * file_path hem uzaktaki yol hem de bekleme yeri: WebDAV'a ulaşılamazsa dosya _private/storage/<file_path>
- * altında bekler, move_pending_uploads() sonra taşır. v20 öncesi görseller (logs/gorseller/...) olduğu gibi kalır.
+ * Uploaded photos go straight to WebDAV (Project folder/yuklemeler/) and are not kept on the site.
+ * file_path is both the remote path and the waiting place: if WebDAV cannot be reached, the file waits under
+ * _private/storage/<file_path> and move_pending_uploads() moves it later. Photos from before v20 (logs/gorseller/...) stay as they are.
  */
 const UPLOAD_PREFIX = 'yuklemeler/';
 
 function storage_dir(): string { return dirname(__DIR__) . '/storage/'; }
 
-/** Dosyayı WebDAV'a koyar; boyutu doğrulanınca yerel kopyayı siler. Başarıda uzak yolu döner. */
+/** Puts the file on WebDAV; deletes the local copy once the size is verified. Returns the remote path on success. */
 function upload_to_dav(WebDavClient $dav, string $relPath): ?string {
     $local = storage_dir() . $relPath;
     try {
@@ -147,7 +147,7 @@ function upload_to_dav(WebDavClient $dav, string $relPath): ?string {
     return $relPath;
 }
 
-/** Bekleyen yüklemeleri WebDAV'a taşır (yeni yüklemede ve 5 dakikalık işte çalışır). */
+/** Moves waiting uploads to WebDAV (runs at a new upload and in the 5-minute job). */
 function move_pending_uploads(int $limit = 20): int {
     $dav = new WebDavClient();
     if (!$dav->isEnabled()) return 0;
@@ -161,7 +161,7 @@ function move_pending_uploads(int $limit = 20): int {
         @rmdir(dirname(storage_dir() . $url)); // only when empty
         $n++;
     }
-    if ($n) append_general_log('GORSEL_TASINDI', 'sistem', "$n bekleyen görsel WebDAV'a taşındı");
+    if ($n) append_general_log('PHOTOS_MOVED', 'system', "$n waiting photos moved to WebDAV");
     return $n;
 }
 
@@ -198,22 +198,22 @@ function save_and_sync_images(string $entityType, int $entityId, string $usernam
         $ext      = strtolower(pathinfo($origName, PATHINFO_EXTENSION));
 
         if (!in_array($ext, $allowedExts, true)) continue;
-        if ($size <= 0 || $size > 10 * 1024 * 1024) continue; // en fazla 10 MB
+        if ($size <= 0 || $size > 10 * 1024 * 1024) continue; // at most 10 MB
 
-        // Uzantıya değil içeriğe bak: gerçekten resim değilse (ör. adı .jpg olan HTML) kabul etme
+        // Check the content, not the extension: reject a file that is not really an image (e.g. HTML named .jpg)
         $imgInfo = @getimagesize($tmpPath);
         $imgMimes = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp', 'image/gif' => 'gif'];
         if ($imgInfo === false || !isset($imgMimes[$imgInfo['mime']])) continue;
         $ext = $imgMimes[$imgInfo['mime']];
 
-        $newFileName = 'gorsel_' . ($i + 1) . '.' . $ext;
+        $newFileName = 'photo_' . ($i + 1) . '.' . $ext;
         $relPath = $relFolder . $newFileName;
 
         if (move_uploaded_file($tmpPath, storage_dir() . $relPath)) {
             $webdavUrl = $davEnabled ? upload_to_dav($dav, $relPath) : null;
             if ($webdavUrl === null) $pending++;
 
-            // DB'ye kaydet
+            // Save to the database
             try {
                 $uid = $_SESSION['uid'] ?? null;
                 $st = db()->prepare("INSERT INTO attachments (entity_type, entity_id, file_name, file_path, webdav_url, file_size, mime_type, uploaded_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?)");
@@ -226,7 +226,7 @@ function save_and_sync_images(string $entityType, int $entityId, string $usernam
                     'url'       => 'image_view.php?id=' . $savedId,
                     'verified'  => $webdavUrl !== null
                 ];
-                $fileNamesList[] = $newFileName . ($webdavUrl !== null ? ' (✓ WebDAV)' : ' (bekliyor)');
+                $fileNamesList[] = $newFileName . ($webdavUrl !== null ? ' (✓ WebDAV)' : ' (waiting)');
             } catch (\Throwable $t) {}
         }
     }
@@ -234,15 +234,15 @@ function save_and_sync_images(string $entityType, int $entityId, string $usernam
 
     if (!empty($saved)) {
         append_general_log(
-            'GORSEL',
+            'PHOTOS',
             $username,
-            "Görseller Yüklendi (Kayıt #{$entityId} - {$entityType})",
+            "Photos uploaded (record #{$entityId} - {$entityType})",
             [
                 'kayit_id'  => $entityId,
-                'tur'       => $entityType,
-                'klasor'    => $relFolder,
-                'dosyalar'  => implode(', ', $fileNamesList),
-                'webdav'    => $pending ? "$pending dosya sitede bekliyor, WebDAV'a sonra taşınacak" : "WebDAV'a yüklendi"
+                'kind'      => $entityType,
+                'folder'    => $relFolder,
+                'files'     => implode(', ', $fileNamesList),
+                'webdav'    => $pending ? "$pending files wait on the site and move to WebDAV later" : "uploaded to WebDAV"
             ]
         );
     }
@@ -251,7 +251,7 @@ function save_and_sync_images(string $entityType, int $entityId, string $usernam
 }
 
 /**
- * Belirli bir kayıt için eklenmiş görselleri getirir
+ * Returns the photos attached to a given record
  */
 function get_entity_attachments(string $entityType, int $entityId): array {
     try {
@@ -264,7 +264,7 @@ function get_entity_attachments(string $entityType, int $entityId): array {
 }
 
 /**
- * Yerel logs/ altındaki senkronize edilecek tüm dosyaların listesini döner
+ * Returns the list of all files under the local logs/ folder that need syncing
  * @return array<int, array{type: string, file_name: string, local_path: string, remote_path: string, local_size: int, modified_at: string}>
  */
 function scan_all_local_sync_files(): array {
@@ -275,7 +275,7 @@ function scan_all_local_sync_files(): array {
     $genLog = $logsDir . 'GeneralLog.txt';
     if (file_exists($genLog)) {
         $list[] = [
-            'type'        => 'Kütük (Log)',
+            'type'        => 'Log',
             'file_name'   => 'GeneralLog.txt',
             'local_path'  => $genLog,
             'remote_path' => 'logs/GeneralLog.txt',
@@ -296,7 +296,7 @@ function scan_all_local_sync_files(): array {
                     $fPath = $rfPath . $f;
                     if (is_file($fPath)) {
                         $list[] = [
-                            'type'        => 'Rapor Arşivi',
+                            'type'        => 'Report Archive',
                             'file_name'   => "raporlar/{$rf}/{$f}",
                             'local_path'  => $fPath,
                             'remote_path' => "logs/raporlar/{$rf}/{$f}",
@@ -309,7 +309,7 @@ function scan_all_local_sync_files(): array {
         }
     }
 
-    // 3. Görseller
+    // 3. Photos
     $gorDir = $logsDir . 'gorseller/';
     if (is_dir($gorDir)) {
         $gFolders = array_diff(scandir($gorDir) ?: [], ['.', '..']);
@@ -321,7 +321,7 @@ function scan_all_local_sync_files(): array {
                     $fPath = $gfPath . $f;
                     if (is_file($fPath)) {
                         $list[] = [
-                            'type'        => 'Arıza Görseli',
+                            'type'        => 'Fault Image',
                             'file_name'   => "gorseller/{$gf}/{$f}",
                             'local_path'  => $fPath,
                             'remote_path' => "logs/gorseller/{$gf}/{$f}",
@@ -338,8 +338,8 @@ function scan_all_local_sync_files(): array {
 }
 
 /**
- * Tüm yerel dosyaları WebDAV uzak sunucuya aktarır ve/veya sunucuda varlık-boyut doğrulamasını yapar.
- * @param bool $uploadFirst true ise önce PUT ile yükler sonra kontrol eder; false ise sadece kontrol (dry-check) yapar.
+ * Sends all local files to the remote WebDAV server and/or verifies that they exist there with the right size.
+ * @param bool $uploadFirst true: upload with PUT first, then check; false: check only (dry-check).
  */
 function perform_full_sync_and_verify(bool $uploadFirst = true): array {
     $dav = new WebDavClient();
@@ -348,7 +348,7 @@ function perform_full_sync_and_verify(bool $uploadFirst = true): array {
             'success'   => false,
             'action'    => $uploadFirst ? 'upload_and_verify' : 'verify_only',
             'timestamp' => date('Y-m-d H:i:s'),
-            'message'   => 'WebDAV sunucu entegrasyonu aktif değil veya bağlantı bilgileri girilmemiş.',
+            'message'   => 'The WebDAV server integration is not active or the connection details are missing.',
             'total'     => 0,
             'verified'  => 0,
             'mismatch'  => 0,
@@ -371,14 +371,14 @@ function perform_full_sync_and_verify(bool $uploadFirst = true): array {
         // GeneralLog changes on every action and its upload after each line is best effort, so a check of
         // the old remote copy says nothing: send the current one first, then check it (also in Dry-Check).
         if ($uploadFirst || $f['file_name'] === 'GeneralLog.txt') {
-            // Klasör yapısını garanti et
+            // Make sure the folder structure exists
             $rDir = dirname($remotePath);
             if ($rDir !== '.' && $rDir !== '') {
                 $dav->ensureDirectory($rDir);
             }
             $res = $dav->uploadAndVerify($localPath, $remotePath);
         } else {
-            // Sadece uzak kontrol
+            // Remote check only
             $res = $dav->verifyFile($localPath, $remotePath);
         }
 
@@ -415,7 +415,7 @@ function perform_full_sync_and_verify(bool $uploadFirst = true): array {
         'items'     => $items
     ];
 
-    // Raporu veritabanına kaydet (sayfa yenilense de korunsun)
+    // Save the report to the database (so it survives a page reload)
     try {
         set_setting('webdav_last_sync_report', json_encode($summary, JSON_UNESCAPED_UNICODE));
         set_setting('webdav_last_sync_at', $summary['timestamp']);

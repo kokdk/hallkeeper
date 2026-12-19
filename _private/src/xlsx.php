@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 /**
- * Sıfır bağımlılıklı, hafif ve standart uyumlu XLSX (Excel) üretici.
+ * Lightweight, standards-compliant XLSX (Excel) writer with no dependencies.
  * PHP 8.1 uyumlu.
  */
 class SimpleXlsx
@@ -10,7 +10,7 @@ class SimpleXlsx
     private array $sheets = [];
 
     /**
-     * Yeni sayfa ekle
+     * Adds a new sheet
      */
     public function addSheet(string $name, array $headers, array $rows): void
     {
@@ -22,14 +22,14 @@ class SimpleXlsx
     }
 
     /**
-     * XLSX binary verisini döndürür
+     * Returns the XLSX binary data
      */
     public function generate(): string
     {
         $tempFile = tempnam(sys_get_temp_dir(), 'xlsx_');
         $zip = new ZipArchive();
         if ($zip->open($tempFile, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
-            throw new RuntimeException("XLSX zip arşivi oluşturulamadı.");
+            throw new RuntimeException("The XLSX zip archive could not be created.");
         }
 
         // Shared strings topla
@@ -89,12 +89,12 @@ class SimpleXlsx
         $wb .= '</workbook>';
         $zip->addFromString('xl/workbook.xml', $wb);
 
-        // 5. xl/styles.xml (Material mavi başlık tasarımı)
+        // 5. xl/styles.xml (Material blue header design)
         $styles = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' . "\n";
         $styles .= '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">';
         $styles .= '<fonts count="2">';
         $styles .= '<font><sz val="11"/><name val="Calibri"/></font>'; // Normal
-        $styles .= '<font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font>'; // Başlık: Kalın Beyaz
+        $styles .= '<font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font>'; // Header: bold white
         $styles .= '</fonts>';
         $styles .= '<fills count="3">';
         $styles .= '<fill><patternFill patternType="none"/></fill>';
@@ -107,8 +107,8 @@ class SimpleXlsx
         $styles .= '</borders>';
         $styles .= '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>';
         $styles .= '<cellXfs count="3">';
-        $styles .= '<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0"/>'; // 0: Normal hücre
-        $styles .= '<xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1"/>'; // 1: Başlık hücresi
+        $styles .= '<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0"/>'; // 0: Normal cell
+        $styles .= '<xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1"/>'; // 1: Header cell
         $styles .= '<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0"/>'; // 2: Alternatif
         $styles .= '</cellXfs>';
         $styles .= '</styleSheet>';
@@ -122,7 +122,7 @@ class SimpleXlsx
             $ws .= '<sheetData>';
 
             $rowIdx = 1;
-            // Başlık satırı
+            // Header row
             if (!empty($sheetData['headers'])) {
                 $ws .= '<row r="' . $rowIdx . '" spans="1:' . count($sheetData['headers']) . '">';
                 $colIdx = 0;
@@ -136,14 +136,14 @@ class SimpleXlsx
                 $rowIdx++;
             }
 
-            // Veri satırları
+            // Data rows
             foreach ($sheetData['rows'] as $row) {
                 $ws .= '<row r="' . $rowIdx . '">';
                 $colIdx = 0;
                 foreach ($row as $val) {
                     $colLetter = self::columnIndexToLetter($colIdx);
                     if ($val === null || $val === '') {
-                        // Boş
+                        // Empty
                     } elseif (is_numeric($val) && !is_string($val)) {
                         $ws .= '<c r="' . $colLetter . $rowIdx . '" s="0"><v>' . $val . '</v></c>';
                     } else {
@@ -191,8 +191,8 @@ class SimpleXlsx
 }
 
 /**
- * Excel içeriğini şifreli ZIP arşivine paketler.
- * Şifre girilmeden arşiv içindeki Excel tablosu açılamaz/çıkartılamaz.
+ * Packs the Excel content into an encrypted ZIP archive.
+ * The Excel file inside cannot be opened or extracted without the password.
  */
 function create_protected_report_file(string $xlsxData, string $innerFilename, string $password, string $destPath, ?string &$error = null): bool
 {
@@ -214,8 +214,8 @@ function create_protected_report_file(string $xlsxData, string $innerFilename, s
 
     $zip->addFromString($innerFilename, $xlsxData);
 
-    // Şifreleme yapılamıyorsa şifresiz dosya üretip "şifreli" demek yerine hata ver.
-    // Sunucudaki libzip AES'i desteklemeyebilir: o zaman klasik ZIP şifresine düş.
+    // If encryption is not possible, fail instead of producing an open file and calling it "encrypted".
+    // The server's libzip may not support AES: fall back to the classic ZIP password.
     if ($password !== '') {
         $encrypted = false;
         foreach (['EM_AES_256', 'EM_TRAD_PKWARE'] as $m) {
@@ -242,29 +242,29 @@ function create_protected_report_file(string $xlsxData, string $innerFilename, s
 }
 
 /**
- * İlk sayfanın satırlarını okur (yalnız metin/sayı; biçim yok). Boş satırlar atlanır.
- * Tarih hücreleri Excel seri sayısı olarak gelir; çeviri çağırana kalır.
- * shortcut: yalnız ilk sayfa ve basit hücreler, formüllerin kayıtlı sonucunu okur.
+ * Reads the rows of the first sheet (text/numbers only, no formatting). Empty rows are skipped.
+ * Date cells arrive as Excel serial numbers; converting them is up to the caller.
+ * shortcut: only the first sheet and simple cells; reads the stored result of formulas.
  */
 function xlsx_read_rows(string $path, int $maxRows = 1000): array
 {
     $zip = new ZipArchive();
-    if ($zip->open($path) !== true) throw new RuntimeException('Dosya açılamadı. Lütfen .xlsx biçiminde kaydedin.');
-    // Sıkıştırma bombasına karşı: açılmış boyut 5 MB'ı geçmesin
+    if ($zip->open($path) !== true) throw new RuntimeException('The file could not be opened. Please save it as .xlsx.');
+    // Against decompression bombs: unpacked size at most 5 MB
     foreach (['xl/sharedStrings.xml', 'xl/worksheets/sheet1.xml'] as $n) {
-        if (($st = $zip->statName($n)) !== false && $st['size'] > 5 * 1024 * 1024) { $zip->close(); throw new RuntimeException('Dosya içeriği çok büyük.'); }
+        if (($st = $zip->statName($n)) !== false && $st['size'] > 5 * 1024 * 1024) { $zip->close(); throw new RuntimeException('The file content is too large.'); }
     }
     $strings = [];
     if (($xml = $zip->getFromName('xl/sharedStrings.xml')) !== false) {
-        if (stripos($xml, '<!DOCTYPE') !== false) throw new RuntimeException('Dosya biçimi desteklenmiyor.'); // XML varlık (entity) saldırılarına karşı
+        if (stripos($xml, '<!DOCTYPE') !== false) throw new RuntimeException('File format not supported.'); // Against XML entity attacks
         foreach ((new SimpleXMLElement($xml, LIBXML_NONET))->si as $si) {
             $strings[] = isset($si->t) ? (string)$si->t : implode('', array_map('strval', $si->xpath('.//*[local-name()="t"]')));
         }
     }
     $sheet = $zip->getFromName('xl/worksheets/sheet1.xml');
     $zip->close();
-    if ($sheet === false) throw new RuntimeException('Dosyada sayfa bulunamadı.');
-    if (stripos($sheet, '<!DOCTYPE') !== false) throw new RuntimeException('Dosya biçimi desteklenmiyor.');
+    if ($sheet === false) throw new RuntimeException('No sheet was found in the file.');
+    if (stripos($sheet, '<!DOCTYPE') !== false) throw new RuntimeException('File format not supported.');
     $rows = [];
     foreach ((new SimpleXMLElement($sheet, LIBXML_NONET))->sheetData->row as $row) {
         $cells = [];
@@ -273,7 +273,7 @@ function xlsx_read_rows(string $path, int $maxRows = 1000): array
             foreach (str_split(preg_replace('/\d+/', '', (string)$c['r'])) as $ch) $col = $col * 26 + ord($ch) - 64;
             $t = (string)$c['t'];
             $v = $t === 's' ? ($strings[(int)$c->v] ?? '') : ($t === 'inlineStr' ? (string)$c->is->t : (string)$c->v);
-            if ($col > 50) continue; // şablon 6 sütun; aşırı sütun adresi bellek şişirmesin
+            if ($col > 50) continue; // the template has 6 columns; an extreme column address must not inflate memory
             $cells[max(0, $col - 1)] = trim($v);
         }
         if (array_filter($cells, 'strlen')) {
@@ -281,7 +281,7 @@ function xlsx_read_rows(string $path, int $maxRows = 1000): array
             foreach ($cells as $i => $v) $out[$i] = $v;
             $rows[] = $out;
         }
-        if (count($rows) > $maxRows) throw new RuntimeException("En fazla $maxRows satır yüklenebilir.");
+        if (count($rows) > $maxRows) throw new RuntimeException("At most $maxRows rows can be uploaded.");
     }
     return $rows;
 }

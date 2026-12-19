@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-// Geriye dönük uyumluluk polyfill'leri (PHP 7.4 - PHP 8.3 uyumlu)
+// Backward compatibility polyfills (PHP 7.4 - PHP 8.3)
 if (!function_exists('str_contains')) {
     function str_contains(string $haystack, string $needle): bool {
         return $needle === '' || strpos($haystack, $needle) !== false;
@@ -18,7 +18,7 @@ if (!function_exists('str_ends_with')) {
     }
 }
 
-// Tüm sayfalar Türkiye saatiyle çalışır (eskiden sadece ui.php yükleyen sayfalarda ayarlıydı)
+// Every page runs on Turkey time (it used to be set only on pages that load ui.php)
 date_default_timezone_set('Europe/Istanbul');
 
 require_once __DIR__ . '/i18n.php';
@@ -70,16 +70,16 @@ function db(): PDO {
                 PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
                 PDO::ATTR_EMULATE_PREPARES   => false,
                 PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-                // MySQL NOW()/CURRENT_TIMESTAMP da Türkiye saatiyle (UTC+3) çalışsın; sunucu saat dilimi farklı olabilir
+                // MySQL NOW()/CURRENT_TIMESTAMP also runs on Turkey time (UTC+3); the server's time zone may differ
                 PDO::MYSQL_ATTR_INIT_COMMAND => "SET sql_mode='STRICT_ALL_TABLES', time_zone='+03:00'",
             ]
         );
         ensure_overrides_table($p);
         return $p;
     } catch (\PDOException $ex) {
-        error_log('DB baglanti hatasi: ' . $ex->getMessage());
+        error_log('DB connection error: ' . $ex->getMessage());
         http_response_code(500);
-        die("<div style='font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;max-width:600px;margin:50px auto;padding:24px;background:#fce8e6;color:#c5221f;border:1px solid #d93025;border-radius:12px;box-shadow:0 4px 12px rgba(0,0,0,0.1);'><h3 style='margin-top:0;'>⚠️ Veritabanı Bağlantı Hatası</h3><p style='color:#333;font-size:14px;'>Veritabanına şu anda bağlanılamıyor. Lütfen daha sonra tekrar deneyin.</p></div>");
+        die("<div style='font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;max-width:600px;margin:50px auto;padding:24px;background:#fce8e6;color:#c5221f;border:1px solid #d93025;border-radius:12px;box-shadow:0 4px 12px rgba(0,0,0,0.1);'><h3 style='margin-top:0;'>⚠️ Database Connection Error</h3><p style='color:#333;font-size:14px;'>Cannot connect to the database right now. Please try again later.</p></div>");
     }
 }
 
@@ -87,11 +87,11 @@ function client_ip(): string {
     return $_SERVER['REMOTE_ADDR'] ?? '0.0.0.0';
 }
 
-/** Boş kurulumdaki başlangıç hesabının kullanıcı adı ve şifresi; ilk girişte değiştirilmesi zorunludur. */
+/** Username and password of the starter account on an empty install; it must be changed at the first sign-in. */
 const STARTER_LOGIN = 'kokdk';
 
 function secure_start(bool $rateLimit = true): void {
-    // Hatalar ekrana değil sunucu hata günlüğüne (error_log) yazılır
+    // Errors go to the server error log (error_log), never to the screen
     ini_set('display_errors', '0');
     ini_set('display_startup_errors', '0');
     ini_set('log_errors', '1');
@@ -108,7 +108,7 @@ function secure_start(bool $rateLimit = true): void {
     header('Cache-Control: no-store');
     i18n_start();
     
-    // SSL / HTTPS Kontrolü ve Otomatik Yönlendirme
+    // SSL / HTTPS check and automatic redirect
     $isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
         || (!empty($_SERVER['HTTP_X_FORWARDED_PROTO']) && $_SERVER['HTTP_X_FORWARDED_PROTO'] === 'https')
         || (!empty($_SERVER['SERVER_PORT']) && (int)$_SERVER['SERVER_PORT'] === 443);
@@ -151,8 +151,8 @@ function secure_start(bool $rateLimit = true): void {
 }
 
 /**
- * Oturumdaki kullanıcıyı her istekte veritabanıyla karşılaştırır:
- * silinen veya pasife alınan kullanıcının oturumu kapanır, rol/kullanıcı adı değişikliği hemen geçerli olur.
+ * Compares the session user with the database on every request:
+ * a deleted or deactivated user is signed out, and a role or username change applies at once.
  */
 function refresh_session_user(): void {
     $u = current_user();
@@ -170,7 +170,7 @@ function refresh_session_user(): void {
 function check_bot_protection(bool $rateLimit = true): void {
     $ua = strtolower($_SERVER['HTTP_USER_AGENT'] ?? '');
     
-    // Bilinen zararlı/kazıyıcı bot kütüphaneleri
+    // Known harmful/scraper bot libraries
     $badAgents = [
         'scrapy', 'python-requests', 'aiohttp', 'libwww-perl', 
         'httpclient', 'wget', 'curl', 'go-http-client', 
@@ -181,11 +181,11 @@ function check_bot_protection(bool $rateLimit = true): void {
         if ($ua !== '' && str_contains($ua, $bad)) {
             http_response_code(403);
             header('Content-Type: text/plain; charset=utf-8');
-            exit('Erişim Reddedildi: Otomatik bot veya kazıyıcı (scraper) erişimi engellenmiştir.');
+            exit('Access Denied: Automated bot or scraper access is blocked.');
         }
     }
 
-    // IP / Oturum Seviyesinde Hız Sınırı (Rate Limit: 5 saniyede max 30 istek)
+    // Rate limit per IP / session (at most 30 requests in 5 seconds)
     if ($rateLimit && session_status() === PHP_SESSION_ACTIVE) {
         $now = time();
         if (!isset($_SESSION['rate_req_window']) || ($now - (int)$_SESSION['rate_req_window']) > 5) {
@@ -196,7 +196,7 @@ function check_bot_protection(bool $rateLimit = true): void {
             if ($_SESSION['rate_req_count'] > 30) {
                 http_response_code(429);
                 header('Retry-After: 10');
-                exit('Çok fazla istek gönderildi. Lütfen birkaç saniye bekleyin.');
+                exit('Too many requests. Please wait a few seconds.');
             }
         }
     }
@@ -227,14 +227,14 @@ function csrf_check(bool $die = true): bool {
     if (!$ok) {
         if ($die) {
             http_response_code(403);
-            exit('Geçersiz veya süresi dolmuş form isteği (CSRF). Lütfen sayfayı yenileyip tekrar deneyin.');
+            exit('Invalid or expired form request (CSRF). Please refresh the page and try again.');
         }
         return false;
     }
     return true;
 }
 
-// ── AES-256 Şifreleme (WebDAV Şifresi vb. için) ──
+// ── AES-256 encryption (WebDAV password and similar) ──
 function encrypt_secret(string $plain): string {
     if ($plain === '') return '';
     $key = hash('sha256', (string)(cfg()['setup_key'] ?? 'salon_secret_salt_2026'), true);
@@ -253,7 +253,7 @@ function decrypt_secret(?string $encrypted): string {
     return (string)(openssl_decrypt($cipher, 'AES-256-CBC', $key, OPENSSL_RAW_DATA, $iv) ?: '');
 }
 
-// ── Veritabanı Ayar Fonksiyonları ──
+// ── Database setting functions ──
 function get_setting(string $key, ?string $default = null): ?string {
     try {
         $st = db()->prepare("SELECT setting_value FROM settings WHERE setting_key = ?");
@@ -287,7 +287,7 @@ function audit(string $action, ?string $target = null, array $detail = []): void
             $ua
         ]);
     } catch (\Throwable $t) {
-        // Log hatası kullanıcı akışını durdurmasın
+        // A logging error must not stop the user
     }
 }
 
@@ -295,7 +295,7 @@ function login(string $identifier, string $pass): bool {
     $ip = inet_pton(client_ip());
     $eh = hash('sha256', mb_strtolower(trim($identifier)));
 
-    // Son 15 dakikada 5'ten fazla başarısız deneme kontrolü
+    // Checks for more than 5 failed attempts in the last 15 minutes
     $n = db()->prepare('SELECT COUNT(*) FROM login_attempts WHERE (ip=? OR email_hash=?) AND created_at > NOW() - INTERVAL 15 MINUTE');
     $n->execute([$ip, $eh]);
     if ((int)$n->fetchColumn() >= 5) {
@@ -303,8 +303,8 @@ function login(string $identifier, string $pass): bool {
         return false;
     }
 
-    // Kullanıcı adı, e-posta veya telefon ile ara
-    // Aynı e-posta/telefon birden fazla hesapta olabilir (eski kayıtlar); hepsi denenir, kullanıcı adı eşleşmesi önce
+    // Look up by username, e-mail or phone
+    // The same e-mail/phone may be on several accounts (old records); all are tried, a username match first
     $st = db()->prepare('SELECT id, username, email, phone, pass_hash, role FROM users WHERE (username=? OR (email IS NOT NULL AND email=?) OR (phone IS NOT NULL AND phone=?)) AND active=1 ORDER BY (username=?) DESC, id ASC');
     $st->execute([$identifier, $identifier, $identifier, $identifier]);
     $candidates = $st->fetchAll();
@@ -319,7 +319,7 @@ function login(string $identifier, string $pass): bool {
         }
     }
     if (!$candidates) {
-        // Zamanlama saldırısını önlemek için sahte hash doğrulaması
+        // Verify a fake hash to prevent timing attacks
         password_verify($pass, '$2y$10$abcdefghijklmnopqrstuuABCDEFGHIJKLMNOPQRSTUVWXYZ012345');
     }
 
@@ -329,18 +329,18 @@ function login(string $identifier, string $pass): bool {
         return false;
     }
 
-    // Başarılı girişten sonra bu kullanıcı adının eski hatalı denemeleri sayılmasın
+    // After a successful sign-in, earlier failed attempts for this username no longer count
     db()->prepare('DELETE FROM login_attempts WHERE email_hash=?')->execute([$eh]);
 
     login_session($u);
-    // Boş kurulumun başlangıç hesabı (kokdk / kokdk): yeni şifre koyana kadar yalnız profil açılır.
+    // Starter account of an empty install (kokdk / kokdk): only the profile opens until a new password is set.
     if (strcasecmp((string)$u['username'], STARTER_LOGIN) === 0 && $pass === STARTER_LOGIN) {
         $_SESSION['must_change_pw'] = 1;
     }
     return true;
 }
 
-/** Oturumu açar (şifre ve passkey girişi ortak). $u: id, username, email, phone, role */
+/** Opens the session (shared by password and passkey sign-in). $u: id, username, email, phone, role */
 function login_session(array $u, string $method = 'password'): void {
     session_regenerate_id(true);
     $_SESSION['uid']      = (int)$u['id'];
@@ -359,11 +359,11 @@ function require_login(): void {
     }
 }
 
-/** Yetkisi olmayana bölüm yokmuş gibi davranır: sade 404, bölümün adı geçmez. */
+/** Acts as if the section did not exist for anyone without permission: a plain 404 that never names it. */
 function not_found(): never {
     http_response_code(404);
     header('Content-Type: text/html; charset=utf-8');
-    exit('<!DOCTYPE html><html lang="' . lang() . '"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sayfa bulunamadı</title><style>body{font-family:system-ui,sans-serif;text-align:center;padding:60px 16px;color:#444}a{color:#4f46e5}</style></head><body><h2>Sayfa bulunamadı</h2><p><a href="index.php">Ana sayfaya dön</a></p></body></html>');
+    exit('<!DOCTYPE html><html lang="' . lang() . '"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Page not found</title><style>body{font-family:system-ui,sans-serif;text-align:center;padding:60px 16px;color:#444}a{color:#4f46e5}</style></head><body><h2>Page not found</h2><p><a href="index.php">Back to home page</a></p></body></html>');
 }
 
 function require_role(string ...$roles): void {
@@ -371,34 +371,34 @@ function require_role(string ...$roles): void {
     if (!in_array($_SESSION['role'] ?? '', $roles, true)) not_found();
 }
 
-/** Gizli yetki ekranındaki modüller ve her birinde ayarlanabilen işlemler. */
+/** Modules on the hidden permissions screen and the actions that can be set for each. */
 const PERM_MODULES = [
-    'program'   => ['Program ve takvim',   ['view', 'add', 'edit', 'del']],
-    'rooms'     => ['Salonlar',            ['add', 'edit', 'del']],
-    'incidents' => ['Arızalar',            ['view', 'add', 'edit', 'del']],
-    'reports'   => ['Raporlar',            ['view', 'add', 'edit']],
-    'weekly'    => ['Haftalık raporlar',   ['view', 'add', 'edit', 'del']],
-    'notes'     => ['Derslik notları',     ['view', 'add', 'edit', 'del']],
-    'zimmet'    => ['Zimmet',              ['view', 'add', 'edit', 'del']],
-    'users'     => ['Kullanıcılar',        ['view', 'add', 'edit', 'del']],
-    'audit'     => ['Denetim günlüğü',     ['view']],
-    'logs'      => ['Sistem kayıtları',    ['view']],
+    'program'   => ['Programs and calendar',   ['view', 'add', 'edit', 'del']],
+    'rooms'     => ['Halls',            ['add', 'edit', 'del']],
+    'incidents' => ['Faults',            ['view', 'add', 'edit', 'del']],
+    'reports'   => ['Reports',            ['view', 'add', 'edit']],
+    'weekly'    => ['Weekly reports',   ['view', 'add', 'edit', 'del']],
+    'notes'     => ['Classroom notes',     ['view', 'add', 'edit', 'del']],
+    'zimmet'    => ['Handovers',              ['view', 'add', 'edit', 'del']],
+    'users'     => ['Users',        ['view', 'add', 'edit', 'del']],
+    'audit'     => ['Audit log',     ['view']],
+    'logs'      => ['System logs',    ['view']],
     'webdav'    => ['WebDAV',              ['view']],
-    'passkey'   => ['Passkey girişi',      ['use']],
+    'passkey'   => ['Passkey sign-in',      ['use']],
 ];
-// Yeni bir bölüm eklenince buraya bir satır eklenir; Yetkiler sayfası kendiliğinden gösterir.
-// Giriş yapmamış ziyaretçiye açılabilecek modüller (yalnız görüntüleme; indirme ve yükleme her zaman giriş ister)
-const GUEST_MODULES = ['program' => 'Program ve takvim', 'incidents' => 'Arızalar', 'weekly' => 'Haftalık raporlar'];
-const PERM_ACTIONS = ['view' => 'Görebilir', 'add' => 'Ekle', 'edit' => 'Düzenle', 'del' => 'Sil', 'use' => 'Kullanabilir'];
+// For a new section add one line here; the Permissions page shows it by itself.
+// Modules that can be opened to visitors who are not signed in (view only; downloads and uploads always need a sign-in)
+const GUEST_MODULES = ['program' => 'Programs and calendar', 'incidents' => 'Faults', 'weekly' => 'Weekly reports'];
+const PERM_ACTIONS = ['view' => 'Can view', 'add' => 'Add', 'edit' => 'Edit', 'del' => 'Delete', 'use' => 'Can use'];
 
-/** config.php'deki 'room_manager' hesabı mı? Gizli Yetkiler sayfası yalnız ona açıktır, yetkileri kapatılamaz. */
+/** Is this the 'room_manager' account from config.php? The hidden Permissions page opens only for it, and its permissions cannot be turned off. */
 function is_room_owner(): bool {
     $owner = trim((string)(cfg()['room_manager'] ?? ''));
     return $owner !== '' && ($_SESSION['role'] ?? '') === 'admin'
         && mb_strtolower($owner) === mb_strtolower((string)($_SESSION['username'] ?? ''));
 }
 
-/** Kayıt yoksa geçerli olan yetki: önceki sürümün davranışı. */
+/** Permission that applies when there is no record: the previous version's behaviour. */
 function perm_default(string $perm, string $role): bool {
     $admin = ($role === 'admin');
     $noOwner = trim((string)(cfg()['room_manager'] ?? '')) === '';
@@ -413,14 +413,14 @@ function perm_default(string $perm, string $role): bool {
     return $byRole[$perm] ?? true;
 }
 
-/** Bir kullanıcının kayıtlı yetki istisnaları (perm => bool). */
+/** A user's saved permission exceptions (perm => bool). */
 function user_perm_rows(int $uid): array {
     $st = db()->prepare('SELECT perm, allowed FROM user_permissions WHERE user_id = ?');
     $st->execute([$uid]);
     return array_map('boolval', $st->fetchAll(PDO::FETCH_KEY_PAIR));
 }
 
-/** Oturumdaki kullanıcı bu modülde bu işlemi yapabilir mi? Sunucu tarafında her işlemden önce çağrılır. */
+/** May the session user do this action in this module? Called on the server before every action. */
 function can(string $module, string $action): bool {
     if (!isset($_SESSION['uid'])) return $action === 'view' && guest_can_view($module);
     if (is_room_owner()) return true;
@@ -431,36 +431,36 @@ function can(string $module, string $action): bool {
     return $rows[$perm] ?? perm_default($perm, (string)($_SESSION['role'] ?? ''));
 }
 
-/** Giriş yapmamış ziyaretçi bu modülü görebilir mi? (Yetkiler sayfasında sahip işaretler) */
+/** May a visitor who is not signed in see this module? (the owner ticks it on the Permissions page) */
 function guest_can_view(string $module): bool {
     if (!isset(GUEST_MODULES[$module])) return false;
     static $on = null;
     try { $on ??= array_flip(db()->query('SELECT module FROM guest_access')->fetchAll(PDO::FETCH_COLUMN)); }
-    catch (\Throwable $t) { $on = []; }   // tablo yoksa (v9 çalışmadıysa) kapalı
+    catch (\Throwable $t) { $on = []; }   // off if the table is missing (v9 not run)
     return isset($on[$module]);
 }
 
-/** Sayfayı görme yetkisi yoksa (ziyaretçi dahil) sade 404. */
+/** Plain 404 without permission to view the page (visitors included). */
 function require_view(string $module): void {
     if (!can($module, 'view')) not_found();
 }
 
-/** Yetki yoksa işlemi durdurur. */
+/** Stops the action without permission. */
 function require_can(string $module, string $action): void {
     if (!can($module, $action)) not_found();
 }
 
-/** Salon yönetim sayfasına girebilir mi (herhangi bir salon yetkisi). */
-// ── Silinenler (çöp kutusu) ──
-// tür => [tablo, etiket, bağlı tablolar [tablo => sütun], ek tipi]
+/** May open the hall management page (any hall permission). */
+// ── Deleted items (trash) ──
+// kind => [table, label, linked tables [table => column], attachment type]
 const TRASH_KINDS = [
-    'schedule'  => ['schedule',   'Etkinlik', ['schedule_overrides' => 'schedule_id'], 'schedule'],
-    'incident'  => ['incidents',  'Arıza',    [], 'incident'],
-    'room_note' => ['room_notes', 'Not',      [], null],
-    'handover'  => ['handovers',  'Zimmet',   [], null],
+    'schedule'  => ['schedule',   'Event', ['schedule_overrides' => 'schedule_id'], 'schedule'],
+    'incident'  => ['incidents',  'Fault',    [], 'incident'],
+    'room_note' => ['room_notes', 'Note',      [], null],
+    'handover'  => ['handovers',  'Handovers',   [], null],
 ];
 
-/** Kaydı silinenlere taşır: kopyasını trash'e yazar, sonra tablodan siler. */
+/** Moves a record to the trash: writes a copy to trash, then deletes it from its table. */
 function trash_delete(string $kind, int $id): bool {
     [$table, , $children, $attType] = TRASH_KINDS[$kind];
     $pdo = db();
@@ -485,7 +485,7 @@ function trash_delete(string $kind, int $id): bool {
         $pdo->prepare('INSERT INTO trash (kind, row_id, title, data, deleted_by) VALUES (?, ?, ?, ?, ?)')
             ->execute([$kind, $id, mb_substr($title, 0, 255), json_encode($data, JSON_UNESCAPED_UNICODE), $_SESSION['uid'] ?? null]);
         if ($attType) $pdo->prepare('DELETE FROM attachments WHERE entity_type=? AND entity_id=?')->execute([$attType, $id]);
-        $pdo->prepare("DELETE FROM `$table` WHERE id=?")->execute([$id]); // bağlı satırlar CASCADE ile gider
+        $pdo->prepare("DELETE FROM `$table` WHERE id=?")->execute([$id]); // linked rows go with CASCADE
         $pdo->commit();
     } catch (\Throwable $t) {
         $pdo->rollBack();
@@ -494,7 +494,7 @@ function trash_delete(string $kind, int $id): bool {
     return true;
 }
 
-/** Satırı, yalnız tabloda gerçekten olan sütunlarla geri yazar. */
+/** Writes the row back using only the columns that really exist in the table. */
 function trash_insert_row(string $table, array $row): void {
     $cols = db()->query("SHOW COLUMNS FROM `$table`")->fetchAll(PDO::FETCH_COLUMN);
     $row = array_intersect_key($row, array_flip($cols));
@@ -502,13 +502,13 @@ function trash_insert_row(string $table, array $row): void {
     db()->prepare("INSERT INTO `$table` ($names) VALUES (" . rtrim(str_repeat('?,', count($row)), ',') . ')')->execute(array_values($row));
 }
 
-/** Silinen kaydı geri alır; hata varsa Türkçe mesaj döner, yoksa ''. */
+/** Restores a deleted record; returns a message in Turkish on error, otherwise ''. */
 function trash_restore(int $trashId): string {
     $pdo = db();
     $st = $pdo->prepare('SELECT * FROM trash WHERE id=?');
     $st->execute([$trashId]);
     $t = $st->fetch(PDO::FETCH_ASSOC);
-    if (!$t || !isset(TRASH_KINDS[$t['kind']])) return 'Kayıt bulunamadı.';
+    if (!$t || !isset(TRASH_KINDS[$t['kind']])) return 'Record not found.';
     $data = json_decode($t['data'], true);
     $pdo->beginTransaction();
     try {
@@ -520,12 +520,12 @@ function trash_restore(int $trashId): string {
         $pdo->commit();
     } catch (\PDOException $e) {
         $pdo->rollBack();
-        return 'Geri alınamadı: bağlı olduğu salon ya da kayıt artık yok veya aynı kayıt zaten var.';
+        return 'Could not restore: its hall or record no longer exists, or the same record already exists.';
     }
     return '';
 }
 
-/** Kalıcı siler; arızanın fotoğraf dosyalarını da diskten kaldırır. */
+/** Deletes for good; also removes an incident's photo files from disk. */
 function trash_purge(int $trashId): void {
     $st = db()->prepare('SELECT data FROM trash WHERE id=?');
     $st->execute([$trashId]);
@@ -558,29 +558,29 @@ function change_password(int $uid, string $new_pass): void {
 }
 
 /**
- * Kullanıcı Ajanını (User Agent) ayrıştırır
+ * Parses the user agent
  */
 function parse_user_agent(?string $ua): array {
     $ua = (string)$ua;
     $res = [
-        'device_type' => 'Masaüstü',
-        'os'          => 'Bilinmiyor',
+        'device_type' => 'Desktop',
+        'os'          => 'Unknown',
         'os_family'   => 'default', // ios, macos, android, windows
-        'browser'     => 'Bilinmiyor',
+        'browser'     => 'Unknown',
         'model'       => '',
         'raw'         => $ua,
     ];
 
     if ($ua === '') return $res;
 
-    // 1. Cihaz Türü ve Model Tespiti
+    // 1. Device type and model
     if (preg_match('/(tablet|ipad|playbook|silk)|(android(?!.*mobi))/i', $ua)) {
         $res['device_type'] = 'Tablet';
     } elseif (preg_match('/Mobile|iP(hone|od)|Android|BlackBerry|IEMobile|Kindle|Silk-Accelerated|(hpw|web)OS|Opera M(obi|ini)/i', $ua)) {
-        $res['device_type'] = 'Telefon';
+        $res['device_type'] = 'Phone';
     }
 
-    // Telefon/Tablet Modelleri
+    // Phone/tablet models
     if (preg_match('/iPhone\s*OS\s*([0-9_]+)/i', $ua, $m)) {
         $res['model'] = 'Apple iPhone';
         $res['os'] = 'iOS ' . str_replace('_', '.', $m[1]);
@@ -608,8 +608,8 @@ function parse_user_agent(?string $ua): array {
         $res['os_family'] = 'android';
     }
 
-    // 2. İşletim Sistemi Tespiti
-    if ($res['os'] === 'Bilinmiyor') {
+    // 2. Operating system
+    if ($res['os'] === 'Unknown') {
         if (preg_match('/Windows NT 10\.0/i', $ua)) {
             $res['os'] = 'Windows 10 / 11';
             $res['os_family'] = 'windows';
@@ -631,7 +631,7 @@ function parse_user_agent(?string $ua): array {
         }
     }
 
-    // 3. Tarayıcı Tespiti
+    // 3. Browser
     if (preg_match('/Edg\/([0-9\.]+)/i', $ua, $m)) {
         $res['browser'] = 'Microsoft Edge ' . explode('.', $m[1])[0];
     } elseif (preg_match('/OPR\/([0-9\.]+)/i', $ua, $m) || preg_match('/Opera\/([0-9\.]+)/i', $ua, $m)) {
@@ -659,7 +659,7 @@ function detect_os_theme(): string {
     return $p['os_family'];
 }
 
-// Bildirim İşlemleri
+// Notifications
 function unread_notifications(int $uid, ?array $types = null): int {
     try {
         $sql = 'SELECT COUNT(*) FROM notifications WHERE user_id=? AND is_read=0';
@@ -676,7 +676,7 @@ function unread_notifications(int $uid, ?array $types = null): int {
     }
 }
 
-// Yalnızca verilen türleri okundu yapar (rapor sayfası arıza bildirimlerini yutmasın)
+// Marks only the given types as read (so the reports page does not swallow incident notifications)
 function mark_notifications_read(int $uid, ?array $types = null): void {
     try {
         $sql = 'UPDATE notifications SET is_read=1 WHERE user_id=?';
@@ -720,7 +720,7 @@ function open_incidents_count(?int $roomId = null): int {
 }
 
 /**
- * Belirli bir tarihteki tüm geçici program istisnalarını (yer değişikliği / iptal) getirir
+ * Returns all one-day schedule exceptions (moved / cancelled) on a given date
  */
 function get_schedule_overrides_for_date(PDO $db, string $date): array {
     try {
@@ -744,7 +744,7 @@ function get_schedule_overrides_for_date(PDO $db, string $date): array {
 }
 
 /**
- * Geçici değişiklik kaydı ekler veya günceller
+ * Adds or updates a one-day change
  */
 function save_schedule_override(PDO $db, array $data): bool {
     try {
@@ -777,7 +777,7 @@ function save_schedule_override(PDO $db, array $data): bool {
 }
 
 /**
- * Geçici değişikliği kaldırıp programı orijinal haline döndürür
+ * Removes the one-day change and returns the schedule to its original state
  */
 function delete_schedule_override(PDO $db, int $scheduleId, string $date): bool {
     try {
@@ -788,13 +788,13 @@ function delete_schedule_override(PDO $db, int $scheduleId, string $date): bool 
     }
 }
 
-// ── Doğrulama yardımcıları ──
+// ── Validation helpers ──
 function valid_date(?string $d): bool {
     if ($d === null || !preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $d, $m)) return false;
     return checkdate((int)$m[2], (int)$m[3], (int)$m[1]);
 }
 
-// "HH:MM" veya "HH:MM:SS" kabul eder
+// accepts "HH:MM" or "HH:MM:SS"
 function valid_time(?string $t): bool {
     return $t !== null && (bool)preg_match('/^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/', $t);
 }
@@ -806,8 +806,8 @@ function room_exists(int $roomId): bool {
 }
 
 /**
- * Bir değer (kullanıcı adı / e-posta / telefon) başka bir hesapta giriş bilgisi olarak kullanılıyor mu?
- * Girişte üçü de kabul edildiği için çapraz kontrol yapılır.
+ * Is a value (username / e-mail / phone) used as a sign-in name on another account?
+ * Checked across all three, because sign-in accepts any of them.
  */
 function login_identifier_taken(?string $value, int $exceptUid = 0): bool {
     if ($value === null || $value === '') return false;
@@ -816,7 +816,7 @@ function login_identifier_taken(?string $value, int $exceptUid = 0): bool {
     return (bool)$st->fetchColumn();
 }
 
-// Kalan son aktif yönetici mi? (rolü düşürülemez, pasife alınamaz, silinemez)
+// Is this the last active admin? (cannot be demoted, deactivated or deleted)
 function is_last_active_admin(int $uid): bool {
     $st = db()->prepare("SELECT COUNT(*) FROM users WHERE role='admin' AND active=1 AND id<>?");
     $st->execute([$uid]);
@@ -827,14 +827,14 @@ function is_last_active_admin(int $uid): bool {
 }
 
 /**
- * Günübirlik istisnayı (iptal / yer / saat değişikliği) bir program satırına uygular.
- * relocate ve reschedule aynı şekilde işlenir: yalnızca dolu gelen alanlar değişir.
+ * Applies a one-day exception (cancelled / moved / new time) to a schedule row.
+ * relocate and reschedule are handled the same way: only the fields that are filled in change.
  */
 function apply_schedule_override(array $r, ?array $ov): array {
     if (!$ov) return $r;
     if ($ov['action'] === 'cancel') {
         $r['is_cancelled_today'] = true;
-        $r['override_reason'] = $ov['reason'] ?: t('Günübirlik İptal');
+        $r['override_reason'] = $ov['reason'] ?: t('One-Day Cancellation');
         return $r;
     }
     if (!empty($ov['new_room_id']) && (int)$ov['new_room_id'] !== (int)$r['room_id']) {
@@ -846,18 +846,18 @@ function apply_schedule_override(array $r, ?array $ov): array {
     if (!empty($ov['new_start_time'])) $r['start_time'] = $ov['new_start_time'];
     if (!empty($ov['new_end_time']))   $r['end_time']   = $ov['new_end_time'];
     $r['is_relocated_today'] = true;
-    $r['override_reason'] = $ov['reason'] ?: t('Günübirlik Değişiklik');
+    $r['override_reason'] = $ov['reason'] ?: t('One-Day Change');
     return $r;
 }
 
-/** Sunucudaki güncelleme görevinin yazdığı sürüm listesi (deploy/updater.php). Yoksa boş. */
+/** Version list written by the update job on the server (deploy/updater.php). Empty if there is none. */
 function versions_state(): array {
     static $st = null;
     $f = __DIR__ . '/../storage/surumler.json';
     return $st ??= (is_file($f) ? (json_decode((string)file_get_contents($f), true) ?: []) : []);
 }
 
-/** Uygulanmayı bekleyen (şu ankinden yeni) sürüm sayısı. */
+/** Number of versions waiting to be applied (newer than the current one). */
 function versions_pending(): int {
     $st = versions_state();
     $n = 0;
@@ -865,16 +865,16 @@ function versions_pending(): int {
     return ($st['current'] ?? '') === '' ? min($n, 1) : $n;
 }
 
-/** Sunucudaki yükleme işinin ilerlemesi (deploy/updater.php yazar); yoksa []. */
+/** Progress of the install job on the server (written by deploy/updater.php); [] if there is none. */
 function versions_progress(): array {
     $f = __DIR__ . '/../storage/surum_durum.json';
     return is_file($f) ? (json_decode((string)file_get_contents($f), true) ?: []) : [];
 }
 
 /**
- * Uygulanan sürümdeki deploy/updater.php, sunucudaki kurulu kopyadan (~/salon-guncelleme/updater.php) farklıysa onu kurar.
- * Böylece güncelleme görevi elle değiştirilmeden yenilenir. Yalnız var olan kurulumu değiştirir, yenisini açmaz.
- * Sürüm uygulanırken (kilit tutuluyken) dokunmaz. Kurduysa true.
+ * If the applied version's deploy/updater.php differs from the copy installed on the server (~/salon-guncelleme/updater.php), installs it.
+ * This renews the update job without manual work. It only replaces an existing install, it never creates one.
+ * Does nothing while a version is being applied (lock held). Returns true if it installed the file.
  */
 function versions_install_updater(): bool {
     $src = dirname(__DIR__, 2) . '/deploy/updater.php';
@@ -882,7 +882,7 @@ function versions_install_updater(): bool {
     $dst = $dir . '/updater.php';
     if (!@is_file($src) || !@is_file($dst) || @md5_file($src) === @md5_file($dst)) return false;
     $code = (string)file_get_contents($src);
-    // Yalnız komut satırından çalışan gerçek güncelleme dosyasını kabul et
+    // Accept only the real updater file, which runs from the command line only
     if (!str_starts_with($code, '<?php') || !str_contains($code, "PHP_SAPI !== 'cli'")) return false;
     $lock = @fopen($dir . '/.lock', 'c');
     if (!$lock || !flock($lock, LOCK_EX | LOCK_NB)) return false;
@@ -893,14 +893,14 @@ function versions_install_updater(): bool {
 }
 
 /**
- * Sunucudaki güncelleme işini (~/salon-guncelleme/updater.php now) hemen arka planda başlatır: webhook ve sürüm onayı için.
- * Başlatamazsa (iş kurulu değil, exec kapalı) false döner; o zaman cron en geç 5 dakikada yapar.
+ * Starts the update job on the server (~/salon-guncelleme/updater.php now) in the background at once: for the webhook and version approval.
+ * Returns false if it cannot start (job not installed, exec disabled); cron then does it within 5 minutes.
  */
 function versions_kick(): bool {
     return php_job_start(dirname(__DIR__, 3) . '/salon-guncelleme/updater.php', 'now');
 }
 
-/** Starts the backup job at once (surumler.php "Back up now"). */
+/** Starts the backup job at once (versions.php "Back up now"). */
 function backup_kick(): bool {
     return php_job_start(dirname(__DIR__, 2) . '/deploy/backup.php', 'now');
 }
@@ -915,7 +915,7 @@ function php_job_start(string $job, string $arg): bool {
     return $rc === 0;
 }
 
-/** 'running': sunucu şu an uyguluyor, 'pending': onaylı istek sırada, '': boşta. 20 dk'dır ilerlemeyen iş artık engellemez. */
+/** 'running': the server is applying now, 'pending': an approved request waits, '': idle. A job with no progress for 20 min no longer blocks. */
 function versions_busy(): string {
     $p = versions_progress();
     if ($p && empty($p['done']) && time() - (int)strtotime((string)($p['step_at'] ?? '')) < 1200) return 'running';

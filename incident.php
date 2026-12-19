@@ -15,35 +15,35 @@ $inc = $st->fetch() ?: not_found();
 $in = isset($_SESSION['uid']);
 $incId = (int)$inc['id'];
 $isResolved = ($inc['status'] === 'resolved');
-$success = (string)($_SESSION['inc_flash'] ?? '');   // incidents.php'deki işlemin sonucu
+$success = (string)($_SESSION['inc_flash'] ?? '');   // result of the action in incidents.php
 unset($_SESSION['inc_flash']);
 
 [$statusClass, $statusText] = [
-    'open' => ['chip-red', 'Açık'],
-    'in_progress' => ['chip-yellow', '⏳ İnceleniyor'],
-    'resolved' => ['chip-green', '✓ Çözüldü'],
+    'open' => ['chip-red', 'Open'],
+    'in_progress' => ['chip-yellow', '⏳ Under Review'],
+    'resolved' => ['chip-green', '✓ Resolved'],
 ][$inc['status']] ?? ['chip-grey', $inc['status']];
 [$sevClass, $sevText] = [
-    'critical' => ['chip-red', '🚨 Acil / Kritik'],
-    'high' => ['chip-red', '🔴 Yüksek öncelik'],
-    'medium' => ['chip-yellow', '🟡 Orta öncelik'],
-    'low' => ['chip-green', '🟢 Düşük öncelik'],
+    'critical' => ['chip-red', '🚨 Urgent / Critical'],
+    'high' => ['chip-red', '🔴 High priority'],
+    'medium' => ['chip-yellow', '🟡 Medium priority'],
+    'low' => ['chip-green', '🟢 Low priority'],
 ][$inc['severity']] ?? ['chip-grey', $inc['severity']];
 $occured = [
-    'today' => 'Bildirildiği gün',
-    'this_week' => 'Bildirildiği hafta içinde',
-    'last_week' => 'Bildirilmeden önceki hafta',
+    'today' => 'On the day it was reported',
+    'this_week' => 'Within the week it was reported',
+    'last_week' => 'The week before it was reported',
 ][$inc['time_occured_type']] ?? '';
 if ($inc['time_occured_type'] === 'custom' && !empty($inc['custom_date'])) $occured = date('d.m.Y', strtotime($inc['custom_date']));
 
-$photos = $in ? get_entity_attachments('incident', $incId) : [];   // görseller yalnız girişli kullanıcıya
+$photos = $in ? get_entity_attachments('incident', $incId) : [];   // photos only for signed-in users
 $canEdit = $in && can('incidents', 'edit');
 $canDel = $in && can('incidents', 'del');
 
-page_head(t('Arıza: %s', $inc['title']), 'incidents');
+page_head(t('Fault: %s', $inc['title']), 'incidents');
 ?>
 
-<a class="inc-back" href="incidents.php">← Arızalar</a>
+<a class="inc-back" href="incidents.php">← Faults</a>
 
 <?php if ($success): ?>
     <div class="alert alert-success"><?= e(t($success)) ?></div>
@@ -57,13 +57,13 @@ page_head(t('Arıza: %s', $inc['title']), 'incidents');
     </div>
 
     <h1 class="inc-detail-title"><?= e($inc['title']) ?></h1>
-    <div class="inc-detail-where">🏛️ <?= e($inc['room_name'] ?: t('Genel Alan / Bina')) ?><?= !empty($inc['location_desc']) ? ' · ' . e($inc['location_desc']) : '' ?></div>
+    <div class="inc-detail-where">🏛️ <?= e($inc['room_name'] ?: t('Common Area / Building')) ?><?= !empty($inc['location_desc']) ? ' · ' . e($inc['location_desc']) : '' ?></div>
 
     <dl class="inc-facts">
-        <div><dt>Oluşma zamanı</dt><dd><?= e(t($occured)) ?></dd></div>
-        <div><dt>Bildiren</dt><dd><?= e($inc['reporter_name'] ?? '—') ?> · <?= date('d.m.Y H:i', strtotime($inc['created_at'])) ?></dd></div>
+        <div><dt>When it happened</dt><dd><?= e(t($occured)) ?></dd></div>
+        <div><dt>Reported by</dt><dd><?= e($inc['reporter_name'] ?? '—') ?> · <?= date('d.m.Y H:i', strtotime($inc['created_at'])) ?></dd></div>
         <?php if ($isResolved && !empty($inc['resolved_at'])): ?>
-            <div><dt>Gideren</dt><dd><?= e($inc['resolver_name'] ?? '—') ?> · <?= date('d.m.Y H:i', strtotime($inc['resolved_at'])) ?></dd></div>
+            <div><dt>Fixed by</dt><dd><?= e($inc['resolver_name'] ?? '—') ?> · <?= date('d.m.Y H:i', strtotime($inc['resolved_at'])) ?></dd></div>
         <?php endif ?>
     </dl>
 
@@ -72,13 +72,13 @@ page_head(t('Arıza: %s', $inc['title']), 'incidents');
     <?php endif ?>
 
     <?php if ($isResolved && !empty($inc['resolution_note'])): ?>
-        <div class="inc-detail-note"><strong>Çözüm notu:</strong> <?= e($inc['resolution_note']) ?></div>
+        <div class="inc-detail-note"><strong>Resolution note:</strong> <?= e($inc['resolution_note']) ?></div>
     <?php endif ?>
 
     <?php if ($photos): ?>
         <div class="inc-photos">
             <?php foreach ($photos as $ph): ?>
-                <a href="image_view.php?id=<?= (int)$ph['id'] ?>" target="_blank" title="Büyütmek için tıklayın">
+                <a href="image_view.php?id=<?= (int)$ph['id'] ?>" target="_blank" title="Tap to enlarge">
                     <img src="image_view.php?id=<?= (int)$ph['id'] ?>" alt="<?= e($ph['file_name']) ?>" loading="lazy">
                 </a>
             <?php endforeach ?>
@@ -94,9 +94,9 @@ page_head(t('Arıza: %s', $inc['title']), 'incidents');
             <input type="hidden" name="action" value="resolve_incident">
             <input type="hidden" name="from" value="detail">
             <input type="hidden" name="incident_id" value="<?= $incId ?>">
-            <label class="form-label" for="resolution_note">Yapılan işlem / çözüm notu</label>
-            <textarea class="form-control" id="resolution_note" name="resolution_note" rows="2" placeholder="Örn: Yeni kapı kolu ve kilit takıldı, kontrol edildi."></textarea>
-            <button type="submit" class="btn btn-success">✓ Çözüldü Olarak İşaretle</button>
+            <label class="form-label" for="resolution_note">Action taken / resolution note</label>
+            <textarea class="form-control" id="resolution_note" name="resolution_note" rows="2" placeholder="E.g. A new door handle and lock were fitted and checked."></textarea>
+            <button type="submit" class="btn btn-success">✓ Mark as Resolved</button>
         </form>
     <?php elseif ($canEdit): ?>
         <form method="post" action="incidents.php">
@@ -104,16 +104,16 @@ page_head(t('Arıza: %s', $inc['title']), 'incidents');
             <input type="hidden" name="action" value="reopen_incident">
             <input type="hidden" name="from" value="detail">
             <input type="hidden" name="incident_id" value="<?= $incId ?>">
-            <button type="submit" class="btn btn-secondary">Tekrar Aç</button>
+            <button type="submit" class="btn btn-secondary">Reopen</button>
         </form>
     <?php endif ?>
     <?php if ($canDel): ?>
-        <form method="post" action="incidents.php" onsubmit="return confirm('Bu arıza kaydı Silinenler bölümüne taşınsın mı?');">
+        <form method="post" action="incidents.php" onsubmit="return confirm('Move this fault record to Deleted?');">
             <?= csrf_field() ?>
             <input type="hidden" name="action" value="delete_incident">
             <input type="hidden" name="from" value="detail">
             <input type="hidden" name="incident_id" value="<?= $incId ?>">
-            <button type="submit" class="btn btn-danger">Sil</button>
+            <button type="submit" class="btn btn-danger">Delete</button>
         </form>
     <?php endif ?>
 </div>

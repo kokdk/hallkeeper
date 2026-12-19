@@ -1,10 +1,10 @@
 /**
  * HallKeeper - client-side JavaScript
  */
-// Dil: sayfa başında window.I18N/T gömülür (ui.php); yoksa metin olduğu gibi döner
+// Language: window.I18N/T is embedded at the top of the page (ui.php); without it the text is returned as it is
 var T = window.T || function (s) { return s; };
 document.addEventListener('DOMContentLoaded', function () {
-    // ── 0. Sayfa Kaydırma Konumunu Sekme Geçişlerinde Koruma (Scroll Position Persistence) ──
+    // ── 0. Keep the scroll position when switching tabs ──
     try {
         const savedScrollY = sessionStorage.getItem('hallkeeper_scroll_y');
         if (savedScrollY !== null) {
@@ -32,7 +32,7 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     });
 
-    // ── 0b. Seçili salon/gün şeritte ortada; Salonlar görünümünde geçiş yenilemesiz ──
+    // ── 0b. Chosen hall/day centred in its strip; switching in the Halls view needs no reload ──
     function centerActive(scope, smooth) {
         scope.querySelectorAll('.room-selector-scroll, .weekday-tabs').forEach(function (strip) {
             const btn = strip.querySelector('.active');
@@ -95,7 +95,7 @@ document.addEventListener('DOMContentLoaded', function () {
         if (typeof u === 'string' && u.indexOf('v=rooms') !== -1 && document.getElementById('roomsView')) loadRooms(u, false);
     });
 
-    // ── 1. Tema Yönetimi (Açık / Koyu) ──
+    // ── 1. Theme (light / dark) ──
     const htmlEl = document.documentElement;
     const themeBtn = document.getElementById('themeToggle');
 
@@ -116,7 +116,7 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
-    // ── 2. Kullanıcı Avatar Dropdown Menüsü ──
+    // ── 2. User avatar dropdown menu ──
     const avatarBtn = document.getElementById('avatarBtn');
     const userMenu = document.getElementById('userMenu');
 
@@ -135,7 +135,7 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
-    // ── 3. Etkinlik / Ders Kartı Detay Modalı ──
+    // ── 3. Event / class card detail dialog ──
     const detailModal = document.getElementById('cardDetailModal');
     const closeDetailModal = document.getElementById('closeDetailModal');
     const btnDetailClose = document.getElementById('btnDetailClose');
@@ -146,15 +146,15 @@ document.addEventListener('DOMContentLoaded', function () {
     function openCardDetail(card) {
         if (!detailModal) return;
         const d = card.dataset;
-        document.getElementById('mDetailTitle').textContent = d.title || T('Etkinlik Detayı');
+        document.getElementById('mDetailTitle').textContent = d.title || T('Event Details');
         document.getElementById('mDetailRoom').textContent = d.room || '-';
         document.getElementById('mDetailTime').textContent = d.time || '-';
-        document.getElementById('mDetailInstructor').textContent = d.instructor || T('Belirtilmedi');
+        document.getElementById('mDetailInstructor').textContent = d.instructor || T('Not specified');
         document.getElementById('mDetailKind').textContent = d.kind || '-';
         document.getElementById('mDetailDates').textContent = d.dates || '-';
         document.getElementById('mDetailStatus').textContent = d.status || '-';
         
-        // Arıza Uyarısı
+        // Incident alert
         const issueRow = document.getElementById('mDetailIssueRow');
         const issueEl = document.getElementById('mDetailIssue');
         if (issueRow && issueEl) {
@@ -166,7 +166,7 @@ document.addEventListener('DOMContentLoaded', function () {
             }
         }
 
-        // Açıklama / Not
+        // Description / note
         const noteEl = document.getElementById('mDetailNote');
         const noteRow = document.getElementById('mDetailNoteRow');
         if (d.note && d.note.trim() !== '') {
@@ -176,7 +176,7 @@ document.addEventListener('DOMContentLoaded', function () {
             noteRow.style.display = 'none';
         }
 
-        // Düzenle ve Geçici Değişiklik Butonlarını Ayarla
+        // Set up the Edit and One-day change buttons
         const cardId = d.id;
         if (cardId) {
             const editUrl = 'schedule_edit.php?edit=' + cardId;
@@ -222,7 +222,7 @@ document.addEventListener('DOMContentLoaded', function () {
         detailModal.setAttribute('aria-hidden', 'true');
     }
 
-    // Kartlara tıklama ve klavye Enter dinleyicisi
+    // Click and keyboard Enter on the cards
     document.querySelectorAll('.event-card').forEach(function (card) {
         card.addEventListener('click', function () {
             openCardDetail(card);
@@ -238,7 +238,7 @@ document.addEventListener('DOMContentLoaded', function () {
     if (closeDetailModal) closeDetailModal.addEventListener('click', closeCardDetail);
     if (btnDetailClose) btnDetailClose.addEventListener('click', closeCardDetail);
 
-    // ── 4. Geçici Değişiklik Modalı (Temporary Relocation / Exception) ──
+    // ── 4. One-day change dialog (temporary relocation / exception) ──
     const tempModal = document.getElementById('tempMoveModal');
     const closeTempModal = document.getElementById('closeTempModal');
     const closeTempModalBtn = document.getElementById('closeTempModalBtn');
@@ -253,13 +253,13 @@ document.addEventListener('DOMContentLoaded', function () {
 
     window.openTempModal = function (schedId, title, roomId, roomName, startTime, endTime, hasOverride, overrideReason, overrideAction, viewDate) {
         if (!tempModal) return;
-        // Değişiklik, bakılan günün tarihine uygulanır (eskiden hep bugünün tarihi kalıyordu)
+        // The change applies to the date being viewed (it used to stay on today's date)
         const dateInput = document.getElementById('tmpDate');
         if (dateInput) dateInput.value = viewDate || dateInput.defaultValue;
         document.getElementById('tmpScheduleId').value = schedId;
         document.getElementById('tmpPreviewTitle').textContent = title || '-';
         document.getElementById('tmpPreviewRoom').textContent = roomName || '-';
-        document.getElementById('tmpPreviewTime').textContent = (startTime && endTime) ? (startTime + ' – ' + endTime) : T('Belirtilmemiş');
+        document.getElementById('tmpPreviewTime').textContent = (startTime && endTime) ? (startTime + ' – ' + endTime) : T('Not specified');
 
         const isCancel = (overrideAction === 'cancel');
         const optRel = document.getElementById('optRelocate');
@@ -303,7 +303,7 @@ document.addEventListener('DOMContentLoaded', function () {
     };
 
     window.deleteActiveOverride = function () {
-        if (!confirm(T('Bu gün için yapılmış geçici değişikliği iptal edip orijinal haftalık programa dönmek istiyor musunuz?'))) return;
+        if (!confirm(T('Cancel the temporary change for this day and return to the original weekly schedule?'))) return;
         const form = document.getElementById('tempMoveForm');
         const actionInput = document.getElementById('tmpFormAction');
         if (form && actionInput) {
@@ -315,7 +315,7 @@ document.addEventListener('DOMContentLoaded', function () {
     if (closeTempModal) closeTempModal.addEventListener('click', window.closeTempModal);
     if (closeTempModalBtn) closeTempModalBtn.addEventListener('click', window.closeTempModal);
 
-    // ── 5. Hızlı Salon & Saat Tahsis Formunu Doldurma ──
+    // ── 5. Fill in the quick hall & time booking form ──
     window.quickFillAllocation = function (roomId, dateStr, startTime, endTime) {
         const formCard = document.getElementById('quickAllocCard');
         if (formCard) {
@@ -338,7 +338,7 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     };
 
-    // Dış alana tıklayınca pencereleri kapatma
+    // Close dialogs by clicking outside
     window.addEventListener('click', function (e) {
         if (e.target === detailModal) closeCardDetail();
         if (e.target === tempModal) window.closeTempModal();
@@ -350,7 +350,7 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     });
 
-    // ESC tuşuyla pencereleri kapatma
+    // Close dialogs with the ESC key
     window.addEventListener('keydown', function (e) {
         if (e.key === 'Escape') {
             closeCardDetail();
@@ -361,7 +361,7 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     });
 
-    // ── 6. Apple Dock Hızlı Arama Butonu Odaklama ──
+    // ── 6. Focus from the dock's quick search button ──
     const dockSearchBtn = document.getElementById('dockSearchBtn');
     const mainSearchInput = document.getElementById('mainSearchInput');
     if (dockSearchBtn && mainSearchInput) {
@@ -375,7 +375,7 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 });
 
-// Sayfa geçişi: tıklar tıklamaz üstte ince yükleme çubuğu + içerik hafifçe solar
+// Page change: a thin loading bar at the top as soon as you tap + the content fades slightly
 (function () {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     var root = document.documentElement;
@@ -385,7 +385,7 @@ document.addEventListener('DOMContentLoaded', function () {
         if (!a || (a.target && a.target !== '_self') || a.hasAttribute('download')) return;
         var u = new URL(a.href, location.href);
         if (u.origin !== location.origin || (u.pathname === location.pathname && u.search === location.search)) return;
-        if (/report_download|image_view|logout/.test(u.pathname) || /sablon=|indir=/.test(u.search)) return;
+        if (/report_download|image_view|logout/.test(u.pathname) || /template=|download=/.test(u.search)) return;
         if (!document.querySelector('.page-progress')) {
             var bar = document.createElement('div');
             bar.className = 'page-progress';
@@ -403,17 +403,17 @@ document.addEventListener('DOMContentLoaded', function () {
             done.addEventListener('animationend', function (ev) { if (ev.animationName === 'page-progress-fade') done.remove(); });
         }
     } catch (_) {}
-    // Geri tuşuyla dönülünce (önbellekten) eski hali temizle
+    // When returning with the back button (from cache), clear the old state
     window.addEventListener('pageshow', function () { root.classList.remove('is-leaving'); });
 })();
 
-// data-once formlar: ilk gönderimden sonra tekrar tıklama yeni istek açmasın (çift rapor talebi)
+// data-once forms: after the first submit another tap opens no new request (double report request)
 document.addEventListener('submit', function (e) {
     var f = e.target;
     if (e.defaultPrevented || !f.matches || !f.matches('form[data-once]')) return;
     if (f.dataset.sent) { e.preventDefault(); return; }
     f.dataset.sent = '1';
-    // Butonu hemen değil bir sonraki adımda kapat: gönderilen verinin içinden düşmesin
+    // Disable the button in the next step, not right away, so it does not drop out of the submitted data
     setTimeout(function () { f.querySelectorAll('button[type="submit"]').forEach(function (b) { b.disabled = true; }); });
 });
 window.addEventListener('pageshow', function () {

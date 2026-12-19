@@ -1,4 +1,4 @@
--- v3 güvenlik yaması: eski rapor şifreleri veritabanında düz metin duruyordu.
--- Yeni sürümü yükledikten HEMEN SONRA ve yeni bir rapor onaylamadan ÖNCE bir kez çalıştırın.
--- Not: Eski raporların şifreleri panelde artık görünmez; gerekirse raporu yeniden talep edin.
+-- v3 security patch: old report passwords were stored in the database as plain text.
+-- Run once RIGHT AFTER uploading the new version and BEFORE approving a new report.
+-- Note: passwords of old reports are no longer shown in the panel; request the report again if needed.
 UPDATE reports SET file_password = NULL;

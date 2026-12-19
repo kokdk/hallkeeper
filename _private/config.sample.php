@@ -1,33 +1,33 @@
 <?php
 declare(strict_types=1);
 
-// Veritabanı, WebDAV ve Sistem Ayarları
+// Database, WebDAV and system settings
 return [
     'db' => [
         'host' => 'localhost',
-        'name' => 'VERITABANI_ADI',
-        'user' => 'VERITABANI_KULLANICISI',
-        'pass' => 'VERITABANI_SIFRESI',
+        'name' => 'DATABASE_NAME',
+        'user' => 'DATABASE_USER',
+        'pass' => 'DATABASE_PASSWORD',
     ],
     'https'     => true,
-    // Passkey alan adı (isteğe bağlı; boşsa sitenin açıldığı alan adı). Bu alan adı ve tüm alt alan adları
-    // (*.alanadi) aynı passkey'i kullanır. Passkey yalnız HTTPS'te çalışır; Yetkiler sayfasından kapatılabilir.
-    // 'passkey_rp_id' => 'ornek.alanadi.com',
-    // GitHub webhook (webhook.php) sırrı: en az 20 karakter, GitHub'daki webhook ile aynı. Boşsa webhook kapalı, cron yeter.
-    // 'deploy_webhook_secret' => 'GITHUB_WEBHOOK_SIRRI',
-    'setup_key' => 'EN_AZ_32_KARAKTERLIK_RASTGELE_BIR_DEGER',
+    // Passkey domain (optional; empty = the domain the site is opened on). This domain and all its subdomains
+    // (*.yourdomain) share the same passkey. Passkeys work over HTTPS only and can be turned off on the Permissions page.
+    // 'passkey_rp_id' => 'panel.example.com',
+    // GitHub webhook (webhook.php) secret: at least 20 characters, same as on GitHub. Empty = webhook off, cron is enough.
+    // 'deploy_webhook_secret' => 'GITHUB_WEBHOOK_SECRET',
+    'setup_key' => 'A_RANDOM_VALUE_OF_AT_LEAST_32_CHARACTERS',
 
-    // Salon ekleme / düzenleme / silme yetkisi olan TEK yönetici hesabının kullanıcı adı.
-    // Boş bırakılırsa tüm yöneticiler salon yönetebilir.
+    // Username of the ONE admin account that may add, edit and delete halls.
+    // If left empty, every admin can manage halls.
     'room_manager' => '',
 
-    // WebDAV Sunucu Entegrasyonu
-    // Görseller, Excel raporları ve GeneralLog.txt dosyalarının arka planda aktarılacağı uzak sunucu
+    // WebDAV server
+    // Remote server that photos, Excel reports and GeneralLog.txt are copied to in the background
     'webdav' => [
-        'enabled'  => false, // WebDAV bağlantısını açmak için true yapın
-        'base_url' => 'https://dav.ornek.com/remote.php/webdav/', // Uzak WebDAV erişim URL'si
-        'username' => 'kullanici_adi', // WebDAV kullanıcı adı
-        'password' => 'webdav_sifresi', // WebDAV şifresi
-        'root_dir' => 'logs', // Uzak sunucudaki ana klasör adı (/logs/)
+        'enabled'  => false, // Set to true to turn the WebDAV connection on
+        'base_url' => 'https://dav.example.com/remote.php/webdav/', // Remote WebDAV address
+        'username' => 'username', // WebDAV username
+        'password' => 'webdav_password', // WebDAV password
+        'root_dir' => 'logs', // Main folder name on the remote server (/logs/)
     ],
 ];

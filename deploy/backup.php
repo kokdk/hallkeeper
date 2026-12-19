@@ -2,7 +2,7 @@
 declare(strict_types=1);
 /**
  * Backup job (CLI only): `php deploy/backup.php nightly` (from the update job every 5 minutes; runs once a day after 03:00)
- * or `php deploy/backup.php now` (the "Back up now" button on surumler.php). See _private/src/backup.php.
+ * or `php deploy/backup.php now` (the "Back up now" button on versions.php). See _private/src/backup.php.
  * Each run first moves photos still waiting on the site to WebDAV (see move_pending_uploads).
  */
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }

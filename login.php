@@ -16,18 +16,18 @@ if (isset($_SESSION['uid'])) {
 $err = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!csrf_check(false)) {
-        $err = 'Güvenlik doğrulaması yenilendi veya oturum süresi doldu. Lütfen tekrar deneyiniz.';
+        $err = 'The security check was renewed or the session expired. Please try again.';
     } else {
         $identifier = trim((string)($_POST['identifier'] ?? ''));
         $password   = (string)($_POST['password'] ?? '');
 
         if ($identifier === '' || $password === '') {
-            $err = 'Lütfen kullanıcı adı / e-posta ve şifrenizi giriniz.';
+            $err = 'Please enter your username / email and password.';
         } elseif (login($identifier, $password)) {
             header('Location: index.php');
             exit;
         } else {
-            $err = 'Kullanıcı adı veya şifre hatalı. Ya da çok fazla deneme yapıldı (15 dakika sonra tekrar deneyebilirsiniz).';
+            $err = 'Wrong username or password. Or too many attempts were made (you can try again in 15 minutes).';
         }
     }
 }
@@ -49,7 +49,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     })();
     </script>
     <?= clean_url_js() ?>
-    <title>Giriş Yap — HallKeeper</title>
+    <title>Sign In — HallKeeper</title>
     <?= i18n_js_tag() ?>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -60,7 +60,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <meta name="theme-color" content="#4f46e5">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-title" content="Salon">
+    <meta name="apple-mobile-web-app-title" content="HallKeeper">
     <link rel="stylesheet" href="style.css?v=<?= file_exists(__DIR__ . '/style.css') ? filemtime(__DIR__ . '/style.css') : '4.1' ?>">
     <script src="app.js?v=<?= file_exists(__DIR__ . '/app.js') ? filemtime(__DIR__ . '/app.js') : '4.1' ?>" defer></script>
     <?php if ($pk): ?><script src="passkey.js?v=<?= file_exists(__DIR__ . '/passkey.js') ? filemtime(__DIR__ . '/passkey.js') : '1' ?>" defer></script><?php endif ?>
@@ -70,8 +70,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <div class="login-wrapper">
     <div class="login-card">
         <div class="login-logo"><span class="brand-icon" aria-hidden="true"><?= brand_icon_svg() ?></span></div>
-        <h2 class="login-title">Oturum Açın</h2>
-        <p class="login-desc">Salon Yönetim ve Düzenleme Paneline Devam Edin</p>
+        <h2 class="login-title">Sign In</h2>
+        <p class="login-desc">Continue to the Hall Management Panel</p>
 
         <?php if ($err): ?>
             <div class="alert alert-error" style="text-align: left;">
@@ -84,14 +84,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>">
 
             <div class="form-group">
-                <label class="form-label" for="identifier">Kullanıcı Adı veya E-posta</label>
+                <label class="form-label" for="identifier">Username or Email</label>
                 <input 
                     type="text" 
                     id="identifier" 
                     name="identifier" 
                     class="form-control" 
                     autocomplete="username<?= $pk ? ' webauthn' : '' ?>" 
-                    placeholder="admin veya e-posta" 
+                    placeholder="admin or email" 
                     required 
                     autofocus
                     value="<?= e($_POST['identifier'] ?? '') ?>"
@@ -99,29 +99,29 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             </div>
 
             <div class="form-group">
-                <label class="form-label" for="password">Şifre</label>
+                <label class="form-label" for="password">Password</label>
                 <input 
                     type="password" 
                     id="password" 
                     name="password" 
                     class="form-control" 
                     autocomplete="current-password" 
-                    placeholder="Şifrenizi girin" 
+                    placeholder="Enter your password" 
                     required
                 >
             </div>
 
             <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 24px;">
-                <a href="index.php" style="font-size: 14px;">← Siteye Gözat</a>
+                <a href="index.php" style="font-size: 14px;">← Browse the Site</a>
                 <button type="submit" class="btn btn-primary" style="padding: 10px 24px;">
-                    Giriş Yap
+                    Sign In
                 </button>
             </div>
         </form>
         <?php if ($pk): ?>
         <div class="pk-login" data-passkey hidden>
-            <div class="pk-or">veya</div>
-            <button type="button" id="pkLogin" class="btn btn-secondary">🔑 Passkey ile giriş</button>
+            <div class="pk-or">or</div>
+            <button type="button" id="pkLogin" class="btn btn-secondary">🔑 Sign in with a passkey</button>
             <div id="pkMsg" class="alert alert-error" hidden></div>
         </div>
         <?php endif ?>

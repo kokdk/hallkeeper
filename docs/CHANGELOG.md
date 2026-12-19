@@ -2,6 +2,17 @@
 
 Newest version first. Database changes are listed with their migration file in `sql/`.
 
+## v28
+- The code, page texts, comments and file names are now English. Turkish stays as a language option (footer switch) and lives in `_private/src/lang_tr.php` and `lang_tr_reports.php`.
+- Pages renamed: `ariza` → `incident`, `kullanici` → `user`, `silinenler` → `deleted`, `surumler` → `versions`, `yedekler` → `backups`, `yetkiler` → `permissions`, `zimmet` → `inventory`. Old addresses are redirected (`.htaccess`).
+- Nightly backups: English file and month names and an English guide (`README.txt`). The main folder is still `yedekler/`, and earlier backups stay as they are.
+- Weekly report drafts follow the chosen language. Turkish and English Word files and Excel templates are both read.
+- Example searches come from the site's own teachers and halls.
+- Fixed: the Past backups page failed to open when there was a backup.
+- Names kept on purpose, because existing installs depend on them: server paths (`~/salon-guncelleme/`, `~/.ssh/salon_deploy`), files in `_private/storage/`, the folders `yedekler/`, `yuklemeler/`, `raporlar/` and `gorseller/`, the `zimmet` permission key and the names of old `sql/migrate_*` files (a renamed migration would run again).
+- Tests: every page was compared with v27 in both languages for a visitor, an editor and the owner; forms, Excel and Word import, reports, a backup to a local WebDAV server, permissions and an update from v22 were run locally on PHP 8.3. Not run on PHP 8.2 or against a real WebDAV service.
+- No database changes.
+
 ## v27
 - The project is now called HallKeeper: repository, documents, page titles, installable app name and passkey name.
 - Server paths (`~/salon-guncelleme/`, `~/.ssh/salon_deploy`) keep their names, so existing installs keep updating.
@@ -118,19 +129,19 @@ Newest version first. Database changes are listed with their migration file in `
 
 ## v12 (in progress)
 - The code now lives in a private GitHub repository.
-- New owner-only `Versions` page (`surumler.php`):
+- New owner-only `Versions` page (`versions.php`):
   - The server downloads new versions, but does not apply them by itself. The owner approves each one first.
   - The panel takes a backup automatically before it applies a version.
   - The owner can roll back to any of the last 20 versions.
 - See [UPDATES.md](UPDATES.md).
 
 ## v11
-- The Users page is simpler: a clean list of accounts. Tap a user to open a settings page with permissions as a vertical list of checkmarks (`kullanici.php`).
+- The Users page is simpler: a clean list of accounts. Tap a user to open a settings page with permissions as a vertical list of checkmarks (`user.php`).
 - The Permissions page is simpler too: a list of accounts and a guest box.
 
 ## v10
 - Incidents have a "Cards | List" toggle. The list view shows one line per incident.
-- New incident detail page (`ariza.php`).
+- New incident detail page (`incident.php`).
 - Record numbers are shown only to the owner account.
 - New site icon (a smiling mask with colorful music notes) and a matching favicon.
 
@@ -141,7 +152,7 @@ Newest version first. Database changes are listed with their migration file in `
 - Hidden-not-locked rule: a page you may not see returns a plain 404.
 
 ## v8
-- New deleted-items bin (`silinenler.php`), for the owner only. Deleted records can be restored or removed for good. (`migrate_v8_silinenler.sql`)
+- New deleted-items bin (`deleted.php`), for the owner only. Deleted records can be restored or removed for good. (`migrate_v8_silinenler.sql`)
 - Full redesign for desktop and mobile: a bottom dock, summary cards, recent searches, and a thin loading line during page changes.
 - Many incidents can be imported at once from an Excel template.
 - PHP 8.2 settings are stricter: errors go to the log only, the session is stricter, and the security headers are tighter.

@@ -1,8 +1,8 @@
 <?php
 declare(strict_types=1);
 
-// Passkey (WebAuthn) doğrulaması, düz PHP + openssl. Tasdik (attestation) doğrulanmaz ("none" yeterli);
-// imza ES256 (-7) ve RS256 (-257). Saf fonksiyonlar (pk_verify_*) veritabanına dokunmaz; testler bunları çağırır.
+// Passkey (WebAuthn) verification in plain PHP + openssl. Attestation is not verified ("none" is enough);
+// signatures: ES256 (-7) and RS256 (-257). Pure functions (pk_verify_*) never touch the database; the tests call them.
 
 final class PasskeyError extends RuntimeException {}
 
@@ -13,7 +13,7 @@ function b64u_dec(string $s): string {
     return $r;
 }
 
-/** En küçük CBOR çözücü: tam sayı, bayt/metin dizisi, dizi, harita, true/false/null. */
+/** Minimal CBOR decoder: integer, byte/text string, array, map, true/false/null. */
 function cbor_decode(string $s, int &$o = 0) {
     if ($o >= strlen($s)) throw new PasskeyError('cbor: eof');
     $b = ord($s[$o++]);
@@ -61,7 +61,7 @@ function der_uint(string $b): string {
     return der(0x02, $b);
 }
 
-/** COSE anahtarı → PEM (ES256 P-256 veya RS256). */
+/** COSE key → PEM (ES256 P-256 or RS256). */
 function cose_to_pem(array $k): string {
     $alg = $k[3] ?? null;
     if (($k[1] ?? null) === 2 && $alg === -7 && ($k[-1] ?? null) === 1
@@ -78,7 +78,7 @@ function cose_to_pem(array $k): string {
     return $pem;
 }
 
-/** clientDataJSON: tür, tek kullanımlık meydan okuma ve köken kontrolü. */
+/** clientDataJSON: checks the type, the single-use challenge and the origin. */
 function pk_check_client(string $cdj, string $type, string $challenge, string $rpId): void {
     $c = json_decode($cdj, true);
     if (!is_array($c) || ($c['type'] ?? '') !== $type) throw new PasskeyError('type');
@@ -87,7 +87,7 @@ function pk_check_client(string $cdj, string $type, string $challenge, string $r
     if (!empty($c['crossOrigin'])) throw new PasskeyError('cross origin');
 }
 
-/** Köken rpId'nin kendisi ya da alt alan adı olmalı (*.rpId), https; yalnız yerel testte http. */
+/** The origin must be the rpId itself or a subdomain (*.rpId) over https; http only in local tests. */
 function pk_origin_ok(string $origin, string $rpId): bool {
     $u = parse_url($origin);
     $host = strtolower((string)($u['host'] ?? ''));
@@ -96,7 +96,7 @@ function pk_origin_ok(string $origin, string $rpId): bool {
         && ($host === $rpId || str_ends_with($host, '.' . $rpId));
 }
 
-/** authenticatorData: rpId özeti, kullanıcı varlığı (UP) ve doğrulaması (UV) zorunlu. */
+/** authenticatorData: rpId hash, user presence (UP) and user verification (UV) are required. */
 function pk_parse_auth(string $ad, string $rpId): array {
     if (strlen($ad) < 37) throw new PasskeyError('authData short');
     if (!hash_equals(hash('sha256', $rpId, true), substr($ad, 0, 32))) throw new PasskeyError('rpId');
@@ -116,7 +116,7 @@ function pk_parse_auth(string $ad, string $rpId): array {
     return $r;
 }
 
-/** Kayıt: [kimlik (ham), PEM, sayaç] döner. */
+/** Registration: returns [id (raw), PEM, counter]. */
 function pk_verify_registration(string $attObj, string $cdj, string $challenge, string $rpId): array {
     pk_check_client($cdj, 'webauthn.create', $challenge, $rpId);
     $o = 0;
@@ -127,7 +127,7 @@ function pk_verify_registration(string $attObj, string $cdj, string $challenge, 
     return [$a['cred_id'], $a['pem'], $a['count']];
 }
 
-/** Giriş: imza ve sayaç kontrolü; yeni sayacı döner. */
+/** Sign-in: checks the signature and counter; returns the new counter. */
 function pk_verify_assertion(string $ad, string $cdj, string $sig, string $pem, int $stored,
                              string $challenge, string $rpId): int {
     pk_check_client($cdj, 'webauthn.get', $challenge, $rpId);
@@ -135,14 +135,14 @@ function pk_verify_assertion(string $ad, string $cdj, string $sig, string $pem, 
     if (openssl_verify($ad . hash('sha256', $cdj, true), $sig, $pem, OPENSSL_ALGO_SHA256) !== 1) {
         throw new PasskeyError('signature');
     }
-    // Sayaç kullanmayan cihazlar hep 0 gönderir; kullanan cihazda geri gitmesi kopya anahtar demektir
+    // Devices without a counter always send 0; on a device that has one, going backwards means a copied key
     if (($a['count'] !== 0 || $stored !== 0) && $a['count'] <= $stored) throw new PasskeyError('counter');
     return $a['count'];
 }
 
-// ── Sunucu tarafı (oturum + veritabanı) ──
+// ── Server side (session + database) ──
 
-/** rpId: config'te 'passkey_rp_id' (ör. alanadi.com; bu alan adı ve tüm alt alan adları ortak) ya da istek alan adı (www. olmadan). */
+/** rpId: 'passkey_rp_id' from the config (e.g. yourdomain.com; shared by the domain and all its subdomains) or the request's domain (without www.). */
 function pk_rp_id(): string {
     $host = (string)preg_replace('/^www\./', '', strtolower(explode(':', $_SERVER['HTTP_HOST'] ?? '')[0]));
     $rp = strtolower((string)(cfg()['passkey_rp_id'] ?? ''));
@@ -153,13 +153,13 @@ function pk_https(): bool {
     return (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
 }
 
-/** Passkey yalnız HTTPS'te ve Yetkiler'deki ayar açıksa (varsayılan açık) çalışır; değilse hiçbir yerde görünmez. */
+/** Passkeys work only over HTTPS and while the setting on the Permissions page is on (default on); otherwise they are shown nowhere. */
 function pk_enabled(): bool {
     return pk_https() && get_setting('passkey_enabled', '1') === '1';
 }
 
-/** Tablo yoksa açar: ilk sürüm onayında güncelleyici geçiş dosyası çalıştırmayabilir. */
-/** Giriş anında (oturum yokken) kullanıcının passkey izni: sahip hep açık, diğerleri Yetkiler'deki işarete göre (varsayılan açık). */
+/** Creates the table if missing: at the first version approval the updater may not run the migration file. */
+/** The user's passkey permission at sign-in (no session yet): always on for the owner, for others as ticked on the Permissions page (default on). */
 function pk_user_allowed(array $u): bool {
     $owner = mb_strtolower(trim((string)(cfg()['room_manager'] ?? '')));
     if ($owner !== '' && $u['role'] === 'admin' && mb_strtolower((string)$u['username']) === $owner) return true;
@@ -179,7 +179,7 @@ function pk_new_challenge(string $type): string {
     return $c;
 }
 
-/** Meydan okumayı bir kez kullanır (süresi 5 dk). */
+/** Uses the challenge once (valid for 5 minutes). */
 function pk_take_challenge(string $type): string {
     $ch = $_SESSION['pk_chal'] ?? null;
     unset($_SESSION['pk_chal']);

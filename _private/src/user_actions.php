@@ -2,8 +2,8 @@
 declare(strict_types=1);
 
 /**
- * Kullanıcı ekleme / düzenleme / silme. admin.php (liste) ve kullanici.php (tek kullanıcı) ortak kullanır.
- * Dönüş: [hatalar, başarı mesajı, işlem yapılan kullanıcı id'si (silindiyse 0)].
+ * Adding / editing / deleting users. Shared by admin.php (list) and user.php (one user).
+ * Returns: [errors, success message, id of the affected user (0 if deleted)].
  */
 function user_post_actions(): array {
     $canAdmin = (($_SESSION['role'] ?? '') === 'admin') || is_room_owner();
@@ -20,9 +20,9 @@ function user_post_actions(): array {
     $uid     = 0;
     csrf_check();
 
-    // 1. Yeni Kullanıcı Ekle (E-posta ve Telefon Opsiyonel)
-    // Sahip (room_manager) hesabını yalnız sahibin kendisi değiştirebilir; aksi halde başka bir yönetici
-    // sahibin adını/şifresini değiştirip gizli sayfalara (Yetkiler, Silinenler) geçebilirdi.
+    // 1. Add a new user (e-mail and phone optional)
+    // The owner's (room_manager) account can be changed only by the owner; otherwise another admin
+    // could change the owner's name/password and reach the hidden pages (Permissions, Deleted items).
     $targetIsOwner = function (int $id) use ($ownerName): bool {
         if ($ownerName === '') return false;
         $st = db()->prepare('SELECT username FROM users WHERE id=?');
@@ -38,15 +38,15 @@ function user_post_actions(): array {
         $pass     = (string)($_POST['password'] ?? '');
         $role     = (string)($_POST['role'] ?? 'editor');
 
-        if ($username === '') $errors[] = 'Kullanıcı adı boş bırakılamaz.';
+        if ($username === '') $errors[] = 'The username cannot be empty.';
         if ($email !== null && !filter_var($email, FILTER_VALIDATE_EMAIL)) {
-            $errors[] = 'Girdiğiniz e-posta adresi geçerli değil.';
+            $errors[] = 'The email address you entered is not valid.';
         }
-        if (strlen($pass) < 5) $errors[] = 'Şifre en az 5 karakter olmalıdır.';
-        if (!in_array($role, ['admin', 'editor'], true) || ($role === 'admin' && !$canAdmin)) $errors[] = 'Geçersiz kullanıcı rolü.';
-        // Girişte kullanıcı adı, e-posta ve telefon birbirinin yerine geçtiği için hiçbiri başka hesapta olmamalı
-        foreach (['Kullanıcı adı' => $username, 'E-posta' => $email, 'Telefon' => $phone] as $label => $val) {
-            if (login_identifier_taken($val)) $errors[] = t('%s (%s) başka bir hesapta kullanılıyor.', t($label), $val);
+        if (strlen($pass) < 5) $errors[] = 'The password must be at least 5 characters.';
+        if (!in_array($role, ['admin', 'editor'], true) || ($role === 'admin' && !$canAdmin)) $errors[] = 'Invalid user role.';
+        // Username, e-mail and phone are interchangeable at sign-in, so none of them may exist on another account
+        foreach (['Username' => $username, 'Email' => $email, 'Phone' => $phone] as $label => $val) {
+            if (login_identifier_taken($val)) $errors[] = t('%s (%s) is used by another account.', t($label), $val);
         }
 
         if (empty($errors)) {
@@ -57,19 +57,19 @@ function user_post_actions(): array {
                 $newId = (int)db()->lastInsertId();
 
                 audit('user_add', 'users', ['new_uid' => $newId, 'username' => $username, 'email' => $email, 'phone' => $phone, 'role' => $role]);
-                $success = t('«%s» kullanıcısı başarıyla oluşturuldu.', $username);
+                $success = t('User «%s» created successfully.', $username);
             } catch (\PDOException $ex) {
                 if ($ex->getCode() == 23000) {
-                    $errors[] = 'Bu kullanıcı adı veya e-posta adresi sistemde zaten kayıtlı.';
+                    $errors[] = 'This username or email address is already registered.';
                 } else {
-                    error_log('Kullanici guncelleme hatasi: ' . $ex->getMessage());
-                    $errors[] = 'Kayıt sırasında bir hata oluştu.';
+                    error_log('User update error: ' . $ex->getMessage());
+                    $errors[] = 'An error occurred while saving.';
                 }
             }
         }
     }
 
-    // 2. Kullanıcı Düzenle
+    // 2. Edit a user
     if ($action === 'edit_user') {
         require_can('users', 'edit');
         $uid      = (int)($_POST['uid'] ?? 0);
@@ -80,33 +80,33 @@ function user_post_actions(): array {
         $active   = isset($_POST['active']) ? 1 : 0;
         $pass     = (string)($_POST['password'] ?? '');
 
-        if ($uid < 1) $errors[] = 'Geçersiz kullanıcı ID.';
-        if ($targetIsOwner($uid) && !is_room_owner()) $errors[] = 'Bu hesabı yalnız hesabın sahibi düzenleyebilir.';
-        if (!is_room_owner() && $ownerName !== '' && mb_strtolower($username) === $ownerName) $errors[] = 'Bu kullanıcı adı kullanılamaz.';
-        if ($username === '') $errors[] = 'Kullanıcı adı boş bırakılamaz.';
+        if ($uid < 1) $errors[] = 'Invalid user ID.';
+        if ($targetIsOwner($uid) && !is_room_owner()) $errors[] = 'Only the account owner can edit this account.';
+        if (!is_room_owner() && $ownerName !== '' && mb_strtolower($username) === $ownerName) $errors[] = 'This username cannot be used.';
+        if ($username === '') $errors[] = 'The username cannot be empty.';
         if ($email !== null && !filter_var($email, FILTER_VALIDATE_EMAIL)) {
-            $errors[] = 'Girdiğiniz e-posta adresi geçerli değil.';
+            $errors[] = 'The email address you entered is not valid.';
         }
-        if (!in_array($role, ['admin', 'editor'], true) || ($role === 'admin' && !$canAdmin)) $errors[] = 'Geçersiz rol.';
-        if (!$canAdmin && $roleOf($uid) === 'admin') $errors[] = 'Geçersiz kullanıcı.';
+        if (!in_array($role, ['admin', 'editor'], true) || ($role === 'admin' && !$canAdmin)) $errors[] = 'Invalid role.';
+        if (!$canAdmin && $roleOf($uid) === 'admin') $errors[] = 'Invalid user.';
 
-        // Admin kendi hesabını pasife alamaz
+        // An admin cannot deactivate their own account
         if ($uid === (int)$_SESSION['uid'] && $active === 0) {
-            $errors[] = 'Kendi yönetici hesabınızı pasif duruma getiremezsiniz.';
+            $errors[] = 'You cannot deactivate your own administrator account.';
         }
         if (($role !== 'admin' || $active === 0) && is_last_active_admin($uid)) {
-            $errors[] = 'Sistemdeki son aktif yönetici bu. Önce başka bir yönetici tanımlayın.';
+            $errors[] = 'This is the last active administrator. Add another administrator first.';
         }
-        foreach (['Kullanıcı adı' => $username, 'E-posta' => $email, 'Telefon' => $phone] as $label => $val) {
-            if (login_identifier_taken($val, $uid)) $errors[] = t('%s (%s) başka bir hesapta kullanılıyor.', t($label), $val);
+        foreach (['Username' => $username, 'Email' => $email, 'Phone' => $phone] as $label => $val) {
+            if (login_identifier_taken($val, $uid)) $errors[] = t('%s (%s) is used by another account.', t($label), $val);
         }
-        if ($pass !== '' && strlen($pass) < 5) $errors[] = 'Yeni şifre en az 5 karakter olmalıdır.';
+        if ($pass !== '' && strlen($pass) < 5) $errors[] = 'The new password must be at least 5 characters.';
 
         if (empty($errors)) {
             try {
                 if ($pass !== '') {
                     if (strlen($pass) < 5) {
-                        $errors[] = 'Yeni şifre en az 5 karakter olmalıdır.';
+                        $errors[] = 'The new password must be at least 5 characters.';
                     } else {
                         $hash = password_hash($pass, PASSWORD_DEFAULT);
                         db()->prepare("UPDATE users SET username=?, email=?, phone=?, pass_hash=?, role=?, active=? WHERE id=?")
@@ -120,48 +120,48 @@ function user_post_actions(): array {
                 }
 
                 if (empty($errors)) {
-                    $success = t('«%s» kullanıcısı başarıyla güncellendi.', $username);
+                    $success = t('User «%s» updated successfully.', $username);
                 }
             } catch (\PDOException $ex) {
                 if ($ex->getCode() == 23000) {
-                    $errors[] = 'Bu kullanıcı adı veya e-posta adresi başka bir kullanıcı tarafından kullanılıyor.';
+                    $errors[] = 'This username or email address is used by another user.';
                 } else {
-                    error_log('Kullanici guncelleme hatasi: ' . $ex->getMessage());
-                    $errors[] = 'Kayıt sırasında bir hata oluştu.';
+                    error_log('User update error: ' . $ex->getMessage());
+                    $errors[] = 'An error occurred while saving.';
                 }
             }
         }
     }
 
-    // 3. Kullanıcı Sil
+    // 3. Delete a user
     if ($action === 'delete_user') {
         require_can('users', 'del');
         $uid = (int)($_POST['uid'] ?? 0);
         $refCount = 0;
         if ($uid === (int)$_SESSION['uid']) {
-            $errors[] = 'Kendi yönetici hesabınızı silemezsiniz.';
+            $errors[] = 'You cannot delete your own administrator account.';
         } elseif ($uid < 1) {
-            $errors[] = 'Geçersiz kullanıcı.';
+            $errors[] = 'Invalid user.';
         } elseif ($targetIsOwner($uid) || (!$canAdmin && $roleOf($uid) === 'admin')) {
-            $errors[] = 'Bu hesap silinemez.';
+            $errors[] = 'This account cannot be deleted.';
         } elseif (is_last_active_admin($uid)) {
-            $errors[] = 'Sistemdeki son aktif yönetici silinemez.';
+            $errors[] = 'The last active administrator cannot be deleted.';
         } else {
-            // Kullanıcı silinince bildirdiği arızalar ve rapor talepleri de veritabanından siliniyordu (ON DELETE CASCADE)
+            // Deleting a user also deleted their incident reports and report requests from the database (ON DELETE CASCADE)
             $refSt = db()->prepare("SELECT (SELECT COUNT(*) FROM incidents WHERE reported_by=?) + (SELECT COUNT(*) FROM reports WHERE requested_by=?)");
             $refSt->execute([$uid, $uid]);
             $refCount = (int)$refSt->fetchColumn();
         }
         if (empty($errors) && $refCount > 0) {
-            $errors[] = "Bu kullanıcının $refCount adet arıza/rapor kaydı var; silinirse bu kayıtlar da silinir. Bunun yerine kullanıcıyı düzenleyip pasife alın.";
+            $errors[] = "This user has $refCount fault/report records, and deleting the user deletes them too. Edit the user and deactivate the account instead.";
         } elseif (empty($errors)) {
             $uSt = db()->prepare("SELECT username FROM users WHERE id=?");
             $uSt->execute([$uid]);
-            $uname = $uSt->fetchColumn() ?: t('Kullanıcı');
+            $uname = $uSt->fetchColumn() ?: t('User');
 
             db()->prepare("DELETE FROM users WHERE id=?")->execute([$uid]);
             audit('user_delete', 'users', ['deleted_uid' => $uid, 'username' => $uname]);
-            $success = t('«%s» kullanıcısı sistemden silindi.', $uname);
+            $success = t('User «%s» was deleted from the system.', $uname);
         }
     }
 

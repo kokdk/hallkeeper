@@ -6,7 +6,7 @@ The goal: the owner can update the live panel from the panel itself, see what ch
 
 1. **Push.** New code is pushed to the GitHub repository. Each version has short change notes.
 2. **Fetch.** A GitHub webhook (`webhook.php`, push to `main`, signed with the shared secret) starts the server's update job at once. The cron job every 5 minutes stays as a fallback. The job fetches with a read-only deploy key. It **never applies anything by itself**. It only stores the new version as pending.
-3. **Review.** The owner-only `Versions` page (`surumler.php`) lists each pending version with its change notes and the files it changes.
+3. **Review.** The owner-only `Versions` page (`versions.php`) lists each pending version with its change notes and the files it changes.
 4. **Apply.** The owner taps **Apply** and confirms. The page starts the job at once (cron picks it up if it cannot). The server first takes a **backup (files and database)**, then applies the new files and runs any new migrations.
 5. **Roll back.** The page lists the last 20 applied versions. **Roll back** first shows what will be undone, then restores the chosen version after the owner confirms.
 
@@ -33,7 +33,7 @@ flowchart TD
 - After a successful apply, the job copies the new `deploy/updater.php` over its installed copy if it changed and passes `php -l`.
 - The Versions page does the same when the owner opens it (only if an installed copy already exists and no update is running). So a new job version arrives with the next approval and needs no manual step.
 
-- With WebDAV on, the job also copies both backups to WebDAV (`surum_yedekleri/`), unless the owner turned it off on the Permissions page. It runs the panel's WebDAV client in a separate process, so a failure is only reported, never fatal.
+- With WebDAV on, the job also copies both backups to WebDAV (`yedekler/surum-oncesi/`), unless the owner turned it off on the Permissions page. It runs the panel's WebDAV client in a separate process, so a failure is only reported, never fatal.
 
 - The root `.htaccess` is not in the archive (`.gitattributes`), because cPanel's MultiPHP Manager writes the PHP version into it. The job writes the version's `.htaccess` itself and keeps the block between `# php -- BEGIN cPanel-generated handler` and `# php -- END …`. If the site ever shows PHP syntax errors after an update, set PHP 8.2 again in cPanel → MultiPHP Manager.
 

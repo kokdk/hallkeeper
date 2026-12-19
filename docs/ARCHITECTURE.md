@@ -11,18 +11,18 @@ This is a plain PHP application with one PHP file per page. Every page starts by
 | `schedule_quick_book.php` | Quick booking of a free slot, with a clash check | `program.add` |
 | `schedule_override.php` | One-day change to a class: move, change time or cancel | `program.edit` |
 | `incidents.php` | Incident list (cards or list), filters, Excel import | `incidents.*` |
-| `ariza.php` | Detail page for one incident | `incidents.view` |
+| `incident.php` | Detail page for one incident | `incidents.view` |
 | `image_view.php` | Serves incident photos | login |
 | `weekly_reports.php` | Write or upload weekly plans and summaries; export to Word, Excel or PDF | `weekly.*` (exports need login) |
 | `reports.php` | Request a room event report; an admin approves it and a password-protected Excel file is built | `reports.*`, login |
 | `report_download.php` | Download a finished report (the user who asked for it, or an admin) | login + `reports.view` |
 | `rooms.php` | Add, edit or delete rooms | `rooms.*` |
-| `zimmet.php` | Room notes and inventory (equipment assignment) records | `notes.*`, `zimmet.*` |
+| `inventory.php` | Room notes and inventory (equipment assignment) records | `notes.*`, `zimmet.*` |
 | `admin.php` | User list | `users.view` |
-| `kullanici.php` | Settings and permission checkmarks for one user | `users.edit` |
-| `yetkiler.php` | Permissions overview and the guest box | owner only |
-| `silinenler.php` | Deleted-items bin: restore or remove for good | owner only |
-| `surumler.php` | Versions: review, apply and roll back updates (see UPDATES.md) | owner only |
+| `user.php` | Settings and permission checkmarks for one user | `users.edit` |
+| `permissions.php` | Permissions overview and the guest box | owner only |
+| `deleted.php` | Deleted-items bin: restore or remove for good | owner only |
+| `versions.php` | Versions: review, apply and roll back updates (see UPDATES.md) | owner only |
 | `activity_log.php` | Audit log with filters | `audit.view` |
 | `view_logs.php` | System log files | `logs.view` |
 | `webdav_status.php` | WebDAV settings and sync status | `webdav.view` |
@@ -35,11 +35,11 @@ This is a plain PHP application with one PHP file per page. Every page starts by
 - `bootstrap.php`: config, the database connection (PDO, strict SQL mode, venue time zone), session and security headers, bot and rate limits, CSRF, AES-256 encryption for stored secrets, settings, the audit log, login, permissions (`can`, `require_view`, `require_can`, `not_found`), the deleted-items bin helpers, notifications and validation helpers.
 - `ui.php`: the shared layout (header, navigation, bottom dock) and the program and event queries for the calendar.
 - `conflicts.php`: works out which dates a class or event repeats on, applies one-day changes, and checks for clashes.
-- `user_actions.php`: adding, editing and deleting users. Used by both `admin.php` and `kullanici.php`.
+- `user_actions.php`: adding, editing and deleting users. Used by both `admin.php` and `user.php`.
 - `weekly_report.php`: reads Word `.docx` files into sections and builds weekly report exports.
 - `xlsx.php`: a small Excel writer with no extra libraries, plus password-protected report files.
 - `webdav.php`, `sync_service.php`: the WebDAV client (settings stored encrypted) and the sync of files and logs.
-- `rapor_sablon.docx`: the Word template for report exports.
+- `report_template.docx`: the Word template for report exports.
 
 ## Database tables
 

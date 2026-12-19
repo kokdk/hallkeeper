@@ -1,19 +1,19 @@
 <?php
 declare(strict_types=1);
 /**
- * Site backup to WebDAV (deploy/backup.php runs it nightly, surumler.php can start it at once).
- * Layout under the WebDAV project folder (Permissions → WebDAV "root dir", e.g. "Proje Yedekleri/site"):
- *   yedekler/YYYY/MM-Ay/DD-MM-YYYY/
- *     tam-yedek_*.zip                     the site as it is: public_html/ (no config.php) + veritabani/ full dump + BENI-OKU.txt
- *     bos-kurulum_*.zip                   clean install: public_html/ (code, no data) + veritabani/ empty dump + BENI-OKU.txt
- *     paylasilabilir-veritabani_*.sql     full data with secrets and personal contact data removed
- *     BENI-OKU.txt                        restore guide (Turkish)
- *   (backups taken before v19 have veritabani/ and site-dosyalari/ folders instead; they stay as they are)
+ * Site backup to WebDAV (deploy/backup.php runs it nightly, versions.php can start it at once).
+ * Layout under the WebDAV project folder (Permissions → WebDAV "root dir", e.g. "Project Backups/site"):
+ *   yedekler/YYYY/MM-Month/DD-MM-YYYY/
+ *     full-backup_*.zip                   the site as it is: public_html/ (no config.php) + database/ full dump + README.txt
+ *     clean-install_*.zip                 clean install: public_html/ (code, no data) + database/ empty dump + README.txt
+ *     shareable-database_*.sql            full data with secrets and personal contact data removed
+ *     README.txt                          restore guide
+ *   (backups taken before v28 have Turkish file and month names, those before v19 also separate folders; they stay as they are)
  * Nothing is deleted: old backups stay on WebDAV. Status: _private/storage/yedek_durum.json.
  */
 require_once __DIR__ . '/sync_service.php';
 
-const BACKUP_MONTHS = ['', 'Ocak', 'Subat', 'Mart', 'Nisan', 'Mayis', 'Haziran', 'Temmuz', 'Agustos', 'Eylul', 'Ekim', 'Kasim', 'Aralik'];
+const BACKUP_MONTHS = ['', 'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 // Shareable dump: rows of these tables are left out (sign-in credentials and attempt records), structure stays.
 const BACKUP_DROP_ROWS = '/^(login_attempts|passkeys)$|session|token/i';
 // Shareable dump: a column or JSON key whose name has one of these words (split on "_") is blanked.
@@ -23,8 +23,8 @@ const BACKUP_SECRET_WORDS = ['pass', 'password', 'passwd', 'pwd', 'secret', 'tok
 const BACKUP_SETTING_WORDS = ['key', 'user', 'username', 'url', 'host'];
 // Shareable dump: in every remaining text value, e-mail addresses, phone numbers and IP addresses are masked.
 const BACKUP_TEXT_MASKS = [
-    '/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i' => '[e-posta]',
-    '/(?:\+90|\b0)\s?\(?\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{2}[\s.-]?\d{2}\b/' => '[telefon]',
+    '/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i' => '[email]',
+    '/(?:\+90|\b0)\s?\(?\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{2}[\s.-]?\d{2}\b/' => '[phone]',
     '/\b(?:\d{1,3}\.){3}\d{1,3}\b/' => '[ip]',
 ];
 
@@ -135,7 +135,7 @@ const BACKUP_DATA_PATHS = '#^(_private/storage/|uploads/|\.well-known/|_private/
  */
 function backup_zip_site(string $root, string $zipFile, string $tmpDir, bool $empty = false, array $extra = []): int {
     $zip = new ZipArchive();
-    if ($zip->open($zipFile, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) throw new RuntimeException('zip açılamadı');
+    if ($zip->open($zipFile, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) throw new RuntimeException('could not open the zip');
     $root = rtrim(realpath($root), '/') . '/';
     $tmp = rtrim((string)realpath($tmpDir), '/') . '/';
     $n = 0;
@@ -150,7 +150,7 @@ function backup_zip_site(string $root, string $zipFile, string $tmpDir, bool $em
         $n++;
     }
     foreach ($extra as $name => $file) $zip->addFile($file, $name);
-    if (!$zip->close()) throw new RuntimeException('zip yazılamadı');
+    if (!$zip->close()) throw new RuntimeException('could not write the zip');
     return $n;
 }
 
@@ -158,70 +158,70 @@ function backup_readme(string $stamp, array $names): string {
     $secret = implode(', ', BACKUP_SECRET_WORDS);
     $setting = implode(', ', BACKUP_SETTING_WORDS);
     return <<<TXT
-HALLKEEPER YEDEĞİ — $stamp
+HALLKEEPER BACKUP — $stamp
 =========================================
 
-Bu klasörde iki zip ve bir paylaşılabilir veritabanı var:
+This folder holds two zips and one shareable database:
 
   {$names['zip']}
-      TAM YEDEK: sitenin o günkü hali, verileriyle birlikte. Siteyi geri döndürmek için bunu kullanın.
-      İçinde: public_html/ (sitenin bütün dosyaları; güvenlik için _private/config.php YOKTUR),
-      veritabani/{$names['full']} (tam veritabanı) ve bu BENI-OKU.txt.
+      FULL BACKUP: the site as it was that day, with its data. Use this one to bring the site back.
+      Inside: public_html/ (every file of the site; for safety WITHOUT _private/config.php),
+      database/{$names['full']} (the full database) and this README.txt.
   {$names['empty']}
-      BOŞ KURULUM: sitenin o günkü kodu, içinde hiç veri yok. Sıfırdan kurulum içindir.
-      İçinde: public_html/ (yüklenen resimler, raporlar, kayıtlar ve config.php yok),
-      veritabani/{$names['schema']} (yalnız tablolar) ve bu BENI-OKU.txt.
-      Tek bir başlangıç hesabı vardır: kullanıcı adı kokdk, şifre kokdk. İlk girişte site şifreyi değiştirmenizi ister.
+      CLEAN INSTALL: the site's code as it was that day, with no data at all. For a fresh install.
+      Inside: public_html/ (no uploaded photos, reports, logs or config.php),
+      database/{$names['schema']} (tables only) and this README.txt.
+      It has one starter account: user name kokdk, password kokdk. The site asks for a new password at the first sign-in.
   {$names['share']}
-      Paylaşılabilir veritabanı. Şifreler ve gizli bilgiler çıkarılmıştır.
-      Başkasına göndermek içindir; canlı siteye geri yüklemeyin (kimse giriş yapamaz).
+      Shareable database. Passwords and private details are removed.
+      Meant for sending to someone else; do not restore it on the live site (nobody could sign in).
 
-Zipleri public_html'in İÇİNE değil, bir üstündeki ana klasöre (cPanel'de "Home") çıkartın:
-public_html/ klasörü yerine oturur, veritabani/ klasörü dışarıda kalır ve internetten açılamaz.
+Do NOT extract the zips inside public_html, but in the main folder one level above it ("Home" in cPanel):
+public_html/ lands in its place, and database/ stays outside, where nobody can open it from the internet.
 
-Paylaşılabilir veritabanında çıkarılanlar
------------------------------------------
-- login_attempts ve passkeys tablolarının satırları (yapıları durur).
-- Adında (alt çizgiyle ayrılmış) şu kelimelerden biri geçen her sütun: $secret
-  Örnek: pass_hash, file_password, file_token, email, phone, ip, user_agent, webdav_url.
-  Şifre sütunu "!" olur: paylaşılan kopyada hiçbir hesapla giriş yapılamaz.
-- Ayarlar (settings) tablosunda ayrıca şu kelimeler: $setting
-  Örnek: webdav_password, webdav_username, webdav_url.
-- Kalan bütün metinlerde e-posta adresi, telefon numarası ve IP adresi [e-posta], [telefon], [ip] olarak değiştirilir.
-- Not, açıklama gibi serbest metinlerde ad soyad gibi bilgiler kalabilir; paylaşmadan önce göz atın.
+What is removed from the shareable database
+-------------------------------------------
+- The rows of the login_attempts and passkeys tables (their structure stays).
+- Every column whose name has one of these words (split on the underscore): $secret
+  Examples: pass_hash, file_password, file_token, email, phone, ip, user_agent, webdav_url.
+  The password column becomes "!": no account can sign in with the shared copy.
+- In the settings table also these words: $setting
+  Examples: webdav_password, webdav_username, webdav_url.
+- In all other text, e-mail addresses, phone numbers and IP addresses become [email], [phone], [ip].
+- Free text such as notes and descriptions can still hold people's names; look through it before you share it.
 
-AYNI SİTEYE GERİ DÖNMEK (site bozuldu, eski hâline dönmek istiyorsunuz)
+GOING BACK ON THE SAME SITE (the site broke and you want its old state)
 ----------------------------------------------------------------------
-1. "{$names['zip']}" dosyasını bilgisayarınıza indirin ve bilgisayarda bir kez açın (veritabanı dosyası için).
-2. Veritabanı: cPanel → phpMyAdmin → soldan sitenin veritabanını seçin → İçe Aktar (Import)
-   → veritabani/{$names['full']} dosyasını seçin → Git (Import).
-   Dosya her tabloyu önce silip yeniden kurar; ayrıca tablo silmeniz gerekmez.
-3. Dosyalar: cPanel → Dosya Yöneticisi → Home (public_html'in bir üstü) → Yükle (Upload) → "{$names['zip']}"
-   → dosyaya sağ tıklayın → Çıkart (Extract) → hedef Home klasörü. Üzerine yazılsın.
-   Sunucudaki _private/config.php yerinde kalır; ona dokunmayın.
-   Sonra Home içinde çıkan veritabani/ klasörünü ve zip dosyasını silin.
-4. Siteyi açıp giriş yapın. Bitti.
+1. Download "{$names['zip']}" to your computer and open it there once (for the database file).
+2. Database: cPanel → phpMyAdmin → choose the site's database on the left → Import
+   → choose database/{$names['full']} → Go (Import).
+   The file drops and recreates every table; you do not need to delete any table yourself.
+3. Files: cPanel → File Manager → Home (one level above public_html) → Upload → "{$names['zip']}"
+   → right-click the file → Extract → target folder Home. Let it overwrite.
+   _private/config.php on the server stays in place; do not touch it.
+   Then delete the extracted database/ folder and the zip from Home.
+4. Open the site and sign in. Done.
 
-YENİ BİR SUNUCUYA KURMAK (verileriyle ya da boş)
--------------------------------------------------
-Verileriyle taşımak için "{$names['zip']}", boş bir site kurmak için "{$names['empty']}" kullanın.
-Boş kurulumda config.php içindeki room_manager değerini kokdk yapın (ya da kendi hesabınızı açıp onu yazın).
-1. Host: PHP 8.2 (pdo_mysql, zip, curl, openssl), MySQL veya MariaDB, HTTPS.
-   cPanel → "MultiPHP Manager" ile PHP 8.2 seçin.
-2. cPanel → MySQL Databases: yeni veritabanı ve kullanıcı açın, kullanıcıya tüm yetkileri verin.
-3. Zip'i yukarıdaki 3. adımdaki gibi Home klasörüne çıkartın.
-4. public_html/_private/config.sample.php dosyasını aynı klasöre config.php adıyla kopyalayıp doldurun:
-   - db: host (genelde localhost), name, user, pass = 2. adımdaki bilgiler
-   - setup_key: en az 32 karakter rastgele bir değer
-   - room_manager: sahip hesabın kullanıcı adı
-   - deploy_webhook_secret: GitHub webhook kullanılacaksa (isteğe bağlı)
-5. Zip'teki veritabani/ klasöründeki .sql dosyasını yukarıdaki 2. adımdaki gibi içe aktarın.
-6. Giriş yapın. setup_key eskisinden farklıysa WebDAV şifresi çözülemez:
-   WebDAV ayarları sayfasında (webdav_status.php) şifreyi yeniden girin ve Proje klasörünü yazın.
-7. Otomatik güncelleme ve gece yedeği için sunucudaki zamanlanmış görev (cron, 5 dakikada bir)
-   ayrıntıları GitHub deposunda: docs/RESTORE.md ve docs/UPDATES.md.
+INSTALLING ON A NEW SERVER (with the data, or empty)
+----------------------------------------------------
+Use "{$names['zip']}" to move the site with its data, "{$names['empty']}" to set up an empty site.
+For an empty install set room_manager in config.php to kokdk (or create your own account and put its name there).
+1. Host: PHP 8.2 (pdo_mysql, zip, curl, openssl), MySQL or MariaDB, HTTPS.
+   Choose PHP 8.2 under cPanel → "MultiPHP Manager".
+2. cPanel → MySQL Databases: create a database and a user, and give the user all privileges.
+3. Extract the zip into Home, as in step 3 above.
+4. Copy public_html/_private/config.sample.php to config.php in the same folder and fill it in:
+   - db: host (usually localhost), name, user, pass = the details from step 2
+   - setup_key: a random value of at least 32 characters
+   - room_manager: user name of the owner account
+   - deploy_webhook_secret: only if the GitHub webhook is used (optional)
+5. Import the .sql file from the zip's database/ folder, as in step 2 above.
+6. Sign in. If setup_key differs from the old one, the WebDAV password cannot be decrypted:
+   enter it again on the WebDAV settings page (webdav_status.php) and fill in the Project folder.
+7. The scheduled job on the server (cron, every 5 minutes) for automatic updates and the nightly backup
+   is described in the GitHub repository: docs/RESTORE.md and docs/UPDATES.md.
 
-Yedekler WebDAV'da hiç silinmez. Her gece 03:00'te (İstanbul) yeni bir gün klasörü açılır.
+Backups are never deleted from WebDAV. A new day folder is created every night at 03:00 (Istanbul).
 
 TXT;
 }
@@ -250,31 +250,31 @@ function backup_run(string $mode, string $webRoot): array {
     $files = [];
     $ts = time();
     $stamp = date('d-m-Y_Hi', $ts);
-    $names = ['full' => "tam-veritabani_$stamp.sql", 'share' => "paylasilabilir-veritabani_$stamp.sql",
-              'schema' => "bos-veritabani-yapi_$stamp.sql", 'zip' => "tam-yedek_$stamp.zip",
-              'empty' => "bos-kurulum_$stamp.zip", 'readme' => 'BENI-OKU.txt'];
+    $names = ['full' => "full-database_$stamp.sql", 'share' => "shareable-database_$stamp.sql",
+              'schema' => "empty-database_$stamp.sql", 'zip' => "full-backup_$stamp.zip",
+              'empty' => "clean-install_$stamp.zip", 'readme' => 'README.txt'];
     try {
         $dav = new WebDavClient();
-        if (!$dav->isEnabled()) throw new RuntimeException('WebDAV kapalı ya da ayarlı değil.');
+        if (!$dav->isEnabled()) throw new RuntimeException('WebDAV is off or not set up.');
         @mkdir($tmp, 0700, true);
         array_map('unlink', glob("$tmp/*") ?: []);
         [$nT, $nR] = backup_dump_db(db(), "$tmp/{$names['full']}", 'full');
         backup_dump_db(db(), "$tmp/{$names['share']}", 'share');
         backup_dump_db(db(), "$tmp/{$names['schema']}", 'schema');
         file_put_contents("$tmp/{$names['readme']}", backup_readme(date('d.m.Y H:i', $ts), $names));
-        $readme = ['BENI-OKU.txt' => "$tmp/{$names['readme']}"];
+        $readme = ['README.txt' => "$tmp/{$names['readme']}"];
         $nF = backup_zip_site($webRoot, "$tmp/{$names['zip']}", $tmp, false,
-            $readme + ["veritabani/{$names['full']}" => "$tmp/{$names['full']}"]);
+            $readme + ["database/{$names['full']}" => "$tmp/{$names['full']}"]);
         backup_zip_site($webRoot, "$tmp/{$names['empty']}", $tmp, true,
-            $readme + ["veritabani/{$names['schema']}" => "$tmp/{$names['schema']}"]);
+            $readme + ["database/{$names['schema']}" => "$tmp/{$names['schema']}"]);
         $dir = backup_day_dir($ts);
         foreach ([$names['zip'], $names['empty'], $names['share'], $names['readme']] as $file) {
             $r = $dav->uploadAndVerify("$tmp/$file", $dir . $file);
             $files[] = ['name' => $file, 'size' => filesize("$tmp/$file"), 'ok' => !empty($r['success'])];
-            if (empty($r['success'])) throw new RuntimeException("$file gönderilemedi: " . ($r['message'] ?? ''));
+            if (empty($r['success'])) throw new RuntimeException("$file could not be sent: " . ($r['message'] ?? ''));
         }
         $ok = true;
-        $msg = "$nT tablo, $nR satır, $nF dosya.";
+        $msg = "$nT tables, $nR rows, $nF files.";
     } catch (Throwable $e) {
         $msg = $e->getMessage();
     } finally {
@@ -288,7 +288,7 @@ function backup_run(string $mode, string $webRoot): array {
     unset($s['running_since']);
     backup_save_status($s);
     try {
-        append_general_log($ok ? 'YEDEK' : 'YEDEK_HATA', 'sistem', $ok ? "Yedek alındı: $dir" : 'Yedek alınamadı', ['mesaj' => $msg]);
+        append_general_log($ok ? 'BACKUP' : 'BACKUP_ERROR', 'system', $ok ? "Backup taken: $dir" : 'Backup failed', ['message' => $msg]);
     } catch (Throwable $e) {}
     return $s;
 }

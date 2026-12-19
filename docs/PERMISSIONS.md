@@ -12,7 +12,7 @@ All permission logic lives in `_private/src/bootstrap.php`. Every page and every
 | `reports` | room event reports | view, add, edit (edit = approve or reject) |
 | `weekly` | weekly reports | view, add, edit, del |
 | `notes` | room notes | view, add, edit, del |
-| `zimmet` | inventory (equipment assignment) | view, add, edit, del |
+| `zimmet` (name kept from earlier versions, it is stored in the database) | inventory (equipment assignment) | view, add, edit, del |
 | `users` | users | view, add, edit, del |
 | `audit` | audit log | view |
 | `logs` | system logs | view |
@@ -47,7 +47,7 @@ There are two roles, `admin` and `editor`. A permission not listed in the code's
 The owner account is named in `config.php` as `room_manager`, and it must have the `admin` role. The owner:
 
 - passes every permission check, and those permissions cannot be turned off
-- is the only account that sees `Yetkiler` (Permissions), `Silinenler` (deleted-items bin), `Versions` (from v12) and record numbers
+- is the only account that sees `Permissions`, `Deleted` (the deleted-items bin), `Versions` (from v12) and record numbers
 - cannot be edited by other admins. A non-admin cannot create or edit admin accounts.
 
 ## Guests (not logged in)

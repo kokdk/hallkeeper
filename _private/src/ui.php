@@ -3,30 +3,23 @@ declare(strict_types=1);
 
 date_default_timezone_set('Europe/Istanbul');
 
-// Gün ve ay adları seçili dile göre (çerez istek boyunca değişmez)
-define('SHORT', lang() === 'en'
-    ? [1 => 'Mon', 2 => 'Tue', 3 => 'Wed', 4 => 'Thu', 5 => 'Fri', 6 => 'Sat', 7 => 'Sun']
-    : [1 => 'Pzt', 2 => 'Sal', 3 => 'Çar', 4 => 'Per', 5 => 'Cum', 6 => 'Cmt', 7 => 'Paz']);
-define('LONG', lang() === 'en'
-    ? [1 => 'Monday', 2 => 'Tuesday', 3 => 'Wednesday', 4 => 'Thursday', 5 => 'Friday', 6 => 'Saturday', 7 => 'Sunday']
-    : [1 => 'Pazartesi', 2 => 'Salı', 3 => 'Çarşamba', 4 => 'Perşembe', 5 => 'Cuma', 6 => 'Cumartesi', 7 => 'Pazar']);
-define('MONTHS_TR', lang() === 'en'
-    ? [1 => 'January', 2 => 'February', 3 => 'March', 4 => 'April', 5 => 'May', 6 => 'June',
-       7 => 'July', 8 => 'August', 9 => 'September', 10 => 'October', 11 => 'November', 12 => 'December']
-    : [1 => 'Ocak', 2 => 'Şubat', 3 => 'Mart', 4 => 'Nisan', 5 => 'Mayıs', 6 => 'Haziran',
-       7 => 'Temmuz', 8 => 'Ağustos', 9 => 'Eylül', 10 => 'Ekim', 11 => 'Kasım', 12 => 'Aralık']);
+// Day and month names in the chosen language (the cookie does not change during a request)
+define('SHORT', array_map('t', [1 => 'Mon', 2 => 'Tue', 3 => 'Wed', 4 => 'Thu', 5 => 'Fri', 6 => 'Sat', 7 => 'Sun']));
+define('LONG', array_map('t', [1 => 'Monday', 2 => 'Tuesday', 3 => 'Wednesday', 4 => 'Thursday', 5 => 'Friday', 6 => 'Saturday', 7 => 'Sunday']));
+define('MONTHS', array_map('t', [1 => 'January', 2 => 'February', 3 => 'March', 4 => 'April', 5 => 'May', 6 => 'June',
+    7 => 'July', 8 => 'August', 9 => 'September', 10 => 'October', 11 => 'November', 12 => 'December']));
 
-function format_date_tr(string $dateStr): string {
+function format_date_long(string $dateStr): string {
     $t = strtotime($dateStr);
     $d = date('j', $t);
-    $m = MONTHS_TR[(int)date('n', $t)] ?? '';
+    $m = MONTHS[(int)date('n', $t)] ?? '';
     $y = date('Y', $t);
     $w = LONG[(int)date('N', $t)] ?? '';
     return lang() === 'en' ? "$w, $d $m $y" : "$d $m $y $w";
 }
 
 function rows_for_day(PDO $db, int $wd, ?string $date): array {
-    // Tarih verilmezse bu haftanın ilgili günü kullanılır; bitmiş/başlamamış dersler ve o günün etkinlikleri doğru süzülsün
+    // Without a date, that day of this week is used, so finished/not yet started classes and that day's events are filtered correctly
     $date = $date ?: date('Y-m-d', strtotime('this week Monday +' . ($wd - 1) . ' days'));
     $sql = "SELECT s.*, r.name AS room, (SELECT COUNT(*) FROM incidents i WHERE i.room_id = s.room_id AND i.status <> 'resolved') AS open_issues
             FROM schedule s JOIN rooms r ON r.id = s.room_id
@@ -39,7 +32,7 @@ function rows_for_day(PDO $db, int $wd, ?string $date): array {
     $st->execute(['wd' => $wd, 'd1' => $date, 'd2' => $date, 'd3' => $date, 'd4' => $date]);
     $rows = $st->fetchAll();
 
-    // Günübirlik geçici istisnaları (yer/saat değişikliği / iptal) entegre et
+    // Apply one-day exceptions (new place/time / cancelled)
     $overrides = get_schedule_overrides_for_date($db, $date);
     foreach ($rows as &$r) {
         $r = apply_schedule_override($r, $overrides[(int)$r['id']] ?? null);
@@ -51,7 +44,7 @@ function rows_for_day(PDO $db, int $wd, ?string $date): array {
 }
 
 /**
- * Yaklaşan özel etkinlikleri ve duyuruları çeker
+ * Fetches upcoming special events and announcements
  */
 function upcoming_events(PDO $db, int $limit = 5): array {
     $today = date('Y-m-d');
@@ -62,15 +55,15 @@ function upcoming_events(PDO $db, int $limit = 5): array {
     return $st->fetchAll();
 }
 
-// Site simgesi 20-G: maske + üç çift nota + parıltı. Animasyon style.css'te (.brand-icon). SVG'de id yok, sayfada iki kopya çakışmaz.
+// Site icon 20-G: mask + three eighth-note pairs + sparkle. The animation is in style.css (.brand-icon). No ids in the SVG, so two copies on a page do not clash.
 function brand_icon_svg(): string {
     return '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><g transform="translate(4.2 8.2) scale(.65)"><path d="M5 4h14v7a7 7 0 0 1-14 0zM9 9h.01M15 9h.01M9 13c1.5 1.5 4.5 1.5 6 0"/></g><g transform="translate(1.4 6.2) rotate(-12) scale(0.5)"><g class="bob" style="animation-delay:-0.0s"><g stroke="#fff" fill="#fff" stroke-width="3.2"><path fill="none" d="M1.9 5.4V1.2l5-1.2v4.3"/><circle cx=".9" cy="5.5" r=".9"/><circle cx="5.9" cy="4.4" r=".9"/></g><g class="nc" style="animation-delay:-0.0s" fill="currentColor" stroke="currentColor"><path fill="none" d="M1.9 5.4V1.2l5-1.2v4.3"/><circle cx=".9" cy="5.5" r=".9"/><circle cx="5.9" cy="4.4" r=".9"/></g></g></g><g transform="translate(9.4 0.8) rotate(0) scale(0.5)"><g class="bob" style="animation-delay:-1.3s"><g stroke="#fff" fill="#fff" stroke-width="3.2"><path fill="none" d="M1.9 5.4V1.2l5-1.2v4.3"/><circle cx=".9" cy="5.5" r=".9"/><circle cx="5.9" cy="4.4" r=".9"/></g><g class="nc gr" style="animation-delay:-2.7s" fill="currentColor" stroke="currentColor"><path fill="none" d="M1.9 5.4V1.2l5-1.2v4.3"/><circle cx=".9" cy="5.5" r=".9"/><circle cx="5.9" cy="4.4" r=".9"/></g></g></g><g transform="translate(17.6 4.4) rotate(10) scale(0.5)"><g class="bob" style="animation-delay:-2.6s"><g stroke="#fff" fill="#fff" stroke-width="3.2"><path fill="none" d="M1.9 5.4V1.2l5-1.2v4.3"/><circle cx=".9" cy="5.5" r=".9"/><circle cx="5.9" cy="4.4" r=".9"/></g><g class="nc" style="animation-delay:-5.4s" fill="currentColor" stroke="currentColor"><path fill="none" d="M1.9 5.4V1.2l5-1.2v4.3"/><circle cx=".9" cy="5.5" r=".9"/><circle cx="5.9" cy="4.4" r=".9"/></g></g></g><circle class="sp" cx="6.6" cy="2.6" r="0.45" fill="#fff" stroke="none" style="animation-delay:-0s"/><circle class="sp" cx="16" cy="1.6" r="0.4" fill="#fff" stroke="none" style="animation-delay:-1.4s"/><circle class="sp" cx="2.4" cy="13.6" r="0.4" fill="#fff" stroke="none" style="animation-delay:-2.2s"/><circle class="sp" cx="21.4" cy="12.6" r="0.45" fill="#fff" stroke="none" style="animation-delay:-0.8s"/><circle class="sp" cx="12.4" cy="7.4" r="0.35" fill="#fff" stroke="none" style="animation-delay:-1.8s"/></g></svg>';
 }
 
 /**
- * Adres çubuğunda yalnız alan adı görünsün: sayfa yüklenince adres "/" yapılır.
- * Gerçek adres geçmiş kaydında saklanır; yenileme ve geri tuşu aynı sayfaya döner.
- * Göreli bağlantı ve formlar gerçek adrese göre çözülür (CSP base-uri 'none' olduğu için <base> kullanılmaz).
+ * Shows only the domain in the address bar: once the page loads, the address becomes "/".
+ * The real address is kept in the history entry; reload and the back button return to the same page.
+ * Relative links and forms resolve against the real address (no <base>, because the CSP sets base-uri 'none').
  */
 function clean_url_js(): string {
     return <<<'JS'
@@ -101,19 +94,19 @@ function page_head(string $title, string $activeTab = '', int $conflictCount = 0
     $in = isset($_SESSION['uid']);
     $role = $_SESSION['role'] ?? '';
     $isAdmin = ($role === 'admin');
-    $uname = $_SESSION['username'] ?? ($_SESSION['email'] ?? t('Kullanıcı'));
+    $uname = $_SESSION['username'] ?? ($_SESSION['email'] ?? t('User'));
     $unreadCount = $in ? unread_notifications((int)$_SESSION['uid']) : 0;
-    // Yetki yoksa bölüm hiç görünmez (kilit/gri yok); ziyaretçi yalnız işaretli modülleri görür
+    // Without permission a section is not shown at all (no lock or grey item); visitors see only the ticked modules
     $canProg = can('program', 'view');
     $canInc = can('incidents', 'view');
     $canRep = $in && can('reports', 'view');
     $canProgEdit = $in && (can('program', 'add') || can('program', 'edit'));
-    // Okunmamış arıza uyarısı varsa zil arıza sayfasına, yoksa raporlara gider (görebildiği sayfaya)
+    // With an unread incident alert the bell goes to the incidents page, otherwise to reports (whichever the user may see)
     $bellHref = ($canInc && $in && unread_notifications((int)$_SESSION['uid'], ['incident_alert']) > 0) ? 'incidents.php' : ($canRep ? 'reports.php' : ($canInc ? 'incidents.php' : ''));
     $openIncidents = ($in && $canInc) ? open_incidents_count() : 0;
     $osTheme = detect_os_theme();
 
-    // WebDAV durum noktası
+    // WebDAV status dot
     $davEnabled = (get_setting('webdav_enabled') === '1');
     $davLastStatus = get_setting('webdav_last_test_status', 'unknown');
     $cssPath = dirname(__DIR__, 2) . '/style.css';
@@ -149,7 +142,7 @@ function page_head(string $title, string $activeTab = '', int $conflictCount = 0
     <meta name="theme-color" content="#4f46e5">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-title" content="Salon">
+    <meta name="apple-mobile-web-app-title" content="HallKeeper">
     <link rel="stylesheet" href="style.css?v=<?= $vParam ?>">
     <script src="app.js?v=<?= $vParam ?>" defer></script>
 </head>
@@ -159,7 +152,7 @@ function page_head(string $title, string $activeTab = '', int $conflictCount = 0
     <div class="nav-inner">
         <a class="nav-brand" href="index.php">
             <span class="brand-icon" aria-hidden="true"><?= brand_icon_svg() ?></span>
-            <span class="brand-text">Salon Programı</span>
+            <span class="brand-text">Hall Schedule</span>
         </a>
 
         <nav class="nav-links<?= $in ? '' : ' nav-links--guest' ?>">
@@ -167,25 +160,25 @@ function page_head(string $title, string $activeTab = '', int $conflictCount = 0
             <a class="nav-link <?= ($activeTab === 'index' || $activeTab === 'p' || $activeTab === 'b') ? 'active' : '' ?>" href="index.php">
                 Program
             </a>
-            <a class="nav-link nav-desktop <?= (($_GET['v'] ?? '') === 'rooms') ? 'active' : '' ?>" href="index.php?v=rooms">Salonlar</a>
-            <a class="nav-link nav-desktop <?= (($_GET['t'] ?? '') === 'b') ? 'active' : '' ?>" href="index.php?t=b">Bugün</a>
+            <a class="nav-link nav-desktop <?= (($_GET['v'] ?? '') === 'rooms') ? 'active' : '' ?>" href="index.php?v=rooms">Halls</a>
+            <a class="nav-link nav-desktop <?= (($_GET['t'] ?? '') === 'b') ? 'active' : '' ?>" href="index.php?t=b">Today</a>
             <?php endif ?>
             <?php if ($canInc): ?>
                 <a class="nav-link <?= ($activeTab === 'incidents') ? 'active' : '' ?>" href="incidents.php">
-                    Arızalar
+                    Faults
                     <?php if ($openIncidents > 0): ?>
                         <span class="badge badge-warn"><?= $openIncidents ?></span>
                     <?php endif ?>
                 </a>
             <?php endif ?>
             <?php if (!$in && can('weekly', 'view')): ?>
-                <a class="nav-link <?= ($activeTab === 'weekly') ? 'active' : '' ?>" href="weekly_reports.php" title="Haftalık Raporlar">Haftalık</a>
+                <a class="nav-link <?= ($activeTab === 'weekly') ? 'active' : '' ?>" href="weekly_reports.php" title="Weekly Reports">Weekly</a>
             <?php endif ?>
 
             <?php if ($in): ?>
                 <?php if ($canProgEdit && ($conflictCount > 0 || $activeTab === 'c')): ?>
                     <a class="nav-link <?= ($activeTab === 'c') ? 'active' : '' ?>" href="index.php?t=c">
-                        Çakışmalar
+                        Conflicts
                         <?php if ($conflictCount > 0): ?>
                             <span class="badge badge-warn"><?= $conflictCount ?></span>
                         <?php endif ?>
@@ -194,55 +187,55 @@ function page_head(string $title, string $activeTab = '', int $conflictCount = 0
 
                 <?php if ($canProgEdit): ?>
                 <a class="nav-link <?= ($activeTab === 'schedule_edit') ? 'active' : '' ?>" href="schedule_edit.php">
-                    Program Düzenle
+                    Edit Program
                 </a>
                 <?php endif ?>
                 <?php if ($canRep): ?>
                 <a class="nav-link <?= ($activeTab === 'reports') ? 'active' : '' ?>" href="reports.php">
-                    Raporlar
+                    Reports
                 </a>
                 <?php endif ?>
                 <?php if (can('weekly', 'view')): ?>
-                <a class="nav-link <?= ($activeTab === 'weekly') ? 'active' : '' ?>" href="weekly_reports.php" title="Haftalık Raporlar">
-                    Haftalık
+                <a class="nav-link <?= ($activeTab === 'weekly') ? 'active' : '' ?>" href="weekly_reports.php" title="Weekly Reports">
+                    Weekly
                 </a>
                 <?php endif ?>
                 <?php if (can('notes', 'view') || can('zimmet', 'view')): ?>
-                    <a class="nav-link <?= ($activeTab === 'zimmet') ? 'active' : '' ?>" href="zimmet.php" title="Derslik notları ve zimmet">Zimmet</a>
+                    <a class="nav-link <?= ($activeTab === 'inventory') ? 'active' : '' ?>" href="inventory.php" title="Classroom notes and handovers">Handovers</a>
                 <?php endif ?>
                 <?php if (can('users', 'view')): ?>
                     <a class="nav-link <?= ($activeTab === 'admin') ? 'active' : '' ?>" href="admin.php">
-                        Kullanıcılar
+                        Users
                     </a>
                 <?php endif ?>
                 <?php if (can('webdav', 'view')): ?>
-                    <a class="nav-link <?= ($activeTab === 'webdav') ? 'active' : '' ?>" href="webdav_status.php" title="WebDAV Bağlantı &amp; Durum Paneli">
+                    <a class="nav-link <?= ($activeTab === 'webdav') ? 'active' : '' ?>" href="webdav_status.php" title="WebDAV Connection &amp; Status Panel">
                         WebDAV
                         <?php if ($davEnabled && $davLastStatus === 'connected'): ?>
-                            <span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:#188038; margin-left:3px; vertical-align:middle;" title="Bağlantı Başarılı"></span>
+                            <span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:#188038; margin-left:3px; vertical-align:middle;" title="Connection Successful"></span>
                         <?php elseif ($davEnabled && ($davLastStatus === 'auth_failed' || $davLastStatus === 'connection_failed')): ?>
-                            <span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:#d93025; margin-left:3px; vertical-align:middle;" title="Bağlantı Hatası"></span>
+                            <span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:#d93025; margin-left:3px; vertical-align:middle;" title="Connection Error"></span>
                         <?php endif ?>
                     </a>
                 <?php endif ?>
                 <?php if (can('audit', 'view')): ?>
                     <a class="nav-link <?= ($activeTab === 'activity') ? 'active' : '' ?>" href="activity_log.php">
-                        Denetim Günlüğü
+                        Audit Log
                     </a>
                 <?php endif ?>
             <?php endif ?>
         </nav>
 
         <div class="nav-actions">
-            <!-- Tema Değiştirici -->
-            <button class="theme-toggle-btn" id="themeToggle" type="button" aria-label="Açık veya koyu temaya geç" title="Açık / koyu tema">
+            <!-- Theme toggle -->
+            <button class="theme-toggle-btn" id="themeToggle" type="button" aria-label="Switch to light or dark theme" title="Light / dark theme">
                 <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
             </button>
 
             <?php if ($in): ?>
-                <!-- Bildirim Çanı -->
+                <!-- Notification bell -->
                 <?php if ($bellHref !== ''): ?>
-                <a class="notif-bell-btn <?= ($unreadCount > 0) ? 'has-unread' : '' ?>" href="<?= $bellHref ?>" title="Bildirimler">
+                <a class="notif-bell-btn <?= ($unreadCount > 0) ? 'has-unread' : '' ?>" href="<?= $bellHref ?>" title="Notifications">
                     🔔
                     <?php if ($unreadCount > 0): ?>
                         <span class="notif-badge"><?= $unreadCount ?></span>
@@ -250,7 +243,7 @@ function page_head(string $title, string $activeTab = '', int $conflictCount = 0
                 </a>
                 <?php endif ?>
 
-                <!-- Kullanıcı Menüsü -->
+                <!-- User menu -->
                 <div class="user-dropdown-wrapper">
                     <button class="avatar-btn" id="avatarBtn" type="button" aria-expanded="false">
                         <span class="avatar-circle"><?= mb_strtoupper(mb_substr($uname, 0, 1)) ?></span>
@@ -258,33 +251,33 @@ function page_head(string $title, string $activeTab = '', int $conflictCount = 0
                         <span class="avatar-caret">▼</span>
                     </button>
                     <div class="user-dropdown-menu" id="userMenu">
-                        <a class="dropdown-header dropdown-header-link" href="profile.php" title="Profil &amp; Şifre">
+                        <a class="dropdown-header dropdown-header-link" href="profile.php" title="Profile &amp; Password">
                             <strong><?= e($uname) ?> <span aria-hidden="true">›</span></strong>
-                            <span class="chip chip-sm <?= $isAdmin ? 'chip-blue' : 'chip-grey' ?>"><?= $isAdmin ? 'Yönetici' : 'Editör' ?></span>
+                            <span class="chip chip-sm <?= $isAdmin ? 'chip-blue' : 'chip-grey' ?>"><?= $isAdmin ? 'Administrator' : 'Editor' ?></span>
                         </a>
                         <div class="dropdown-divider"></div>
-                        <?php if ($canProgEdit): ?><a class="dropdown-item" href="schedule_edit.php">📅 Ders &amp; Etkinlik Yönetimi</a><?php endif ?>
-                        <?php if (can_manage_rooms()): ?><a class="dropdown-item" href="rooms.php">🏛️ Salon Yönetimi (Ekle / Sil)</a><?php endif ?>
-                        <?php if (is_room_owner()): ?><a class="dropdown-item" href="yetkiler.php">🔑 Yetkiler</a><a class="dropdown-item" href="silinenler.php">🗑️ Silinenler</a><a class="dropdown-item" href="surumler.php">🔄 Sürümler<?php $nv = versions_pending(); if ($nv): ?> <span class="chip chip-sm chip-blue"><?= $nv ?> yeni</span><?php endif ?></a><?php endif ?>
-                        <?php if (can('notes', 'view') || can('zimmet', 'view')): ?><a class="dropdown-item" href="zimmet.php">🗝️ Notlar ve Zimmet</a><?php endif ?>
-                        <?php if ($canInc): ?><a class="dropdown-item" href="incidents.php">🛠️ Arızalar</a><?php endif ?>
-                        <?php if ($canRep): ?><a class="dropdown-item" href="reports.php">📊 Raporlar &amp; Çıktılar</a><?php endif ?>
-                        <?php if (can('weekly', 'view')): ?><a class="dropdown-item" href="weekly_reports.php">🗓️ Haftalık Raporlar</a><?php endif ?>
+                        <?php if ($canProgEdit): ?><a class="dropdown-item" href="schedule_edit.php">📅 Class &amp; Event Management</a><?php endif ?>
+                        <?php if (can_manage_rooms()): ?><a class="dropdown-item" href="rooms.php">🏛️ Hall Management (Add / Delete)</a><?php endif ?>
+                        <?php if (is_room_owner()): ?><a class="dropdown-item" href="permissions.php">🔑 Permissions</a><a class="dropdown-item" href="deleted.php">🗑️ Deleted</a><a class="dropdown-item" href="versions.php">🔄 Versions<?php $nv = versions_pending(); if ($nv): ?> <span class="chip chip-sm chip-blue"><?= $nv ?> new</span><?php endif ?></a><?php endif ?>
+                        <?php if (can('notes', 'view') || can('zimmet', 'view')): ?><a class="dropdown-item" href="inventory.php">🗝️ Notes and Handovers</a><?php endif ?>
+                        <?php if ($canInc): ?><a class="dropdown-item" href="incidents.php">🛠️ Faults</a><?php endif ?>
+                        <?php if ($canRep): ?><a class="dropdown-item" href="reports.php">📊 Reports &amp; Exports</a><?php endif ?>
+                        <?php if (can('weekly', 'view')): ?><a class="dropdown-item" href="weekly_reports.php">🗓️ Weekly Reports</a><?php endif ?>
                         <?php if (can('users', 'view') || can('webdav', 'view') || can('audit', 'view')): ?>
                             <div class="dropdown-divider"></div>
-                            <?php if (can('users', 'view')): ?><a class="dropdown-item" href="admin.php">👥 Kullanıcı Yönetimi</a><?php endif ?>
-                            <?php if (can('webdav', 'view')): ?><a class="dropdown-item" href="webdav_status.php">🌐 WebDAV Durumu</a><?php endif ?>
-                            <?php if (can('audit', 'view')): ?><a class="dropdown-item" href="activity_log.php">🛡️ Denetim Günlüğü</a><?php endif ?>
+                            <?php if (can('users', 'view')): ?><a class="dropdown-item" href="admin.php">👥 User Management</a><?php endif ?>
+                            <?php if (can('webdav', 'view')): ?><a class="dropdown-item" href="webdav_status.php">🌐 WebDAV Status</a><?php endif ?>
+                            <?php if (can('audit', 'view')): ?><a class="dropdown-item" href="activity_log.php">🛡️ Audit Log</a><?php endif ?>
                         <?php endif ?>
                         <div class="dropdown-divider"></div>
                         <form method="post" action="logout.php" style="margin:0;">
                             <input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>">
-                            <button type="submit" class="dropdown-item dropdown-logout">🚪 Çıkış Yap</button>
+                            <button type="submit" class="dropdown-item dropdown-logout">🚪 Sign Out</button>
                         </form>
                     </div>
                 </div>
             <?php else: ?>
-                <a class="btn btn-google" href="login.php">Giriş Yap</a>
+                <a class="btn btn-google" href="login.php">Sign In</a>
             <?php endif ?>
         </div>
     </div>
@@ -292,11 +285,11 @@ function page_head(string $title, string $activeTab = '', int $conflictCount = 0
 
 <main class="main-content">
 <div class="container">
-<?php if (is_room_owner() && basename((string)($_SERVER['SCRIPT_NAME'] ?? '')) !== 'surumler.php'):
+<?php if (is_room_owner() && basename((string)($_SERVER['SCRIPT_NAME'] ?? '')) !== 'versions.php'):
     $vb = versions_busy(); $nv = versions_pending(); if ($vb !== '' || $nv): ?>
 <div class="alert alert-info vr-banner">
-    <span><?= $vb === 'running' ? 'Sürüm yükleniyor. Bitene kadar başka sürüm onaylanamaz.' : ($vb === 'pending' ? 'Onaylanan sürüm sırada, sunucu birkaç dakika içinde yükleyecek.' : e(t('Bekleyen sürüm var (%s).', $nv))) ?></span>
-    <a class="btn btn-primary btn-sm" href="surumler.php"><?= $vb !== '' ? 'Durumu gör' : 'Şimdi yükle' ?></a>
+    <span><?= $vb === 'running' ? 'A version is being applied. No other version can be approved until it finishes.' : ($vb === 'pending' ? 'The approved version is queued. The server will apply it within a few minutes.' : e(t('A new version is waiting (%s).', $nv))) ?></span>
+    <a class="btn btn-primary btn-sm" href="versions.php"><?= $vb !== '' ? 'See status' : 'Apply now' ?></a>
 </div>
 <?php endif; endif ?>
 <?php
@@ -304,13 +297,13 @@ function page_head(string $title, string $activeTab = '', int $conflictCount = 0
 
 function page_foot(): void {
     $in = isset($_SESSION['uid']);
-    $uname = $_SESSION['username'] ?? t('Kullanıcı');
+    $uname = $_SESSION['username'] ?? t('User');
     $userInitial = mb_strtoupper(mb_substr($uname, 0, 1));
     $activeTab = $GLOBALS['activeTab'] ?? '';
     $canProg = can('program', 'view');
     $canProgEdit = $in && can('program', 'edit');
 
-    // Bugünün toplam onaylı ders/etkinlik sayısı (Yeşil bildirim rozeti için)
+    // Today's total of confirmed classes/events (for the green badge)
     $todayCount = 0;
     if ($canProg) try {
         $todayWd = (int)date('N');
@@ -325,49 +318,49 @@ function page_foot(): void {
 
 <footer class="app-footer">
     <div class="container">
-        <p><?= e(trim((string)@file_get_contents(dirname(__DIR__) . '/site_owner.txt')) ?: 'HallKeeper') ?> — Salon Yönetim ve Etkinlik Takip Paneli — <a href="https://github.com/kokdk/hallkeeper" target="_blank" rel="noopener">AGPL-3.0, source code</a> <?= lang_switcher() ?></p>
-        <!-- Görünmez Honeypot Tuzağı (Yalnızca botlar tıklar) -->
+        <p><?= e(trim((string)@file_get_contents(dirname(__DIR__) . '/site_owner.txt')) ?: 'HallKeeper') ?> — Hall Management and Event Tracking Panel — <a href="https://github.com/kokdk/hallkeeper" target="_blank" rel="noopener">AGPL-3.0, source code</a> <?= lang_switcher() ?></p>
+        <!-- Invisible honeypot (only bots click it) -->
         <a href="trap_bot.php" style="display:none !important; opacity:0; pointer-events:none; position:absolute; left:-9999px;" rel="nofollow" aria-hidden="true" tabindex="-1">Sitemap Archive Index</a>
     </div>
 </footer>
 
-<!-- ── Apple Liquid Glass Yüzen Alt Menü (Floating Glass Dock) ── -->
+<!-- ── Floating glass dock (bottom menu) ── -->
 <div class="apple-dock-wrapper">
-    <nav class="apple-dock" aria-label="Hızlı Erişim Menüsü">
+    <nav class="apple-dock" aria-label="Quick Access Menu">
         <?php if ($canProg): ?>
-        <!-- 1. Takvim -->
+        <!-- 1. Calendar -->
         <a href="index.php" class="dock-btn <?= (!isset($_GET['v']) && !isset($_GET['q']) && ($activeTab === 'index' || $activeTab === 'p')) ? 'active' : '' ?>">
             <div class="dock-icon-box">
                 <svg class="dock-svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
             </div>
-            <span class="dock-text">Takvim</span>
+            <span class="dock-text">Calendar</span>
         </a>
 
-        <!-- 2. Salonlar -->
+        <!-- 2. Halls -->
         <a href="index.php?v=rooms" class="dock-btn <?= (($_GET['v'] ?? '') === 'rooms') ? 'active' : '' ?>">
             <div class="dock-icon-box">
                 <svg class="dock-svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18M3 7v14M21 7v14M6 7V3h12v4M10 11v6M14 11v6"></path></svg>
             </div>
-            <span class="dock-text">Salonlar</span>
+            <span class="dock-text">Halls</span>
         </a>
 
-        <!-- 3. Arama -->
+        <!-- 3. Search -->
         <a href="index.php?v=search" class="dock-btn <?= (isset($_GET['q']) || ($_GET['v'] ?? '') === 'search') ? 'active' : '' ?>" id="dockSearchBtn">
             <div class="dock-icon-box">
                 <svg class="dock-svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
             </div>
-            <span class="dock-text">Arama</span>
+            <span class="dock-text">Search</span>
         </a>
 
-        <!-- 4. Bugün (Yeşil Bildirim Rozeti ile) -->
+        <!-- 4. Today (with the green badge) -->
         <a href="index.php?t=b" class="dock-btn <?= (($_GET['t'] ?? '') === 'b') ? 'active' : '' ?>">
             <div class="dock-icon-box">
                 <svg class="dock-svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
                 <?php if ($todayCount > 0): ?>
-                    <span class="dock-badge" title="Bugün <?= $todayCount ?> ders/etkinlik var"><?= $todayCount ?></span>
+                    <span class="dock-badge" title="<?= $todayCount ?> classes/events today"><?= $todayCount ?></span>
                 <?php endif ?>
             </div>
-            <span class="dock-text">Bugün</span>
+            <span class="dock-text">Today</span>
         </a>
         <?php endif ?>
         <?php if (!$in && can('incidents', 'view')): ?>
@@ -375,7 +368,7 @@ function page_foot(): void {
             <div class="dock-icon-box">
                 <svg class="dock-svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"></path></svg>
             </div>
-            <span class="dock-text">Arızalar</span>
+            <span class="dock-text">Faults</span>
         </a>
         <?php endif ?>
         <?php if (!$in && can('weekly', 'view')): ?>
@@ -383,71 +376,71 @@ function page_foot(): void {
             <div class="dock-icon-box">
                 <svg class="dock-svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="8" y1="13" x2="16" y2="13"></line><line x1="8" y1="17" x2="16" y2="17"></line></svg>
             </div>
-            <span class="dock-text">Haftalık</span>
+            <span class="dock-text">Weekly</span>
         </a>
         <?php endif ?>
 
-        <!-- 5. Siz / Hesabım / Giriş (Dairesel Avatar ile) -->
+        <!-- 5. You / My account / Sign in (with the round avatar) -->
         <?php if ($in): ?>
             <a href="profile.php" class="dock-btn <?= ($activeTab === 'profile') ? 'active' : '' ?>">
                 <div class="dock-icon-box dock-avatar-box">
                     <span class="dock-avatar-circle"><?= $userInitial ?></span>
-                    <span class="dock-dot-online" title="Çevrimiçi"></span>
+                    <span class="dock-dot-online" title="Online"></span>
                 </div>
-                <span class="dock-text">Siz</span>
+                <span class="dock-text">You</span>
             </a>
         <?php else: ?>
             <a href="login.php" class="dock-btn">
                 <div class="dock-icon-box">
                 <svg class="dock-svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
                 </div>
-                <span class="dock-text">Giriş</span>
+                <span class="dock-text">Sign in</span>
             </a>
         <?php endif ?>
     </nav>
 </div>
 
-<!-- ── Kart Detay Modalı ── -->
+<!-- ── Card detail dialog ── -->
 <div class="modal-backdrop" id="cardDetailModal" aria-hidden="true">
     <div class="modal-box" role="dialog" aria-modal="true">
         <div class="modal-header">
-            <h3 class="modal-title" id="mDetailTitle">Etkinlik Detayı</h3>
+            <h3 class="modal-title" id="mDetailTitle">Event Details</h3>
             <div style="display:flex; align-items:center; gap:8px;">
                 <?php if ($canProgEdit): ?>
-                    <a href="#" id="mDetailHeaderEdit" class="modal-pencil-btn" title="Bu programı düzenle" aria-label="Düzenle">✏️</a>
+                    <a href="#" id="mDetailHeaderEdit" class="modal-pencil-btn" title="Edit this program" aria-label="Edit">✏️</a>
                 <?php endif ?>
-                <button class="modal-close-btn" type="button" id="closeDetailModal" aria-label="Kapat">&times;</button>
+                <button class="modal-close-btn" type="button" id="closeDetailModal" aria-label="Close">&times;</button>
             </div>
         </div>
         <div class="modal-body" id="mDetailBody">
-            <div class="detail-row"><span class="detail-label">Salon / Derslik:</span> <strong id="mDetailRoom">-</strong></div>
-            <div class="detail-row"><span class="detail-label">Saat:</span> <strong id="mDetailTime">-</strong></div>
-            <div class="detail-row"><span class="detail-label">Eğitmen:</span> <span id="mDetailInstructor">-</span></div>
-            <div class="detail-row"><span class="detail-label">Program Türü:</span> <span id="mDetailKind">-</span></div>
-            <div class="detail-row" id="mDateRangeRow"><span class="detail-label">Geçerlilik:</span> <span id="mDetailDates">-</span></div>
-            <div class="detail-row"><span class="detail-label">Durum:</span> <span id="mDetailStatus">-</span></div>
+            <div class="detail-row"><span class="detail-label">Hall / Classroom:</span> <strong id="mDetailRoom">-</strong></div>
+            <div class="detail-row"><span class="detail-label">Time:</span> <strong id="mDetailTime">-</strong></div>
+            <div class="detail-row"><span class="detail-label">Instructor:</span> <span id="mDetailInstructor">-</span></div>
+            <div class="detail-row"><span class="detail-label">Program Type:</span> <span id="mDetailKind">-</span></div>
+            <div class="detail-row" id="mDateRangeRow"><span class="detail-label">Validity:</span> <span id="mDetailDates">-</span></div>
+            <div class="detail-row"><span class="detail-label">Status:</span> <span id="mDetailStatus">-</span></div>
             <?php if ($in && can('incidents', 'view')): ?>
                 <div class="detail-row" id="mDetailIssueRow" style="display:none;">
-                    <span class="detail-label">Salondaki Arızalar:</span>
+                    <span class="detail-label">Faults in the Hall:</span>
                     <span class="chip chip-red chip-sm" id="mDetailIssue">-</span>
                 </div>
             <?php endif ?>
             <div class="detail-row note-box" id="mDetailNoteRow">
-                <span class="detail-label">Açıklama / Not:</span>
+                <span class="detail-label">Description / Note:</span>
                 <p id="mDetailNote" class="detail-note">-</p>
             </div>
         </div>
         <div class="modal-footer" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
             <div>
                 <?php if ($canProgEdit): ?>
-                    <button type="button" class="btn btn-secondary btn-sm" id="mDetailBtnTemp">🔄 Geçici Değişiklik</button>
+                    <button type="button" class="btn btn-secondary btn-sm" id="mDetailBtnTemp">🔄 Temporary Change</button>
                 <?php endif ?>
             </div>
             <div style="display:flex; gap:8px;">
                 <?php if ($canProgEdit): ?>
-                    <a href="#" class="btn btn-primary btn-sm" id="mDetailBtnEdit">✏️ Düzenle</a>
+                    <a href="#" class="btn btn-primary btn-sm" id="mDetailBtnEdit">✏️ Edit</a>
                 <?php endif ?>
-                <button type="button" class="btn btn-secondary btn-sm" id="btnDetailClose">Kapat</button>
+                <button type="button" class="btn btn-secondary btn-sm" id="btnDetailClose">Close</button>
             </div>
         </div>
     </div>
@@ -459,12 +452,12 @@ function page_foot(): void {
         $modalRooms = db()->query("SELECT id, name FROM rooms ORDER BY sort_no ASC")->fetchAll();
     } catch (\Throwable $t) {}
 ?>
-<!-- ── Geçici Yer / Saat Değişikliği Modalı ── -->
+<!-- ── One-day place / time change dialog ── -->
 <div class="modal-backdrop" id="tempMoveModal" aria-hidden="true">
     <div class="modal-box" role="dialog" aria-modal="true" style="max-width: 520px;">
         <div class="modal-header">
-            <h3 class="modal-title">🔄 Geçici Değişiklik (Günübirlik İstisna)</h3>
-            <button class="modal-close-btn" type="button" id="closeTempModal" aria-label="Kapat">&times;</button>
+            <h3 class="modal-title">🔄 Temporary Change (One-Day Exception)</h3>
+            <button class="modal-close-btn" type="button" id="closeTempModal" aria-label="Close">&times;</button>
         </div>
         <form method="post" action="schedule_override.php" id="tempMoveForm">
             <?= csrf_field() ?>
@@ -476,33 +469,33 @@ function page_foot(): void {
                 <div class="temp-item-preview" style="background: var(--bg-surface); padding: 12px 14px; border-radius: var(--radius-md); border: 1px solid var(--border-color); margin-bottom: 16px;">
                     <div style="font-weight: 700; font-size: 15px; color: var(--text-primary);" id="tmpPreviewTitle">-</div>
                     <div style="font-size: 13px; color: var(--text-secondary); margin-top: 4px;">
-                        Mevcut Salonu: <strong id="tmpPreviewRoom">-</strong> &bull; Saat: <strong id="tmpPreviewTime">-</strong>
+                        Current Hall: <strong id="tmpPreviewRoom">-</strong> • Time: <strong id="tmpPreviewTime">-</strong>
                     </div>
                 </div>
 
                 <div class="form-group" style="margin-bottom: 14px;">
-                    <label class="form-label" style="font-weight: 600; margin-bottom: 6px; display: block;">İşlem Türü:</label>
+                    <label class="form-label" style="font-weight: 600; margin-bottom: 6px; display: block;">Action Type:</label>
                     <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
                         <label style="display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: var(--radius-sm); border: 1px solid var(--border-color); background: var(--bg-card); cursor: pointer;">
                             <input type="radio" name="override_action" value="relocate" id="optRelocate" checked onchange="window.toggleTempActionFields && window.toggleTempActionFields()">
-                            <span style="font-size: 13px; font-weight: 600;">🏛️ Salona Taşı</span>
+                            <span style="font-size: 13px; font-weight: 600;">🏛️ Move to Hall</span>
                         </label>
                         <label style="display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: var(--radius-sm); border: 1px solid var(--border-color); background: var(--bg-card); cursor: pointer;">
                             <input type="radio" name="override_action" value="cancel" id="optCancel" onchange="window.toggleTempActionFields && window.toggleTempActionFields()">
-                            <span style="font-size: 13px; font-weight: 600; color: var(--danger, #ef4444);">⚠️ Bugünlük İptal</span>
+                            <span style="font-size: 13px; font-weight: 600; color: var(--danger, #ef4444);">⚠️ Cancelled Today</span>
                         </label>
                     </div>
                 </div>
 
                 <div class="form-group" style="margin-bottom: 14px;">
-                    <label class="form-label" for="tmpDate">Uygulanacak Tarih:</label>
+                    <label class="form-label" for="tmpDate">Date to Apply:</label>
                     <input type="date" name="override_date" id="tmpDate" class="form-input" value="<?= date('Y-m-d') ?>" required>
-                    <div style="font-size: 12px; color: var(--text-tertiary); margin-top: 3px;">Bu değişiklik yalnızca seçilen günde geçerli olur, ana haftalık takvim bozulmaz.</div>
+                    <div style="font-size: 12px; color: var(--text-tertiary); margin-top: 3px;">This change applies only to the selected day; the main weekly schedule stays as it is.</div>
                 </div>
 
                 <div id="tempRelocateFields">
                     <div class="form-group" style="margin-bottom: 14px;">
-                        <label class="form-label" for="tmpNewRoom">Geçici Taşınacak Yeni Salon:</label>
+                        <label class="form-label" for="tmpNewRoom">Temporary New Hall:</label>
                         <select name="new_room_id" id="tmpNewRoom" class="form-input">
                             <?php foreach ($modalRooms as $rItem): ?>
                                 <option value="<?= (int)$rItem['id'] ?>"><?= e($rItem['name']) ?></option>
@@ -512,27 +505,27 @@ function page_foot(): void {
 
                     <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px;">
                         <div class="form-group">
-                            <label class="form-label" for="tmpStartTime">Geçici Başlangıç:</label>
+                            <label class="form-label" for="tmpStartTime">Temporary Start:</label>
                             <input type="time" name="new_start_time" id="tmpStartTime" class="form-input">
                         </div>
                         <div class="form-group">
-                            <label class="form-label" for="tmpEndTime">Geçici Bitiş:</label>
+                            <label class="form-label" for="tmpEndTime">Temporary End:</label>
                             <input type="time" name="new_end_time" id="tmpEndTime" class="form-input">
                         </div>
                     </div>
                 </div>
 
                 <div class="form-group" style="margin-bottom: 6px;">
-                    <label class="form-label" for="tmpReason">Sebep / Not (İsteğe Bağlı):</label>
-                    <input type="text" name="reason" id="tmpReason" class="form-input" placeholder="Örn: Havalandırma arızası, acil prova, boşluk vb.">
+                    <label class="form-label" for="tmpReason">Reason / Note (Optional):</label>
+                    <input type="text" name="reason" id="tmpReason" class="form-input" placeholder="E.g. Ventilation fault, urgent rehearsal, free slot, etc.">
                 </div>
             </div>
 
             <div class="modal-footer" style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
-                <button type="button" class="btn btn-danger btn-sm" id="btnDeleteOverride" style="display: none;" onclick="window.deleteActiveOverride && window.deleteActiveOverride()">Normale Döndür</button>
+                <button type="button" class="btn btn-danger btn-sm" id="btnDeleteOverride" style="display: none;" onclick="window.deleteActiveOverride && window.deleteActiveOverride()">Back to Normal</button>
                 <div style="display: flex; gap: 8px; margin-left: auto;">
-                    <button type="button" class="btn btn-secondary" id="closeTempModalBtn">Vazgeç</button>
-                    <button type="submit" class="btn btn-primary" id="btnSaveOverride">Değişikliği Kaydet</button>
+                    <button type="button" class="btn btn-secondary" id="closeTempModalBtn">Cancel</button>
+                    <button type="submit" class="btn btn-primary" id="btnSaveOverride">Save Change</button>
                 </div>
             </div>
         </form>
@@ -547,27 +540,27 @@ function page_foot(): void {
 
 function card(array $r): string {
     $in = isset($_SESSION['uid']);
-    $timeStr = $r['start_time'] ? substr($r['start_time'], 0, 5) . ' – ' . ($r['end_time'] ? substr($r['end_time'], 0, 5) : '…') : t('Saat belirtilmemiş');
+    $timeStr = $r['start_time'] ? substr($r['start_time'], 0, 5) . ' – ' . ($r['end_time'] ? substr($r['end_time'], 0, 5) : '…') : t('Time not specified');
     $isReview = ($r['status'] === 'review');
     $isCancelled = ($r['status'] === 'cancelled');
     $isTempMoved = !empty($r['is_relocated_today']);
     $isTempCancelled = !empty($r['is_cancelled_today']);
-    // Gizlilik kuralı: Giriş yapmayanlara salondaki arızalar ASLA gösterilmez
+    // Privacy rule: a hall's incidents are NEVER shown to people who are not signed in
     $hasIssues = $in && can('incidents', 'view') && !empty($r['open_issues']) && (int)$r['open_issues'] > 0;
     
     $statusClass = ($isCancelled || $isTempCancelled) ? 'card-cancelled' : ($isReview ? 'card-review' : '');
-    $statusText = $isTempCancelled ? t('Bugünlük İptal: %s', (string)($r['override_reason'] ?? '')) : t($isCancelled ? 'İptal Edildi' : ($isReview ? 'Teyit Bekliyor' : ($isTempMoved ? 'Geçici Taşındı' : 'Onaylandı')));
+    $statusText = $isTempCancelled ? t('Cancelled Today: %s', (string)($r['override_reason'] ?? '')) : t($isCancelled ? 'Cancelled' : ($isReview ? 'Awaiting Confirmation' : ($isTempMoved ? 'Temporarily Moved' : 'Approved')));
     
-    $kindText = t(($r['kind'] === 'weekly') ? 'Haftalık Düzenli Program' : 'Özel Etkinlik / Tahsis');
+    $kindText = t(($r['kind'] === 'weekly') ? 'Regular Weekly Program' : 'Special Event / Booking');
     $weekdayName = (!empty($r['weekday']) && isset(LONG[$r['weekday']])) ? LONG[$r['weekday']] : '';
     
     $dateRange = '';
     if (!empty($r['start_date']) || !empty($r['end_date'])) {
-        $s = !empty($r['start_date']) ? date('d.m.Y', strtotime($r['start_date'])) : t('Başlangıçtan');
-        $e = !empty($r['end_date']) ? date('d.m.Y', strtotime($r['end_date'])) : t('Süresiz');
+        $s = !empty($r['start_date']) ? date('d.m.Y', strtotime($r['start_date'])) : t('From the start');
+        $e = !empty($r['end_date']) ? date('d.m.Y', strtotime($r['end_date'])) : t('No end date');
         $dateRange = "$s — $e";
     } elseif ($r['kind'] === 'weekly') {
-        $dateRange = t('Her %s (Sürekli)', $weekdayName);
+        $dateRange = t('Every %s (Ongoing)', $weekdayName);
     }
 
     $roomId = (int)($r['room_id'] ?? 1);
@@ -587,60 +580,60 @@ function card(array $r): string {
          . 'data-time="' . e($timeStr) . '" '
          . 'data-start-time="' . e($sTimeSimple) . '" '
          . 'data-end-time="' . e($eTimeSimple) . '" '
-         . 'data-instructor="' . e($instructorName ?: t('Belirtilmedi')) . '" '
+         . 'data-instructor="' . e($instructorName ?: t('Not specified')) . '" '
          . 'data-status="' . e($statusText) . '" '
          . 'data-kind="' . e($kindText) . '" '
-         . 'data-dates="' . e($dateRange ?: t('Belirtilmedi')) . '" '
-         . 'data-issue="' . ($hasIssues ? ((int)$r['open_issues'] . ' aktif arıza bildirimi') : '') . '" '
+         . 'data-dates="' . e($dateRange ?: t('Not specified')) . '" '
+         . 'data-issue="' . ($hasIssues ? ((int)$r['open_issues'] . ' active fault reports') : '') . '" '
          . 'data-has-override="' . $hasOverride . '" '
          . 'data-override-action="' . e($overrideAction) . '" '
          . 'data-override-reason="' . e($overrideReason) . '" '
          . 'data-view-date="' . e($viewDate) . '" '
          . 'data-note="' . e($r['note'] ?? '') . '">';
     
-    // Üst Bar: Tıklanabilir Salon Rozeti + İstisnai Durum Rozetleri
+    // Top bar: clickable hall badge + exception badges
     $out .= '<div class="card-top">';
-    $out .= '  <a href="index.php?v=rooms&amp;room=' . $roomId . '" class="room-pill" title="Bu salonun boş/dolu saatlerini incele" onclick="event.stopPropagation();">' . e($r['room']) . '</a>';
+    $out .= '  <a href="index.php?v=rooms&amp;room=' . $roomId . '" class="room-pill" title="See the free/busy hours of this hall" onclick="event.stopPropagation();">' . e($r['room']) . '</a>';
     $out .= '  <div class="card-status-chips">';
     if ($hasIssues) {
-        $out .= '    <span class="chip chip-red chip-sm">Arıza (' . (int)$r['open_issues'] . ')</span>';
+        $out .= '    <span class="chip chip-red chip-sm">Faults (' . (int)$r['open_issues'] . ')</span>';
     }
     if ($isTempMoved) {
-        $out .= '    <span class="chip chip-purple chip-sm" title="Eski Salon: ' . e($r['original_room_name'] ?? '') . '">🔄 Taşındı</span>';
+        $out .= '    <span class="chip chip-purple chip-sm" title="Previous hall: ' . e($r['original_room_name'] ?? '') . '">🔄 Moved</span>';
     } elseif ($isTempCancelled) {
-        $out .= '    <span class="chip chip-yellow chip-sm" title="' . e($r['override_reason'] ?? '') . '">⚠️ Bugünlük İptal</span>';
+        $out .= '    <span class="chip chip-yellow chip-sm" title="' . e($r['override_reason'] ?? '') . '">⚠️ Cancelled Today</span>';
     } elseif ($isReview) {
-        $out .= '    <span class="chip chip-yellow chip-sm">Teyit Bekliyor</span>';
+        $out .= '    <span class="chip chip-yellow chip-sm">Awaiting Confirmation</span>';
     } elseif ($isCancelled) {
-        $out .= '    <span class="chip chip-red chip-sm">İptal</span>';
+        $out .= '    <span class="chip chip-red chip-sm">Cancelled</span>';
     }
     $out .= '  </div>';
     $out .= '</div>';
 
-    // Ders / Etkinlik Başlığı
+    // Class / event title
     $out .= '<h3 class="card-title">' . e($r['title']) . '</h3>';
-    // Hoca adı başlığın altında soluk; tıklanınca hocanın tüm dersleri
+    // Teacher's name in a muted tone under the title; a tap opens all of the teacher's classes
     if ($instructorName !== '') {
-        $out .= '<a href="index.php?q=' . urlencode($instructorName) . '" class="card-instructor-sub" title="Bu hocanın tüm ders saatlerini listele" onclick="event.stopPropagation();">' . e($instructorName) . '</a>';
+        $out .= '<a href="index.php?q=' . urlencode($instructorName) . '" class="card-instructor-sub" title="List all of this instructor&#039;s classes" onclick="event.stopPropagation();">' . e($instructorName) . '</a>';
     }
     $out .= '<div class="card-meta-row"><span class="card-time-pill">' . e($timeStr) . '</span></div>';
 
     if ($isTempMoved) {
         $out .= '<div style="font-size: 12px; color: var(--purple-accent, #8b5cf6); margin-top: 4px; font-weight: 500;">'
-              . (!empty($r['original_room_name']) ? ('🔄 Geçici Yer: ' . e($r['original_room_name']) . ' → ' . e($r['room'])) : '🔄 Bugünlük saat değişikliği') 
+              . (!empty($r['original_room_name']) ? ('🔄 Temporary Place: ' . e($r['original_room_name']) . ' → ' . e($r['room'])) : '🔄 Time change for today') 
               . (!empty($r['override_reason']) ? (' (' . e($r['override_reason']) . ')') : '')
               . '</div>';
     }
 
-    // Alt Minimal Çizgi (Tür ve İnceleme Oku + Geçici Değişiklik + Düzenle)
+    // Thin bottom line (type and detail arrow + one-day change + edit)
     $out .= '<div class="card-footer-mini">';
-    $out .= '  <span class="card-kind-badge">' . ($r['kind'] === 'weekly' ? 'Haftalık Program' : 'Özel Etkinlik') . '</span>';
+    $out .= '  <span class="card-kind-badge">' . ($r['kind'] === 'weekly' ? 'Weekly Schedule' : 'Special Event') . '</span>';
     $out .= '  <div style="display:inline-flex; align-items:center; gap:8px; flex-wrap:wrap;">';
     if ($in && can('program', 'edit')) {
-        $out .= '    <button type="button" class="card-temp-btn" onclick="event.stopPropagation(); openTempModal(' . (int)$r['id'] . ', ' . htmlspecialchars(json_encode($r['title']), ENT_QUOTES) . ', ' . $roomId . ', ' . htmlspecialchars(json_encode($r['room']), ENT_QUOTES) . ', ' . htmlspecialchars(json_encode($sTimeSimple), ENT_QUOTES) . ', ' . htmlspecialchars(json_encode($eTimeSimple), ENT_QUOTES) . ', ' . ($hasOverride === '1' ? 'true' : 'false') . ', ' . htmlspecialchars(json_encode($overrideReason), ENT_QUOTES) . ', ' . htmlspecialchars(json_encode($overrideAction), ENT_QUOTES) . ', ' . htmlspecialchars(json_encode($viewDate), ENT_QUOTES) . ');" title="Günübirlik yer veya saat değişikliği yap">🔄 Geçici Değişiklik</button>';
-        $out .= '    <a href="schedule_edit.php?edit=' . (int)$r['id'] . '" class="card-edit-btn" onclick="event.stopPropagation();" title="Bu kaydı düzenle veya sil">✏️ Düzenle</a>';
+        $out .= '    <button type="button" class="card-temp-btn" onclick="event.stopPropagation(); openTempModal(' . (int)$r['id'] . ', ' . htmlspecialchars(json_encode($r['title']), ENT_QUOTES) . ', ' . $roomId . ', ' . htmlspecialchars(json_encode($r['room']), ENT_QUOTES) . ', ' . htmlspecialchars(json_encode($sTimeSimple), ENT_QUOTES) . ', ' . htmlspecialchars(json_encode($eTimeSimple), ENT_QUOTES) . ', ' . ($hasOverride === '1' ? 'true' : 'false') . ', ' . htmlspecialchars(json_encode($overrideReason), ENT_QUOTES) . ', ' . htmlspecialchars(json_encode($overrideAction), ENT_QUOTES) . ', ' . htmlspecialchars(json_encode($viewDate), ENT_QUOTES) . ');" title="Change the place or time for one day">🔄 Temporary Change</button>';
+        $out .= '    <a href="schedule_edit.php?edit=' . (int)$r['id'] . '" class="card-edit-btn" onclick="event.stopPropagation();" title="Edit or delete this record">✏️ Edit</a>';
     }
-    $out .= '    <span class="card-arrow">İncele →</span>';
+    $out .= '    <span class="card-arrow">View →</span>';
     $out .= '  </div>';
     $out .= '</div>';
 

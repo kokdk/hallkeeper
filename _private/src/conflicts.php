@@ -2,8 +2,8 @@
 declare(strict_types=1);
 
 /**
- * Bir program kaydının [from, to] aralığında hangi günlere düştüğünü verir.
- * Özel etkinlikte bitiş tarihi boşsa tek günlük sayılır (eskiden sonsuza kadar her gün sayılıyordu).
+ * Returns the days in [from, to] on which a schedule record takes place.
+ * An event with no end date counts as a single day (it used to count as every day forever).
  */
 function entry_dates(array $r, DateTimeImmutable $from, DateTimeImmutable $to): array {
     $isEvent = ($r['kind'] === 'event');
@@ -25,9 +25,9 @@ function entry_dates(array $r, DateTimeImmutable $from, DateTimeImmutable $to): 
 }
 
 /**
- * [from, to] aralığındaki tüm ders/etkinlik tekrarlarını, günübirlik istisnalar uygulanmış olarak döner.
- * Ana kaydı iptal edilenler hariçtir; o gün için iptal edilenler is_cancelled_today ile işaretli gelir.
- * Her elemana 'date' eklenir.
+ * Returns every class/event occurrence in [from, to] with one-day exceptions applied.
+ * Records whose main entry is cancelled are left out; those cancelled for that day come marked with is_cancelled_today.
+ * 'date' is added to every item.
  */
 function schedule_occurrences(PDO $db, DateTimeImmutable $from, DateTimeImmutable $to): array {
     $rows = $db->query("SELECT s.*, r.name AS room FROM schedule s JOIN rooms r ON r.id = s.room_id WHERE s.status <> 'cancelled'")->fetchAll();
@@ -56,8 +56,8 @@ function schedule_occurrences(PDO $db, DateTimeImmutable $from, DateTimeImmutabl
 }
 
 /**
- * Verilen salon/gün/saat aralığıyla çakışan ilk kaydı döner (yoksa null).
- * $excludeId: kendisiyle çakışmasın diye hariç tutulacak program kaydı.
+ * Returns the first record that clashes with the given hall/day/time range (or null).
+ * $excludeId: schedule record to leave out, so that it does not clash with itself.
  */
 function find_room_clash(PDO $db, int $roomId, string $date, string $start, string $end, int $excludeId = 0): ?array {
     $day = new DateTimeImmutable($date);
@@ -77,8 +77,8 @@ function same_instructor(?string $a, ?string $b): bool {
 }
 
 /**
- * Aynı mekânda saat çakışması ('room') ve aynı hocanın iki yerde olması ('instructor').
- * İptal ve saati eksik kayıtlar hariç tutulur.
+ * Time clash in the same place ('room') and the same teacher in two places ('instructor').
+ * Cancelled records and records without a time are left out.
  */
 function find_conflicts(PDO $db, DateTimeImmutable $from, DateTimeImmutable $to): array {
     $by = [];

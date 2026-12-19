@@ -1,4 +1,4 @@
--- v5: Haftalık Raporlar tablosu (tekrar çalıştırılabilir, mevcut veriyi silmez)
+-- v5: Weekly reports table (safe to run again, does not delete existing data)
 CREATE TABLE IF NOT EXISTS weekly_reports (
   id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   week_start DATE NOT NULL,

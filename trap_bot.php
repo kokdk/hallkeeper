@@ -3,8 +3,8 @@ declare(strict_types=1);
 
 require __DIR__ . '/_private/src/bootstrap.php';
 
-// Honeypot Tuzağı: İnsanlar bu gizli bağlantıyı göremez veya tıklayamaz.
-// Yalnızca HTML kaynak kodunu tarayan botlar ve yapay zeka kazıyıcılar tıklar.
+// Honeypot: people cannot see or click this hidden link.
+// Only bots and AI scrapers that read the HTML source click it.
 $ip = client_ip();
 $ua = $_SERVER['HTTP_USER_AGENT'] ?? 'Bilinmeyen Bot';
 
@@ -18,5 +18,5 @@ try {
 
 http_response_code(403);
 header('Content-Type: text/plain; charset=utf-8');
-echo t("Erişim Reddedildi: Bot koruma sistemi tarafından şüpheli kazıyıcı (scraper) olarak işaretlendiniz.");
+echo t("Access Denied: The bot protection system flagged you as a suspicious scraper.");
 exit;

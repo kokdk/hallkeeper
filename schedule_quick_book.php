@@ -30,18 +30,18 @@ if ($redirectUrl === '' || strpos($redirectUrl, '://') !== false || strpos($redi
 
 $errors = [];
 if ($roomId <= 0 || !room_exists($roomId)) {
-    $errors[] = 'Lütfen geçerli bir salon seçiniz.';
+    $errors[] = 'Please select a valid hall.';
 }
 if ($title === '') {
-    $errors[] = 'Etkinlik / Tahsis başlığı boş bırakılamaz.';
+    $errors[] = 'The event / booking title cannot be empty.';
 }
 if (!valid_date($startDate)) {
-    $errors[] = 'Geçerli bir tarih seçiniz.';
+    $errors[] = 'Select a valid date.';
 }
 if (!valid_time($startTime) || !valid_time($endTime) || strlen($startTime) !== 5 || strlen($endTime) !== 5) {
-    $errors[] = 'Başlangıç ve bitiş saatlerini geçerli formatta giriniz.';
+    $errors[] = 'Enter the start and end times in a valid format.';
 } elseif ($startTime >= $endTime) {
-    $errors[] = 'Bitiş saati başlangıç saatinden sonra olmalıdır.';
+    $errors[] = 'The end time must be after the start time.';
 }
 
 $sep = (strpos($redirectUrl, '?') !== false) ? '&' : '?';
@@ -55,16 +55,16 @@ if (!empty($errors)) {
 $sTimeFull = $startTime . ':00';
 $eTimeFull = $endTime . ':00';
 
-// Çakışma kontrolü (Günübirlik geçici yer değişikliği ve iptaller dahil)
+// Clash check (one-day moves and cancellations included)
 $clash = find_room_clash(db(), $roomId, $startDate, $sTimeFull, $eTimeFull);
 
 if ($clash) {
-    $_SESSION['flash_error'] = t('Seçilen saat aralığında (%s – %s) «%s» ile saat çakışması tespit edildi!', $startTime, $endTime, $clash['title']);
+    $_SESSION['flash_error'] = t('A time conflict with «%s» was found in the selected range (%s – %s)!', $startTime, $endTime, $clash['title']);
     header('Location: ' . $redirectUrl . $sep . 'err=clash');
     exit;
 }
 
-// Kaydet
+// Save
 try {
     $st = db()->prepare("
         INSERT INTO schedule 
@@ -92,12 +92,12 @@ try {
         'time'       => "$startTime – $endTime"
     ]);
 
-    $_SESSION['flash_success'] = t('«%s» tahsisi başarıyla kaydedildi (%s – %s).', $title, $startTime, $endTime);
+    $_SESSION['flash_success'] = t('Booking «%s» saved successfully (%s – %s).', $title, $startTime, $endTime);
     header('Location: ' . $redirectUrl . $sep . 'msg=booked');
     exit;
 } catch (\Throwable $e) {
     error_log('quick_book: ' . $e->getMessage());
-    $_SESSION['flash_error'] = 'Kayıt sırasında bir hata oluştu. Lütfen bilgileri kontrol edip tekrar deneyin.';
+    $_SESSION['flash_error'] = 'An error occurred while saving. Please check the details and try again.';
     header('Location: ' . $redirectUrl . $sep . 'err=db');
     exit;
 }

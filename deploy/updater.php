@@ -2,9 +2,9 @@
 declare(strict_types=1);
 /**
  * Server-side updater (CLI only). Runs from cron every 5 minutes, and at once with the argument "now"
- * when the GitHub webhook (webhook.php) or an approval on surumler.php starts it.
+ * when the GitHub webhook (webhook.php) or an approval on versions.php starts it.
  * - Fetches the repo with the read-only deploy key. Never applies on its own.
- * - Writes the version list to _private/storage/surumler.json for the owner-only page surumler.php.
+ * - Writes the version list to _private/storage/surumler.json for the owner-only page versions.php.
  * - Applies a version only when that page left an approved request (surum_istek.json):
  *   backup (files + database) first, then extracts the commit into the web root.
  * Installed outside the web root; this copy in deploy/ is the reference (see docs/UPDATES.md, KEYS.md).
@@ -19,7 +19,7 @@ const KEY     = HOME . '/.ssh/salon_deploy';
 const STORE   = WEB . '/_private/storage';
 const STATE   = STORE . '/surumler.json';
 const REQUEST = STORE . '/surum_istek.json';
-const PROGRESS = STORE . '/surum_durum.json'; // step-by-step progress shown on surumler.php
+const PROGRESS = STORE . '/surum_durum.json'; // step-by-step progress shown on versions.php
 const LOG     = HOME . '/salon-guncelleme/history.json';
 const KEEP    = 20;
 // cPanel's MultiPHP block in the web root .htaccess picks the PHP version; losing it drops the site to an old PHP.
@@ -57,7 +57,7 @@ if ($error === '') { [$rc, $o] = git('fetch --quiet --prune origin'); if ($rc) $
 $history = is_file(LOG) ? (json_decode((string)file_get_contents(LOG), true) ?: []) : [];
 $current = $history[0]['sha'] ?? '';
 
-// ── Approved request from surumler.php ──
+// ── Approved request from versions.php ──
 $req = is_file(REQUEST) ? json_decode((string)file_get_contents(REQUEST), true) : null;
 if ($error === '' && is_array($req) && preg_match('/^[0-9a-f]{40}$/', (string)($req['sha'] ?? ''))) {
     $sha = $req['sha'];

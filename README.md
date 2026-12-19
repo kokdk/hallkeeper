@@ -189,13 +189,13 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for what each page and table do
 3. **Create the database.** Import `sql/schema.sql` (structure only, no data) into an empty database. When upgrading an older install, run the new `sql/migrate_v*.sql` files in version order instead; each is safe to run more than once and never deletes data.
    > Optional: put the name shown in the footer in `_private/site_owner.txt` (not committed).
 4. **Sign in with the starter account.** A fresh install has one account: user name `kokdk`, password `kokdk`. On the first sign-in the panel opens only the profile page until you set a new password. You can then rename it or create your own account.
-5. **Log in as the owner** and open `Yetkiler` (Permissions) to choose what guests and each user can see.
+5. **Log in as the owner** and open **Permissions** to choose what guests and each user can see.
 
 > **PHP version:** HallKeeper is built for and runs on PHP 8.2. Other PHP versions have not been tested.
 
 ## 🌍 Languages
 
-The panel speaks **English** (default) and **Turkish**. Anyone, including guests who are not logged in, can switch from the footer or the login page; the choice is kept in a cookie. Menus, buttons, messages, dates, the 404 page and export labels follow the language, while user-entered data (names, notes, fault texts) is always shown exactly as written. Translations live in `_private/src/lang_en.php`.
+The panel speaks **English** (default) and **Turkish**. Anyone, including guests who are not logged in, can switch from the footer or the login page; the choice is kept in a cookie. Menus, buttons, messages, dates, the 404 page and export labels follow the language, while user-entered data (names, notes, fault texts) is always shown exactly as written. The code is written in English; the Turkish option lives in `_private/src/lang_tr.php` and `lang_tr_reports.php`.
 
 ## 🛡️ Security
 
