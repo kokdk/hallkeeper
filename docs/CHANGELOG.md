@@ -2,7 +2,19 @@
 
 Newest version first. Database changes are listed with their migration file in `sql/`.
 
-## v33
+How versions are named:
+
+- **26.1 Aurora**: a main release. 26 is the year, 1 is the release of that year, and the name changes once a year.
+- **26.1.1 Aurora**: a small release with fixes only.
+- **26.2 Beta 1 (date)**: work towards the next main release. Every update pushed to the repository is a beta.
+
+Versions before this naming are numbered v1 to v33.
+
+## 26.2 Beta 1 (19 December 2026)
+- Only the version names changed, as described above. The first release, v33, is now called 26.1 Aurora.
+- No code or database changes.
+
+## 26.1 Aurora (v33)
 - New: Verify Report, a button on the Reports page. Pick a report file and the panel says whether it is the original, was only saved again with the same contents, or was changed (with the addresses of the changed cells). The original is never shown and the uploaded file is not kept.
 - New reports carry their number in the Excel sheet name, which is how the original is found. Reports approved before this version are recognised as unchanged files; if they were changed, the panel only says they could not be verified.
 - Only cell contents are compared, not looks (colours, widths, zoom). Hidden rows and columns are pointed out.
